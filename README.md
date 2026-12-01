@@ -142,3 +142,8 @@ App Centre preview cards now use a shared Brightdesk placeholder when a local pr
 ## Linux installer architecture
 
 The Linux x64 installer build produces AppImage and DEB packages whose filenames use `x86_64` for AppImage and `amd64` for DEB with the pinned Electron Builder 26.18.0. Both filenames represent the x64 target architecture. The installer verifier checks those exact package names before the files can be accepted for a release. This naming convention does not change the package format or the actual x64 target architecture.
+
+
+## Dependency security
+
+The dependency lock uses patched releases for current transitive advisories: `cross-spawn 7.1.0`, `fast-xml-parser 5.12.1` and `uuid 11.1.1`. Version-scoped `minimatch 11.0.10` overrides apply only to affected 9.x and 10.x dependency ranges; older 3.x and 5.x copies remain for unaffected consumers. Installer builds and release publication are opt-in and disabled by default.
