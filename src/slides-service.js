@@ -183,13 +183,45 @@
 
     if (mimeType === 'image/png') {
       if (
-        bytes.length < 24 ||
-        ascii(0, 8) !== '\x89PNG\r\n\x1a\n' ||
-        ascii(12, 16) !== 'IHDR'
+        bytes.length < 45 ||
+        bytes[0] !== 0x89 || bytes[1] !== 0x50 || bytes[2] !== 0x4e || bytes[3] !== 0x47 ||
+        bytes[4] !== 0x0d || bytes[5] !== 0x0a || bytes[6] !== 0x1a || bytes[7] !== 0x0a
       ) return null;
-      const width = uint32be(16);
-      const height = uint32be(20);
-      return width > 0 && height > 0 ? { width, height } : null;
+
+      let offset = 8;
+      let width = 0;
+      let height = 0;
+      let sawHeader = false;
+      let sawImageData = false;
+      let sawEnd = false;
+
+      while (offset + 12 <= bytes.length) {
+        const chunkLength = uint32be(offset);
+        const chunkType = ascii(offset + 4, offset + 8);
+        const chunkEnd = offset + 12 + chunkLength;
+        if (!Number.isSafeInteger(chunkEnd) || chunkEnd > bytes.length) return null;
+
+        if (!sawHeader) {
+          if (chunkType !== 'IHDR' || chunkLength !== 13 || offset !== 8) return null;
+          width = uint32be(offset + 8);
+          height = uint32be(offset + 12);
+          sawHeader = true;
+        } else if (chunkType === 'IHDR') {
+          return null;
+        }
+
+        if (chunkType === 'IDAT') sawImageData = true;
+        if (chunkType === 'IEND') {
+          if (chunkLength !== 0 || !sawImageData || chunkEnd !== bytes.length) return null;
+          sawEnd = true;
+          break;
+        }
+        offset = chunkEnd;
+      }
+
+      return sawHeader && sawImageData && sawEnd && width > 0 && height > 0
+        ? { width, height }
+        : null;
     }
 
     if (mimeType === 'image/jpeg') {
