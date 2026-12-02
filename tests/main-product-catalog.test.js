@@ -161,7 +161,7 @@ test('Decks forwards only bounded slide-object data to the separate audience ren
   const html = fs.readFileSync(path.join(root, 'src', 'presentation.html'), 'utf8');
   const renderer = fs.readFileSync(path.join(root, 'src', 'presentation-window.js'), 'utf8');
 
-  assert.match(app, /objects: currentSlide\.objects \|\| \[\]/);
+  assert.match(app, /objects: Array.isArray(currentSlide.objects) ? currentSlide.objects : []/);
   assert.match(main, /function normalizePresenterObjects\(/);
   assert.match(main, /objects: normalizePresenterObjects\(slide\.objects\)/);
   assert.match(html, /audience-object-layer/);
