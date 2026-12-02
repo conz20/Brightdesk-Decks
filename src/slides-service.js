@@ -150,12 +150,120 @@
     return Math.max(0, Math.floor(base64.length * 3 / 4) - padding);
   }
 
+  function decodeSlideImageBase64(value) {
+    let binary;
+    try {
+      if (typeof atob === 'function') {
+        binary = atob(value);
+      } else if (typeof Buffer !== 'undefined') {
+        return Uint8Array.from(Buffer.from(value, 'base64'));
+      } else {
+        return null;
+      }
+    } catch {
+      return null;
+    }
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    return bytes;
+  }
+
+  function readSlideImageDataDimensions(bytes, mimeType) {
+    if (!(bytes instanceof Uint8Array)) return null;
+    const ascii = (start, end) => String.fromCharCode(...bytes.subarray(start, end));
+    const uint24le = offset => bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16);
+    const uint32be = offset => (
+      (bytes[offset] * 0x1000000) +
+      (bytes[offset + 1] << 16) +
+      (bytes[offset + 2] << 8) +
+      bytes[offset + 3]
+    );
+
+    if (mimeType === 'image/png') {
+      if (
+        bytes.length < 24 ||
+        ascii(0, 8) !== '\x89PNG\r\n\x1a\n' ||
+        ascii(12, 16) !== 'IHDR'
+      ) return null;
+      const width = uint32be(16);
+      const height = uint32be(20);
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+
+    if (mimeType === 'image/jpeg') {
+      if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return null;
+      const frameMarkers = new Set([
+        0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7,
+        0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf
+      ]);
+      let offset = 2;
+      while (offset + 4 <= bytes.length) {
+        if (bytes[offset] !== 0xff) {
+          offset += 1;
+          continue;
+        }
+        while (offset < bytes.length && bytes[offset] === 0xff) offset += 1;
+        if (offset >= bytes.length) break;
+        const marker = bytes[offset++];
+        if (marker === 0xd9 || marker === 0xda) break;
+        if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+        if (offset + 2 > bytes.length) break;
+        const segmentLength = (bytes[offset] << 8) | bytes[offset + 1];
+        if (segmentLength < 2 || offset + segmentLength > bytes.length) break;
+        if (frameMarkers.has(marker)) {
+          if (segmentLength < 7) return null;
+          const height = (bytes[offset + 3] << 8) | bytes[offset + 4];
+          const width = (bytes[offset + 5] << 8) | bytes[offset + 6];
+          return width > 0 && height > 0 ? { width, height } : null;
+        }
+        offset += segmentLength;
+      }
+      return null;
+    }
+
+    if (mimeType === 'image/webp') {
+      if (bytes.length < 21 || ascii(0, 4) !== 'RIFF' || ascii(8, 12) !== 'WEBP') return null;
+      const chunkType = ascii(12, 16);
+      if (chunkType === 'VP8X' && bytes.length >= 30) {
+        const width = 1 + uint24le(24);
+        const height = 1 + uint24le(27);
+        return width > 0 && height > 0 ? { width, height } : null;
+      }
+      if (chunkType === 'VP8L' && bytes.length >= 25 && bytes[20] === 0x2f) {
+        const width = 1 + (((bytes[22] & 0x3f) << 8) | bytes[21]);
+        const height = 1 + (((bytes[24] & 0x0f) << 10) | (bytes[23] << 2) | ((bytes[22] & 0xc0) >> 6));
+        return width > 0 && height > 0 ? { width, height } : null;
+      }
+      if (
+        chunkType === 'VP8 ' &&
+        bytes.length >= 30 &&
+        bytes[23] === 0x9d && bytes[24] === 0x01 && bytes[25] === 0x2a
+      ) {
+        const width = ((bytes[27] << 8) | bytes[26]) & 0x3fff;
+        const height = ((bytes[29] << 8) | bytes[28]) & 0x3fff;
+        return width > 0 && height > 0 ? { width, height } : null;
+      }
+    }
+    return null;
+  }
+
+  function inspectSlideImageData(imageData) {
+    if (typeof imageData !== 'string' || imageData.length > 7 * 1024 * 1024) return null;
+    const match = imageData.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
+    if (!match || match[2].length % 4 !== 0) return null;
+    const byteLength = estimateSlideImageBytes(imageData);
+    if (byteLength < 1 || byteLength > MAX_SLIDE_IMAGE_BYTES) return null;
+    const bytes = decodeSlideImageBase64(match[2]);
+    if (!bytes || bytes.length !== byteLength) return null;
+    const mimeType = 'image/' + match[1];
+    const dimensions = readSlideImageDataDimensions(bytes, mimeType);
+    return dimensions ? { mimeType, byteLength, dimensions } : null;
+  }
+
   function isValidSlideImageData(imageData) {
-    if (typeof imageData !== 'string' || imageData.length > 7 * 1024 * 1024) return false;
-    const match = imageData.match(/^data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
-    if (!match || match[1].length % 4 !== 0) return false;
-    const bytes = estimateSlideImageBytes(imageData);
-    return bytes > 0 && bytes <= MAX_SLIDE_IMAGE_BYTES;
+    return inspectSlideImageData(imageData) !== null;
   }
 
   function getSlideImageBytes(objects, excludedId = null) {
@@ -199,7 +307,10 @@
     const imageWidth = object.type === 'image' ? object.imageWidth : undefined;
     const imageHeight = object.type === 'image' ? object.imageHeight : undefined;
     const imageAssetId = object.type === 'image' ? object.imageAssetId : undefined;
-    const hasImageData = isValidSlideImageData(imageData);
+    const imageInspection = object.type === 'image' && typeof imageData === 'string'
+      ? inspectSlideImageData(imageData)
+      : null;
+    const hasImageData = imageInspection !== null;
     const hasImageAsset = typeof imageAssetId === 'string' && SLIDE_IMAGE_ASSET_ID_PATTERN.test(imageAssetId);
 
     if (!isValidObjectColour(fill, true) || !isValidObjectColour(stroke, true)) return null;
@@ -208,7 +319,11 @@
       typeof imageName !== 'string' || !imageName.trim() || imageName.length > 255 ||
       !Number.isInteger(imageWidth) || imageWidth < 1 || imageWidth > 20000 ||
       !Number.isInteger(imageHeight) || imageHeight < 1 || imageHeight > 20000 ||
-      imageWidth * imageHeight > 40000000
+      imageWidth * imageHeight > 40000000 ||
+      (hasImageData && (
+        imageInspection.dimensions.width !== imageWidth ||
+        imageInspection.dimensions.height !== imageHeight
+      ))
     )) return null;
     if (typeof strokeWidth !== 'number' || !Number.isFinite(strokeWidth) || strokeWidth < 0 || strokeWidth > MAX_SLIDE_OBJECT_STROKE_WIDTH) return null;
     if (typeof text !== 'string' || text.length > MAX_SLIDE_OBJECT_TEXT_LENGTH) return null;
