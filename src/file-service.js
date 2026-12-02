@@ -700,28 +700,6 @@ async function writePptxSlideTransitions(filePath, transitions) {
   await fs.writeFile(filePath, output);
 }
 
-function findFirstXmlNode(value, key) {');
-    const existingTransition = new RegExp(
-      `<${escapedPrefix}transition\\b[^>]*(?:\\/>|>[\\s\\S]*?<\\/${escapedPrefix}transition\\s*>)`,
-      'gi'
-    );
-    xml = xml.replace(existingTransition, '');
-    const currentClosing = xml.match(/<\\/([A-Za-z_][\\w.-]*:)?sld\\s*>/i);
-    if (!currentClosing || currentClosing[1] !== prefix) {
-      throw new Error('The generated PowerPoint slide closing tag changed unexpectedly.');
-    }
-    xml = xml.replace(currentClosing[0], transitionMarkup[transition](prefix) + currentClosing[0]);
-    archive.file(slideParts[index], xml);
-  }
-
-  const output = await archive.generateAsync({
-    type: 'nodebuffer',
-    compression: 'DEFLATE',
-    compressionOptions: { level: 6 }
-  });
-  await fs.writeFile(filePath, output);
-}
-
 function findFirstXmlNode(value, key) {
   if (Array.isArray(value)) {
     for (const item of value) {
