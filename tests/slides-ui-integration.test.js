@@ -79,7 +79,7 @@ test('Decks provides a guarded Reuse Slides workflow from the Home ribbon', () =
   assert.match(app, /addButton\(slides, label\('reuseSlides'\), reuseSlides\)/);
   assert.match(app, /async function reuseSlides\(\)/);
   assert.match(app, /window\.brightdesk\.reuseSlides\(\)/);
-  assert.match(app, /insertSlidesAfterCurrent\(doc, data\.slides\)/);
+  assert.ok(app.includes('window.BrightdeskSlidesService.insertSlidesAfterCurrent(doc, imported.slides)'));
   assert.match(app, /commitSlideChange\(doc\)/);
   assert.match(main, /ipcMain\.handle\('slides:reuse'/);
   assert.match(main, /extensions: \['pptx'\]/);
