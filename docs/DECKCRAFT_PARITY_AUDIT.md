@@ -138,30 +138,45 @@ This audit is based on the seven supplied public documentation pages, the public
 The existing open Brightdesk-Decks pull requests include separate design, slide-service, printing, help and test-discovery work. This plan must be reconciled with those branches before implementation is merged; do not duplicate or overwrite their work.
 
 
-## Implementation progress — 14 November 2026
+## Implementation progress — reviewed 2 December 2026
 
-The first practical presentation-editor milestone is now represented by [Brightdesk-Decks PR #34](https://github.com/conz20/Brightdesk-Decks/pull/34), built from current `main`:
+The DeckCraft reference has already informed work on the existing [Brightdesk-Decks PR #34](https://github.com/conz20/Brightdesk-Decks/pull/34). Do not create a second implementation branch for these capabilities.
 
-- A left thumbnail navigator with slide selection and drag reordering.
-- Keyboard-accessible Move earlier / Move later controls in Normal View and Slide Sorter.
-- The current slide layout selector is on the Home ribbon, with Ctrl/Cmd+Shift+N to add a slide.
-- A Slide Sorter grid in the View ribbon.
-- Four initial slide layouts: Title slide, Title and content, Two content and Section header.
-- Editable secondary content for Two content slides.
-- Per-slide speaker notes stored in the existing local presentation model.
-- PowerPoint speaker-note text is also imported from each slide's linked internal notes-page relationship. External notes references are ignored; note text is plain text, not rich Notes Page formatting.
-- Widescreen (16:9) and Standard (4:3) slide sizes, shown in the canvas, thumbnails, Slide Sorter and presentation mode.
-- Slide size is saved in local projects, restored in undo/redo, and preserved through supported PowerPoint import/export.
-- Named sections are saved in local Brightdesk project files, included in undo/redo, and shown as collapsible groups in both editing views. PowerPoint section import/export remains unsupported.
-- Hidden slides stay editable, are marked in the navigator and Slide Sorter, are skipped during presentation playback, and are preserved in supported PowerPoint import/export.
-- Full-screen navigation supports arrow keys, Space, Page Up/Down, N/P, Home and End while skipping hidden slides.
-- Speaker notes and supported layout positioning included in PowerPoint export.
-- F5 / Shift+F5 presentation shortcuts while preserving the current motion-aware presentation overlay.
-- Bounded undo/redo for slide content, speaker notes, layouts and slide structure, including grouped typing and keyboard/toolbar controls. History is also saved on this device and restored when Decks is reopened; importing another presentation clears the previous history.
-- File validation for notes, layouts, secondary content, supported slide sizes and section membership, and boolean hidden-slide state.
+### Implemented on the PR #34 review branch
 
-Legacy slides migrate in memory to the Title and content layout while preserving their title/body text. They now receive stable slide IDs and stable IDs for their built-in layouts. The selected Lavender/Midnight/Paper theme is saved in the presentation and included in undo/redo. PowerPoint speaker-note text is imported through each slide's internal notes relationship. The selected Brightdesk theme is stored in standard PPTX custom properties and restored when a Decks-exported PPTX is reopened.
+- A slide-thumbnail navigator, accessible Slide Sorter and editable Outline View.
+- Named slide sections, collapsible groups, slide reassignment, and hide/unhide controls. Hidden slides remain editable and are skipped during playback.
+- Four built-in layouts: Title slide, Title and content, Two content and Section header. Two-content slides have two editable columns.
+- Widescreen (16:9) and Standard (4:3) slide sizes, saved in Brightdesk projects and preserved by supported PowerPoint import/export.
+- Stable slide and built-in layout IDs, including safe migration of older slides.
+- Three saved presentation themes: Lavender, Midnight and Paper.
+- Per-slide solid background colours with readable text contrast, theme reset and supported PowerPoint persistence.
+- Speaker notes, including import from each slide's own internal PowerPoint notes relationship. Notes are not sent to the separate audience display.
+- Bounded, device-local undo/redo for supported slide edits and structure, with a 100-entry history.
+- Full-screen playback controls, hidden-slide-aware navigation, visible-slide selection and black/white blanking.
+- Presenter View with current/next slide, speaker notes, elapsed timer, navigation controls and a separate audience window on a connected secondary display.
+- Editable text boxes, rectangles, ellipses and lines, plus selection, move, resize, formatting, deletion and stacking order.
+- A contextual Format Shape pane with supported Fill & Line, Size & Properties and text controls.
+- Local picture insertion for PNG, JPEG and WebP, with size/dimension checks, private local storage, and embedded data in portable Brightdesk and PowerPoint exports. Supported un-cropped pictures can also be imported as editable objects.
+- Per-slide None, Fade, Push and Wipe transitions, saved in projects and supported PowerPoint import/export.
 
-**Status: implemented on a review branch, not merged or verified.** The product-test and README-freshness workflows are queued on the private CI runner. They have not reported a pass. No genuine running-build screenshot comparison, exact Node.js 24.22.2 test result, or native Windows/macOS/Linux acceptance is claimed.
+### Still outstanding
 
-Per-slide solid background colours are now implemented with automatic readable text contrast, theme reset, project persistence and PPTX import/export. Gradient, image and pattern backgrounds remain open. Layout placeholders and the remaining metadata/file-format coverage still need further work. Stable slide identity, built-in layout IDs and theme references are now implemented on PR #34, with regression tests awaiting exact-head CI. Named section grouping and slide-size presets are now implemented on PR #34. Undo/redo for slide-level edits is implemented on PR #34; undo/redo for rich objects will follow when object editing exists. Later milestones still include masters, sections, rich objects, transitions, animations and Presenter View. PR #34 is the clean current-main implementation branch; the older divergent PR #15 has been closed to avoid duplicate work. Do not create duplicate slide services or competing branches for the same functionality.
+- A successful exact-head repository test run. The PR's source-level and in-memory checks do not replace execution of the full repository test suite.
+- Real Brightdesk project and PowerPoint archive round-trip tests on the current branch.
+- A genuine running Electron visual review of editing, Slide Sorter, Presenter View and the separate audience window.
+- Native Windows, macOS and Linux installer/build acceptance.
+- Slide masters, custom layouts and editable placeholders.
+- Tables, charts, richer PowerPoint object compatibility and cropped-picture editing.
+- Object animation timelines, notes-page editing and Reading View.
+- Gradient, image and pattern slide backgrounds; custom theme palettes and arbitrary PowerPoint theme imports.
+- PowerPoint section import/export, custom slide dimensions, and user selection when more than one external display is connected.
+
+### Verification and branch status
+
+- PR #34 is a draft and remains unmerged. Its reviewed head is `9c2f6c5b7495bbab3e3e8132b4a358dfb482b0de`.
+- The surfaced exact-head test and README check results for that branch were **cancelled**, not passed. No successful repository test run is established.
+- No release, native installer acceptance or genuine running-build visual verification is claimed.
+- The existing Brightdesk-Decks `main` branch remains the customer baseline. The work listed above is review-branch implementation only.
+
+This is a clean-room capability comparison. Do not copy DeckCraft code, ArtCraft branding, screenshots or artwork. Keep Brightdesk's existing product identity, approved ten-product scope, offline/local-first requirements and established technology.
