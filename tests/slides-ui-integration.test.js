@@ -97,7 +97,7 @@ test('Decks provides a Draw workspace with selectable and editable slide objects
   assert.match(app, /function renderSlideObjects\(/);
   assert.match(app, /data-slide-object/);
   assert.match(app, /selectedSlideObjectId/);
-  assert.match(app, /Shape Format/);
+  assert.match(app, /Format Shape/);
   assert.match(css, /\.slide-object/);
   assert.match(css, /\.slide-object-selected/);
 });
@@ -200,7 +200,7 @@ test('Decks Format Shape pane provides accessible stacking-order controls', () =
   assert.match(app, /Bring Forward/);
   assert.match(app, /Send Backward/);
   assert.match(app, /Send to Back/);
-  assert.match(app, /data-layer-action/);
+  assert.ok(app.includes('button.dataset.layerAction = action'));
   assert.match(styles, /\.slide-format-pane-actions/);
 });
 
@@ -209,7 +209,7 @@ test('Decks Format Shape pane lists overlapping objects for direct selection', (
   const app = read('src/app.js');
   const styles = read('src/styles.css');
 
-  assert.match(app, /createGroup\('Selection'\)/);
+  assert.ok(app.includes("createGroup('Selection', true)"));
   assert.match(app, /slide-format-pane-selection/);
   assert.match(app, /button\.dataset\.selectObject = item\.id/);
   assert.match(app, /button\.setAttribute\('aria-pressed', String\(item\.id === object\.id\)\)/);
