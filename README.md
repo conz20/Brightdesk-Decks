@@ -70,7 +70,7 @@ The complete ten-product desktop suite remains available from [Brightdesk-suite]
 
 Use Node.js **26.14.0**.
 
-The desktop shell uses Electron **45.2.1**. Run `npm ci` to install the exact dependency versions recorded in the lockfile.
+The desktop shell uses Electron **45.5.0**. Run `npm ci` to install the exact dependency versions recorded in the lockfile.
 
     npm ci
     npm start
@@ -131,7 +131,7 @@ The Electron main process validates the configured product ID against the shared
 
 ## Test discovery
 
-`npm test` uses Node.js 24's built-in automatic test discovery (`node --test`). It runs discovered test files under `tests/`, including newly added regression tests, without maintaining a manually curated file list. Platform-specific installer acceptance must still be run on the relevant native operating system; a macOS test run does not verify Windows or Linux installer behaviour.
+`npm test` uses Node.js 26's built-in automatic test discovery (`node --test`). It runs discovered test files under `tests/`, including newly added regression tests, without maintaining a manually curated file list. Platform-specific installer acceptance must still be run on the relevant native operating system; a macOS test run does not verify Windows or Linux installer behaviour.
 
 
 ## Local image preview fallbacks
