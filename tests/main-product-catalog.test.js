@@ -122,7 +122,7 @@ test('Audience renderer keeps both comparison columns and safely draws slide obj
   assert.equal(elements['audience-body-secondary'].hidden, false);
   assert.equal(elements['audience-columns'].hidden, false);
   assert.equal(slideSurface.style.backgroundColor, '#202B3B');
-  assert.equal(objectLayer.children.length, 2);
+  assert.equal(objectLayer.children.length, 3);
   assert.equal(objectLayer.children[0].textContent, 'Diagram block');
   assert.equal(objectLayer.children[0].style.left, '10%');
   assert.equal(objectLayer.children[1].textContent, 'Plain text object');
