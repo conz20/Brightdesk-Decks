@@ -142,3 +142,8 @@ App Centre preview cards now use a shared Brightdesk placeholder when a local pr
 ## Current development runtime
 
 The Brightdesk Decks development and release-check runtime is **Node.js 26.14.0 LTS**, aligned across the package, lockfile, runtime setup and GitHub Actions. Customers do not need Node.js installed to use the desktop application.
+
+
+## DeckCraft reference audit
+
+The [DeckCraft reference audit and implementation plan](docs/DECKCRAFT_PARITY_AUDIT.md) compares the public product guides with the current Brightdesk Decks baseline and defines a Brightdesk-native implementation order. It separates draft branch proposals from features actually present on `main`.
