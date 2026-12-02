@@ -3,7 +3,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
-const { inspectSlideImageDataUrl, createSlideImageDataUrl } = require('./slide-image-service');
+const { MAX_SLIDE_IMAGE_BYTES, inspectSlideImageDataUrl, createSlideImageDataUrl } = require('./slide-image-service');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
@@ -579,6 +579,7 @@ async function writePptxThemeMetadata(filePath, themeId) {
 }
 
 async function readPptxThemeMetadata(zip) {
+  const { XMLParser } = require('fast-xml-parser');
   const relationshipsFile = zip.file('_rels/.rels');
   if (!relationshipsFile) return 'lavender';
   const relationshipParser = new XMLParser({
