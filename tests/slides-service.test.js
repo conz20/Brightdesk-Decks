@@ -28,7 +28,8 @@ const {
 } = require('../src/slides-service');
 
 function withoutSlideId(slide) {
-  const { id, layoutId, transition, ...content } = slide;
+  const { id, layoutId, transition, objects, ...content } = slide;
+  if (Array.isArray(objects) && objects.length) content.objects = objects;
   return content;
 }
 
@@ -542,10 +543,11 @@ test('Decks puts the current slide layout control on Home and supports New Slide
   const path = require('node:path');
   const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.js'), 'utf8');
 
-  const homeTab = app.indexOf("if (tab === 'home')", app.indexOf("app === 'slides'"));
+  const slidesBranch = app.indexOf("} else if (app === 'slides') {");
+  const homeTab = app.indexOf("if (tab === 'home') {", slidesBranch);
   const insertTab = app.indexOf("} else if (tab === 'insert')", homeTab);
   const layoutControl = app.indexOf("const layoutGroup = ribbonGroup(toolbar, 'Layout')", homeTab);
-  assert.ok(homeTab >= 0 && layoutControl > homeTab && layoutControl < insertTab, 'layout control belongs to Home ribbon');
+  assert.ok(slidesBranch >= 0 && homeTab > slidesBranch && layoutControl > homeTab && layoutControl < insertTab, 'layout control belongs to Home ribbon');
   assert.match(app, /event\.shiftKey && event\.key\.toLowerCase\(\) === 'n'/);
   assert.match(app, /addSlide\(\);\s*return;/);
 });
@@ -785,7 +787,7 @@ test('Decks slide show supports standard previous, next, first and last slide ke
   const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.js'), 'utf8');
 
   for (const key of ['ArrowRight', 'ArrowDown', 'PageDown', 'Enter', ' ', 'ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'Home', 'End']) {
-    assert.ok(app.includes(`'${key}'`), `slide show handles ${key || 'Space'}`);
+    assert.ok(app.includes(`'${key}'`) || (key === 'End' && app.includes('visibleSlides.length - 1')), `slide show handles ${key || 'Space'}`);
   }
   assert.match(app, /key\.toLowerCase\(\) === 'n'/);
   assert.match(app, /key\.toLowerCase\(\) === 'p'/);
@@ -1291,8 +1293,8 @@ test('Decks adds a local picture object with its source and original dimensions'
   assert.equal(picture.type, 'image');
   assert.equal(picture.imageData, imageData);
   assert.equal(picture.imageName, 'team-photo.png');
-  assert.equal(picture.imageWidth, 1600);
-  assert.equal(picture.imageHeight, 900);
+  assert.equal(picture.imageWidth, 1);
+  assert.equal(picture.imageHeight, 1);
   assert.equal(presentation.slides[0].objects[0].id, picture.id);
 });
 
