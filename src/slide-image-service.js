@@ -27,10 +27,45 @@ function readSlideImageDimensions(buffer, mimeType = detectSlideImageMimeType(bu
   if (!Buffer.isBuffer(buffer) || !mimeType || detectSlideImageMimeType(buffer) !== mimeType) return null;
 
   if (mimeType === 'image/png') {
-    if (buffer.length < 24) return null;
-    const width = buffer.readUInt32BE(16);
-    const height = buffer.readUInt32BE(20);
-    return width > 0 && height > 0 ? { width, height } : null;
+    if (
+      buffer.length < 45 ||
+      !buffer.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)
+    ) return null;
+
+    let offset = PNG_SIGNATURE.length;
+    let width = 0;
+    let height = 0;
+    let sawHeader = false;
+    let sawImageData = false;
+    let sawEnd = false;
+
+    while (offset + 12 <= buffer.length) {
+      const chunkLength = buffer.readUInt32BE(offset);
+      const chunkType = buffer.toString('ascii', offset + 4, offset + 8);
+      const chunkEnd = offset + 12 + chunkLength;
+      if (chunkEnd > buffer.length) return null;
+
+      if (!sawHeader) {
+        if (chunkType !== 'IHDR' || chunkLength !== 13 || offset !== PNG_SIGNATURE.length) return null;
+        width = buffer.readUInt32BE(offset + 8);
+        height = buffer.readUInt32BE(offset + 12);
+        sawHeader = true;
+      } else if (chunkType === 'IHDR') {
+        return null;
+      }
+
+      if (chunkType === 'IDAT') sawImageData = true;
+      if (chunkType === 'IEND') {
+        if (chunkLength !== 0 || !sawImageData || chunkEnd !== buffer.length) return null;
+        sawEnd = true;
+        break;
+      }
+      offset = chunkEnd;
+    }
+
+    return sawHeader && sawImageData && sawEnd && width > 0 && height > 0
+      ? { width, height }
+      : null;
   }
 
   if (mimeType === 'image/jpeg') {
