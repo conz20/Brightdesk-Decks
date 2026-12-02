@@ -789,8 +789,8 @@ test('Decks slide show supports standard previous, next, first and last slide ke
   for (const key of ['ArrowRight', 'ArrowDown', 'PageDown', 'Enter', ' ', 'ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'Home', 'End']) {
     assert.ok(app.includes(`'${key}'`) || (key === 'End' && app.includes('visibleSlides.length - 1')), `slide show handles ${key || 'Space'}`);
   }
-  assert.match(app, /key\.toLowerCase\(\) === 'n'/);
-  assert.match(app, /key\.toLowerCase\(\) === 'p'/);
+  assert.match(app, /normalized === 'n'/);
+  assert.match(app, /normalized === 'p'/);
   assert.match(app, /position = 0/);
   assert.match(app, /position = visibleSlides\.length - 1/);
 });
