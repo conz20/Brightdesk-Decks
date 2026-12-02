@@ -12,9 +12,10 @@ function detectSlideImageMimeType(value) {
     return 'image/jpeg';
   }
   if (
-    value.length >= 12 &&
+    value.length >= 16 &&
     value.toString('ascii', 0, 4) === 'RIFF' &&
-    value.toString('ascii', 8, 12) === 'WEBP'
+    value.toString('ascii', 8, 12) === 'WEBP' &&
+    ['VP8 ', 'VP8L', 'VP8X'].includes(value.toString('ascii', 12, 16))
   ) {
     return 'image/webp';
   }
