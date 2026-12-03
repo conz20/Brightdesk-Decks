@@ -45,7 +45,8 @@ test('renderer uses the shared adapter without changing established storage keys
   assert.match(app, /commonJsonStorage\.cloneJsonValue/);
   assert.match(app, /commonJsonStorage\.readJsonValue\(localStorage,\s*['"]brightdesk-docs-v3['"]/);
   assert.match(app, /fallbackKeys:\s*\[['"]brightdesk-docs-v2['"]\]/);
-  assert.match(app, /commonJsonStorage\.writeJsonValue\(localStorage,\s*['"]brightdesk-docs-v3['"],\s*state\.docs\)/);
+  assert.ok(app.includes("commonJsonStorage.writeJsonValue(localStorage, 'brightdesk-docs-v3', stripSlidePictureData(state.docs))"));
+  assert.ok(app.includes('pruneSlidePictures(collectLocalSlidePictureAssetIds())'));
   assert.match(app, /commonJsonStorage\.readJsonValue\(localStorage,\s*['"]brightdesk-app-setup-v1['"]/);
   assert.match(app, /commonJsonStorage\.writeJsonValue\(localStorage,\s*['"]brightdesk-app-setup-v1['"],/);
 });
@@ -63,7 +64,8 @@ test('legacy documents remain readable and the current key receives the next sav
   });
   assert.deepEqual(loaded, { slides: [{ title: 'Existing local presentation' }] });
   assert.equal(values.has('brightdesk-docs-v2'), true);
-  api.writeJsonValue(storage, 'brightdesk-docs-v3', loaded);
+  assert.ok(app.includes("commonJsonStorage.writeJsonValue(localStorage, 'brightdesk-docs-v3', stripSlidePictureData(state.docs))"));
+  assert.ok(app.includes('pruneSlidePictures(collectLocalSlidePictureAssetIds())'));
   assert.deepEqual(JSON.parse(values.get('brightdesk-docs-v3')), loaded);
 });
 
