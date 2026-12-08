@@ -147,3 +147,11 @@ The Brightdesk Decks development and release-check runtime is **Node.js 26.14.0 
 ## DeckCraft reference audit
 
 The [DeckCraft reference audit and implementation plan](docs/DECKCRAFT_PARITY_AUDIT.md) compares the public product guides with the current Brightdesk Decks baseline and defines a Brightdesk-native implementation order. It separates draft branch proposals from features actually present on `main`.
+
+## Default-mail Email handoff
+
+A draft Email handoff is available in the Decks standalone application. It opens the operating system's configured mail application after an explicit preview and confirmation. It does not send email directly, connect to Gmail or Outlook, read inboxes or contacts, or create a Brightdesk mailbox. The current presentation is not attached; export a copy and attach that saved file manually in the mail application. This is a local fallback while the shared provider-neutral sending contract and trusted runtime are reviewed.
+
+The shared Email composer is vendored locally from the tested Brightdesk Design-System snapshot. Its upstream commit and Git blob hashes are recorded in `src/vendor/brightdesk-design-system/UPSTREAM.json`. The Electron main-process handoff validates the renderer sender and the Decks product launch ID, and the preload exposes only the narrow `openDefaultMailApp` method.
+
+The Decks ExcelJS ZIP dependency is pinned to patched `unzipper@0.12.5` through an ExcelJS-scoped override. The lockfile and regression test verify the nested resolution. The high-severity Zip Slip finding is addressed; moderate development dependency advisories remain subject to compatible follow-up.
