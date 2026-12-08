@@ -121,9 +121,9 @@ The renderer uses the Brightdesk Common-Libs JSON storage helper from a checked-
 
 The migration keeps the existing `brightdesk-docs-v3`, legacy `brightdesk-docs-v2` and `brightdesk-app-setup-v1` storage keys. Existing local data is not moved or deleted. The consumer contract tests verify the vendor pin, provenance, script order, compatibility with legacy documents and preservation of malformed stored data for recovery.
 
-## Private CI runner
+## GitHub-hosted CI
 
-Pull-request product tests and README checks run on Brightdesk's private macOS ARM64 runner. Routine pull-request verification does not use GitHub-hosted paid runners. Installer matrix builds and release publishing are separate manual workflow actions and are not run by pull-request checks.
+Pull-request product tests and README checks run on GitHub-hosted runners as defined in the repository workflows. The Windows, macOS and Linux installer builds are separate owner-triggered actions restricted to the `main` branch. No private Mac, self-hosted runner or personal computer is required.
 
 ## Application identity
 
@@ -141,7 +141,7 @@ App Centre preview cards now use a shared Brightdesk placeholder when a local pr
 
 ## Dependency security
 
-ExcelJS workbook support is pinned to the patched `unzipper` **0.12.5** release. The lockfile and regression tests check the resolved dependency and its required packages; CI also runs the dependency security audit.
+ExcelJS workbook support is pinned to the patched `unzipper` **0.12.5** release. The updater runtime resolves to `builder-util-runtime` **9.7.1** without a stale nested 9.7.0 copy. The lockfile and regression tests check these exact versions; CI also runs the high-severity dependency audit.
 
 ## Current development runtime
 
