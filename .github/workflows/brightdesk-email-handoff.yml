@@ -17,6 +17,7 @@ on:
       - 'tests/exceljs-unzipper-security.test.js'
       - 'tests/verify-packaged-email.test.js'
       - 'tests/update-only-network-policy.test.js'
+      - 'tests/placeholder-integration.test.mjs'
       - '.github/workflows/brightdesk-email-handoff.yml'
       - 'package.json'
       - 'package-lock.json'
