@@ -13,6 +13,8 @@ on:
       - 'src/vendor/brightdesk-design-system/UPSTREAM.json'
       - 'scripts/verify-packaged-email.js'
       - 'tests/brightdesk-email.test.js'
+      - 'tests/current-stable-toolchain.test.js'
+      - 'tests/exceljs-unzipper-security.test.js'
       - 'tests/verify-packaged-email.test.js'
       - 'tests/update-only-network-policy.test.js'
       - '.github/workflows/brightdesk-email-handoff.yml'
