@@ -22,6 +22,7 @@ test('renderer bridge and main process do not expose external installer download
   assert.match(main, /createDefaultMailHandoff/);
   assert.equal((main.match(/shell\.openExternal/g) || []).length, 1);
   assert.match(main, /openExternal:\s*uri\s*=>\s*shell\.openExternal\(uri\)/);
+  assert.match(main, /ipcMain\\.handle\\('email:open-default-mail'/);
   assert.doesNotMatch(preload, /openExternal|openUrl|openURL|shell/);
 });
 
