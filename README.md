@@ -121,9 +121,11 @@ The renderer uses the Brightdesk Common-Libs JSON storage helper from a checked-
 
 The migration keeps the existing `brightdesk-docs-v3`, legacy `brightdesk-docs-v2` and `brightdesk-app-setup-v1` storage keys. Existing local data is not moved or deleted. The consumer contract tests verify the vendor pin, provenance, script order, compatibility with legacy documents and preservation of malformed stored data for recovery.
 
-## Private CI runner
+## CI and Email handoff validation
 
-Pull-request product tests and README checks run on Brightdesk's private macOS ARM64 runner. Routine pull-request verification does not use GitHub-hosted paid runners. Installer matrix builds and release publishing are separate manual workflow actions and are not run by pull-request checks.
+The Email handoff pull-request workflow uses GitHub-hosted runners only: a standard Linux runner for source, security, licence and full regression tests, followed by separate Windows, macOS and Linux standalone installer builds. Each build verifies the installer structure and the packaged Email files inside Electron ASAR. These checks are non-publishing and do not use a personal Mac, a self-hosted runner, paid runner overages or a release-upload step.
+
+Other historical repository workflows may still use the existing private macOS runner; this Email workflow does not depend on it.
 
 ## Application identity
 
