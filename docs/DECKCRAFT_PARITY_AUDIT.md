@@ -24,14 +24,14 @@ The current `main` README, `src/app.js`, `src/index.html`, package manifest and 
 
 The current slide document is still a simple title/body structure with a current-slide index. The inspected `main` renderer has no persistent slide-thumbnail navigator, speaker-notes editor, slide-layout system, named sections, hidden-slide model, slide master, transition/animation model, editable shape object model, chart/media editing model or dedicated presenter view. PPTX round-trip is intentionally limited: the current data model cannot preserve most rich PowerPoint objects.
 
-**Current toolchain on `main`:** Node.js 26.14.0 LTS, Electron 45.6.0 and electron-builder 26.18.1. Their runtime/lockfile update is merged and the exact-head test, release-preflight and high-severity audit checks passed. Installer builds remain a separate manual opt-in action.
+**Toolchain baseline recorded in this audit:** Node.js 26.14.0 LTS, Electron 45.6.0 and electron-builder 26.18.1 were the verified main-branch versions when this assessment was written. This Electron 45.6.1 update is proposed separately and is not yet part of `main`. Installer builds remain a separate manual opt-in action.
 
 Existing product identity and constraints remain binding:
 - Product name: Brightdesk Decks; product ID: `slides`.
 - Approved accent: `#C47A2D`, strong `#9A5E20`, soft `#FCF3E9`.
 - Keep the canonical Brightdesk shared shell, original Brightdesk marks/icons and local assets.
 - Keep the product desktop-only and preserve Windows, macOS and Linux targets already configured in this repository.
-- Keep the current approved Node.js 26.14.0, Electron 45.6.0 and electron-builder 26.18.1 pins aligned across package, lockfile, setup and CI.
+- Keep Node.js 26.14.0, Electron 45.6.1 and electron-builder 26.18.1 pins aligned across package, lockfile, setup and CI.
 - Preserve local-first documents, existing storage keys and compatibility with current documents.
 - Do not introduce accounts, profiles, subscriptions, paid tiers, telemetry, advertising, cloud sync, collaboration, remote AI, or document uploads.
 - No Adobe applications, services, SDKs, integrations, dependencies or assets.
