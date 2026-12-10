@@ -147,3 +147,10 @@ The Brightdesk Decks development and release-check runtime is **Node.js 26.14.0 
 ## DeckCraft reference audit
 
 The [DeckCraft reference audit and implementation plan](docs/DECKCRAFT_PARITY_AUDIT.md) compares the public product guides with the current Brightdesk Decks baseline and defines a Brightdesk-native implementation order. It separates draft branch proposals from features actually present on `main`.
+
+## Installer release approval
+
+Installer builds are disabled by default. A build can be started only by the repository owner through an explicit GitHub Actions request from `main`. Publishing a customer release requires the separate release approval option and successful Windows, macOS and Linux build and verification jobs. Pull requests, ordinary pushes and scheduled checks cannot start builds or publish releases through this workflow.
+
+The test and build jobs use read-only checkout credentials. The release job receives `contents: write` only after the owner-approved release conditions are satisfied.
+
