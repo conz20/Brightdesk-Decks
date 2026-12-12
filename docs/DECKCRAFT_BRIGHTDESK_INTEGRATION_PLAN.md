@@ -9,12 +9,12 @@ This is a planning handoff. No DeckCraft crate is added to the Brightdesk Decks 
 ## Exact upstream source pin
 
 - Upstream: https://github.com/storytold/deckcraft
-- Exact commit: \`720c81d951b5e74f4c3d547334a27fc89d952405\`
-- Version: \`0.20.0\`
+- Exact commit: `720c81d951b5e74f4c3d547334a27fc89d952405`
+- Version: `0.20.0`
 - Workspace edition: Rust 2024
-- Declared upstream minimum Rust version: \`1.95\`
-- Licence: \`MIT OR Apache-2.0\` at the recipient's option.
-- Brightdesk Engine source pin: [Engine PR #24](https://github.com/conz20/Brightdesk-Engine/pull/24), submodule path \`vendor/upstream/deckcraft\`.
+- Declared upstream minimum Rust version: `1.95`
+- Licence: `MIT OR Apache-2.0` at the recipient's option.
+- Brightdesk Engine source pin: [Engine PR #24](https://github.com/conz20/Brightdesk-Engine/pull/24), submodule path `vendor/upstream/deckcraft`.
 - Source intake record: [UPSTREAM_ENGINE_SOURCE_INTAKE.md](https://github.com/conz20/Brightdesk-Engine/blob/research/pinned-document-engine-sources-2026-12-12/docs/UPSTREAM_ENGINE_SOURCE_INTAKE.md).
 
 The exact source tree and upstream licence/NOTICE records are retained centrally. Brightdesk Decks should consume only selected crates after a separate dependency and licence review.
@@ -23,28 +23,28 @@ The exact source tree and upstream licence/NOTICE records are retained centrally
 
 | Crate | Role | Initial decision |
 | --- | --- | --- |
-| \`deckcraft-model\` | Presentation, master, layout, slide, shape, text, theme and animation data structures | Candidate for isolated model compatibility proof |
-| \`deckcraft-geom\` | EMU/point units, transforms, shape geometry and hit testing | Candidate; depends on DrawingML helpers |
-| \`deckcraft-color\` | RGB/HSL, theme colours and DrawingML transforms | Candidate; depends on DrawingML helpers |
-| \`deckcraft-pptx\` | PresentationML/DrawingML PPTX import and export | Candidate for a separately tested OOXML adapter |
-| \`deckcraft-render\` | Raster page/slide rendering using Vello CPU | Separate later phase; significant fonts, text, image and rendering dependencies |
-| \`deckcraft-text\` / \`deckcraft-fonts\` | Text shaping and font metrics | Separate later phase; font assets and Craft font-catalog dependencies need independent approval |
-| \`deckcraft-ppt\` | Legacy binary .ppt/.pot/.pps import | Optional later import-only phase |
-| \`deckcraft-engine\` | Upstream session/command/undo engine | Excluded from initial adoption; it directly depends on \`deckcraft-pdf\` |
-| \`deckcraft-pdf\` | PDF export | **Excluded** by Brightdesk product requirements |
-| \`deckcraft-ui-egui\`, apps, CLI, MCP, media and updater | Upstream desktop/web/automation/media experience | **Excluded** from the Brightdesk Decks runtime |
+| `deckcraft-model` | Presentation, master, layout, slide, shape, text, theme and animation data structures | Candidate for isolated model compatibility proof |
+| `deckcraft-geom` | EMU/point units, transforms, shape geometry and hit testing | Candidate; depends on DrawingML helpers |
+| `deckcraft-color` | RGB/HSL, theme colours and DrawingML transforms | Candidate; depends on DrawingML helpers |
+| `deckcraft-pptx` | PresentationML/DrawingML PPTX import and export | Candidate for a separately tested OOXML adapter |
+| `deckcraft-render` | Raster page/slide rendering using Vello CPU | Separate later phase; significant fonts, text, image and rendering dependencies |
+| `deckcraft-text` / `deckcraft-fonts` | Text shaping and font metrics | Separate later phase; font assets and Craft font-catalog dependencies need independent approval |
+| `deckcraft-ppt` | Legacy binary .ppt/.pot/.pps import | Optional later import-only phase |
+| `deckcraft-engine` | Upstream session/command/undo engine | Excluded from initial adoption; it directly depends on `deckcraft-pdf` |
+| `deckcraft-pdf` | PDF export | **Excluded** by Brightdesk product requirements |
+| `deckcraft-ui-egui`, apps, CLI, MCP, media and updater | Upstream desktop/web/automation/media experience | **Excluded** from the Brightdesk Decks runtime |
 
 The four first candidates are a proposed investigation set, not a completed or approved dependency closure.
 
 ## Dependency boundary found
 
-The root workspace pins the supporting \`storytold/craft-libs\` repository to commit \`c7f3ca30aba60683533097983e3a3a18eace6348\`. The first model/geometry/colour/PPTX candidates use these Git packages:
+The root workspace pins the supporting `storytold/craft-libs` repository to commit `c7f3ca30aba60683533097983e3a3a18eace6348`. The first model/geometry/colour/PPTX candidates use these Git packages:
 
-- \`craft-drawingml\` — used by model, geometry and colour.
-- \`craft-pptx\` — PresentationML PPTX reader/writer.
-- \`craft-opc\` — Open Packaging Conventions.
-- \`craft-xml\` — bounded XML reader/writer primitives.
-- \`craft-cfb\` — compound-file reads used for encrypted/legacy package detection.
+- `craft-drawingml` — used by model, geometry and colour.
+- `craft-pptx` — PresentationML PPTX reader/writer.
+- `craft-opc` — Open Packaging Conventions.
+- `craft-xml` — bounded XML reader/writer primitives.
+- `craft-cfb` — compound-file reads used for encrypted/legacy package detection.
 
 The dependency graph may pull additional transitive Craft crates and features. The full upstream workspace also contains Git dependencies for UI/framework, update/nightly, MIME/media, PDF and automation functionality. Those must not be brought into the product by simply importing the root Cargo workspace.
 
