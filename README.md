@@ -154,3 +154,12 @@ Installer builds are disabled by default. A build can be started only by the rep
 
 The test and build jobs use read-only checkout credentials. The release job receives `contents: write` only after the owner-approved release conditions are satisfied.
 
+
+
+## Imported Microsoft source code
+
+This repository preserves selected original source files from Microsoft's MIT-licensed Fluent UI Web Components library under `src/vendor/microsoft/fluentui-web-components/`. They are being held for engineering review and are not yet loaded by the Brightdesk runtime. Before use, the complete FAST and Fluent UI dependency set must be bundled locally, Brightdesk styling and accessibility reviewed, and product tests passed. See [the Microsoft source import map](docs/MICROSOFT_SOURCE_IMPORT_MAP.md).
+
+For Decks, selected C# package classes from Microsoft's MIT-licensed Open XML SDK are also preserved under `src/vendor/microsoft/open-xml-sdk/` with the upstream `LICENSE` and `NOTICE`. These are not compiled or integrated into the Electron runtime; the full upstream SDK and its .NET dependencies are larger than the selected source files.
+
+Brightdesk is an independent product; these source imports do not imply Microsoft affiliation.
