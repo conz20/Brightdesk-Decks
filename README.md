@@ -148,6 +148,8 @@ The Brightdesk Decks development and release-check runtime is **Node.js 26.14.0 
 
 The [DeckCraft reference audit and implementation plan](docs/DECKCRAFT_PARITY_AUDIT.md) compares the public product guides with the current Brightdesk Decks baseline and defines a Brightdesk-native implementation order. It separates draft branch proposals from features actually present on `main`.
 
+The [DeckCraft source integration plan](docs/DECKCRAFT_BRIGHTDESK_INTEGRATION_PLAN.md) records the pinned upstream engine source, candidate model/geometry/colour/PPTX crates, Craft dependency closure, Brightdesk Engine adapter boundary and explicit exclusion of PDF and upstream application services. It is a source-reuse plan, not a claim of working DeckCraft integration or PowerPoint parity.
+
 ## Installer release approval
 
 Installer builds are disabled by default. A build can be started only by the repository owner through an explicit GitHub Actions request from `main`. Publishing a customer release requires the separate release approval option and successful Windows, macOS and Linux build and verification jobs. Pull requests, ordinary pushes and scheduled checks cannot start builds or publish releases through this workflow.
