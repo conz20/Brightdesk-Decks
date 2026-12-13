@@ -27,6 +27,10 @@ The shared motion stylesheet now animates the entry of the document and product 
 
 A renderer-independent scalar curve helper is available in [Brightdesk Common-Libs](https://github.com/conz20/Brightdesk-Common-Libs/blob/main/docs/MOTION_CURVES_API.md). It provides step, linear and cubic-Bezier interpolation for numeric properties. This is shared mathematical infrastructure for scalar interpolation, exact cubic-Bezier subdivision and normalized curve-handle data conversion only; Decks does **not** yet implement slide-object keyframes, an animation timeline, animation controls, animated playback or animated export. See [the motion curves integration note](docs/MOTION_CURVES_INTEGRATION.md).
 
+## Shape geometry foundation
+
+Brightdesk Common-Libs provides UI-independent SVG paths for rectangles, ellipses, regular polygons and stars. Decks still owns shape insertion, editing, fill/stroke, selection, undo/redo and export. See [the shape geometry integration note](docs/SHAPE_GEOMETRY_INTEGRATION.md).
+
 ## CSS gradient parsing groundwork
 
 Common-Libs provides a local-only parser and serializer for CSS linear, radial and conic gradients. This is AST/data support only; Decks still owns gradient fill controls, rendering, colour policies and slide persistence. See [the gradient integration note](docs/CSS_GRADIENT_INTEGRATION.md).
