@@ -47,13 +47,21 @@ These are configured build targets, not confirmation that a package has passed i
 
 ## Current first-use workflows
 
-- Create a presentation and edit slide titles and body text.
-- Add, duplicate and delete slides.
-- Choose from the included basic slide themes.
-- Start presentation mode from the current deck.
-- Import and export supported PowerPoint files; unsupported advanced objects and formatting may not be preserved.
+- Create, edit, duplicate, delete and reorder slides using the thumbnail rail, Slide Sorter or Outline View.
+- Organise a presentation into named sections and collapse section groups.
+- Choose Title, Title and content, Two content or Section header layouts; comparison slides have two editable content columns.
+- Hide slides without deleting them. Hidden slides are skipped during the show and excluded from visible-slide navigation.
+- Add and edit speaker notes for each slide.
+- Choose Widescreen (16:9) or Standard (4:3), select the Lavender, Midnight or Paper presentation theme, and set a solid background colour for each slide.
+- Edit text boxes, rectangles, ellipses and lines. Select, move, resize, format and change the stacking order of supported objects.
+- Insert local PNG, JPEG or WebP pictures. Decks validates the selected file, stores working image data locally and embeds supported pictures in Brightdesk project and PowerPoint exports.
+- Set per-slide None, Fade, Push or Wipe transitions.
+- Use bounded undo/redo for supported slide, text, notes, layout, section, size, theme and hidden-state changes.
+- Present full-screen using keyboard navigation, visible-slide number selection, a slide picker and black/white screen blanking.
+- Use Presenter View for current/next slide, speaker notes, elapsed time and secondary-display output.
 
-**Known boundaries:** Decks is an early slide-editor foundation. Advanced layouts, transitions, embedded media, animation and full PowerPoint round-trip fidelity are not promised.
+**Known boundaries:** This is not full PowerPoint compatibility. Only the four built-in layouts and supported text/vector/image objects are included. Picture cropping/effects, tables, charts, slide masters, object animation, Notes Page, Reading View and custom slide dimensions are not included. PowerPoint section import/export, arbitrary theme imports and full cross-type object fidelity are not promised. Presenter View chooses the first available non-primary display; choosing among several external displays is not yet available. Image formats and transition types are limited to those listed above.
+
 ## Desktop installers
 
 | Platform | Installer |
