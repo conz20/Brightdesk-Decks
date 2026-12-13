@@ -8,6 +8,7 @@ Brightdesk Common Libraries now provides a product-neutral scalar interpolation 
 - Linear interpolation for numeric slide properties.
 - Cubic-Bezier interpolation with one-third default tangent handles.
 - Custom tangent offsets and bounded time-to-progress solving.
+- Exact cubic-Bezier subdivision at a curve parameter using de Casteljau's algorithm, so a curve can be split into two segments without changing its path.
 - Finite-input checks, bounded solver iterations and endpoint clamping.
 
 The shared API is documented in [Brightdesk Common-Libs](https://github.com/conz20/Brightdesk-Common-Libs/blob/main/docs/MOTION_CURVES_API.md); implementation and tests are in its `main` branch.
