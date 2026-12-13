@@ -24,3 +24,9 @@ Decks owns slide/media records, timeline and playback UI, export rules and acces
 ## Acceptance checks
 
 Test all supported media types, corrupt files, excessive dimensions, animations and video preview limits, repeated asset use, cache eviction, unsupported codecs, export interruption and successful reopen of exported presentations.
+
+## Shared aspect-ratio helper
+
+Brightdesk Common-Libs now exports `dimensionToAspectRatio({ width, height })`, a pure helper that reduces positive integer pixel dimensions to a simplified ratio string (for example, 1920 × 1080 becomes `16:9`). It does not resize, crop or decode media. Decks may use it for aspect-ratio labels and media metadata; slide presets, crop/fit behavior and presentation dimensions remain owned by Decks.
+
+See the [Common-Libs aspect-ratio API](https://github.com/conz20/Brightdesk-Common-Libs/blob/main/docs/ASPECT_RATIO_API.md).
