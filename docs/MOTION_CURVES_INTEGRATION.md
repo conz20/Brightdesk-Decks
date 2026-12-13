@@ -28,3 +28,9 @@ A future Decks implementation must define these product-owned contracts and test
 ## Brightdesk identity and runtime boundary
 
 The interpolation code is renderer-independent JavaScript. Decks retains its own UI, motion tokens, slide schema, product branding and Electron runtime. No upstream product theme, logo, video-editor component, remote service, account, credential, or provider integration is part of this work.
+
+## Exact curve splitting groundwork
+
+Common-Libs also exports `splitCubicBezierAtProgress`, a pure de Casteljau subdivision helper. It returns left and right control-point arrays that reproduce the original curve on their remapped intervals. A caller that splits at a time coordinate must first obtain the corresponding curve parameter from `solveBezierProgressForTime`.
+
+This does not add keyframe records, split an animation track, preserve slide IDs, update a timeline or modify a presentation. Decks must implement those product-owned operations and tests before offering curve editing to users.
