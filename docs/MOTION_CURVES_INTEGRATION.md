@@ -34,3 +34,10 @@ The interpolation code is renderer-independent JavaScript. Decks retains its own
 Common-Libs also exports `splitCubicBezierAtProgress`, a pure de Casteljau subdivision helper. It returns left and right control-point arrays that reproduce the original curve on their remapped intervals. A caller that splits at a time coordinate must first obtain the corresponding curve parameter from `solveBezierProgressForTime`.
 
 This does not add keyframe records, split an animation track, preserve slide IDs, update a timeline or modify a presentation. Decks must implement those product-owned operations and tests before offering curve editing to users.
+
+
+## Normalized curve-handle data conversion
+
+Common-Libs also exports `getNormalizedBezierForScalarSegment` and `getScalarSegmentHandlesFromNormalizedBezier`. These convert between a product's absolute tangent offsets (`dt`/`dv`) and normalized curve controls `[x1, y1, x2, y2]`, which can serve as the data boundary for a future Decks easing-curve editor.
+
+This still does not provide a curve-picker UI, editable handles, slide keyframe schema, timeline persistence, history integration or presentation playback. Decks must own those features and their accessibility and save/reopen tests.
