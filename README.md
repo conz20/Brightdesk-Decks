@@ -27,6 +27,10 @@ The shared motion stylesheet now animates the entry of the document and product 
 
 A renderer-independent scalar curve helper is available in [Brightdesk Common-Libs](https://github.com/conz20/Brightdesk-Common-Libs/blob/main/docs/MOTION_CURVES_API.md). It provides step, linear and cubic-Bezier interpolation for numeric properties. This is shared mathematical infrastructure for scalar interpolation, exact cubic-Bezier subdivision and normalized curve-handle data conversion only; Decks does **not** yet implement slide-object keyframes, an animation timeline, animation controls, animated playback or animated export. See [the motion curves integration note](docs/MOTION_CURVES_INTEGRATION.md).
 
+## Shared pixel aspect-ratio helper
+
+Brightdesk Common-Libs provides a pixel-dimension ratio formatter for media metadata. It only formats the ratio and does not resize or crop media. See [the aspect-ratio API](https://github.com/conz20/Brightdesk-Common-Libs/blob/main/docs/ASPECT_RATIO_API.md).
+
 ## Local audio waveform groundwork
 
 Brightdesk Common-Libs now has a local-only waveform geometry helper for already-decoded audio peak data. This is a reusable rendering primitive only; Decks does not yet claim audio file import, audio playback, an audio timeline or presentation audio export. See [the local waveform integration note](docs/AUDIO_WAVEFORM_INTEGRATION.md).
