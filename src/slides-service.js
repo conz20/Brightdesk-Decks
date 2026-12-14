@@ -39,9 +39,11 @@ function nextUniqueId(createId, usedIds) {
 function validateSlide(slide) {
   if (!isPlainObject(slide)
     || (slide.title !== undefined && typeof slide.title !== 'string')
-    || (slide.body !== undefined && typeof slide.body !== 'string')
-    || (slide.notes !== undefined && typeof slide.notes !== 'string')) {
+    || (slide.body !== undefined && typeof slide.body !== 'string')) {
     throw new Error('The Brightdesk Decks presentation contains an invalid slide.');
+  }
+  if (slide.notes !== undefined && typeof slide.notes !== 'string') {
+    throw new Error('The Brightdesk slide contains invalid speaker notes.');
   }
 }
 
