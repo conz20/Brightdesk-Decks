@@ -105,7 +105,8 @@ test('Decks browser bundles are classic local scripts and make no runtime networ
   assert.match(catalogue, /"source":/);
   assert.match(read('src/index.html'), /connect-src 'none'/);
   assert.match(read('src/decks-font-picker.js'), /createFontPicker/);
-  assert.doesNotMatch(read('src/decks-font-picker.js'), /onDownload/);
+  assert.ok(!read('src/decks-font-picker.js').includes('onDownload'));
+  assert.ok(!read('src/decks-font-picker.js').includes('onRefresh'));
 });
 test('Decks picker combines eight bundled fonts with five searchable Aptos publisher entries', () => {
   const context = {};
