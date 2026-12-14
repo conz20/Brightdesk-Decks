@@ -254,8 +254,8 @@ async function readPowerPointSpeakerNotes(zip, slidePart) {
   if (!notesPart) return '';
   const notesFile = zip.file(notesPart);
   if (!notesFile) return '';
-  if ((notesFile._data?.uncompressedSize || 0) > MAX_PRESENTATION_NOTES_BYTES) {
-    throw new Error('A PowerPoint speaker-notes page exceeds the 1 MB limit.');
+  if ((notesFile._data?.uncompressedSize || 0) > MAX_PRESENTATION_NOTES_BYTES * 2) {
+    throw new Error('A PowerPoint speaker-notes XML part exceeds the 2 MB safety limit.');
   }
 
   const { XMLParser } = require('fast-xml-parser');
