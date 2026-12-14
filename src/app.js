@@ -358,7 +358,6 @@ function updateSelectedSlideShape(id, patch, input) {
   try {
     const item = slide.objects.find(object => object.id === id);
     if (!item) throw new Error(t('slides.shapeUpdateFailed'));
-    const keys = Object.keys(patch);
     if (item.groupId && item.type === 'connector'
       && ['startX', 'startY', 'endX', 'endY'].every(key => Object.prototype.hasOwnProperty.call(patch, key))) {
       slideObjectsService.moveSlideObjectGroup(slide, id, patch.startX - item.startX, patch.startY - item.startY);
