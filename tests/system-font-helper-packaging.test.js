@@ -26,20 +26,20 @@ function createResources(t, platform) {
   return { root, helper, app };
 }
 
-test('verifies the native helper in a Windows standalone Decks app resource directory', t => {
+test('verifies the native helper in the Windows Decks product resource directory', t => {
   const { root, helper, app } = createResources(t, 'win');
   const result = verifySystemFontHelperPackaging({ platform: 'win', releaseRoot: root, expectedBundles: 1 });
   assert.equal(result.verifiedHelpers[0].helperPath, helper);
   assert.equal(result.resourcesDirectories[0], app);
 });
 
-test('verifies an executable Linux Fontconfig helper in the standalone Decks app', t => {
+test('verifies the executable Linux Fontconfig helper in the Decks product bundle', t => {
   const { root, helper } = createResources(t, 'linux');
   const result = verifySystemFontHelperPackaging({ platform: 'linux', releaseRoot: root, expectedBundles: 1 });
   assert.equal(result.verifiedHelpers[0].helperPath, helper);
 });
 
-test('verifies both universal architecture slices in the packaged macOS Notes app', t => {
+test('verifies both universal architecture slices in the packaged macOS Decks product bundle', t => {
   const { root, helper } = createResources(t, 'mac');
   const result = verifySystemFontHelperPackaging({
     platform: 'mac',
