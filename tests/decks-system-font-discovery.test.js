@@ -83,9 +83,9 @@ test('the platform build workflow tests all three native collectors before uploa
   for (const runner of ['ubuntu-latest', 'macos-latest', 'windows-latest']) assert.ok(workflow.includes(runner));
   assert.ok(workflow.includes('node scripts/build-system-font-discovery.js'));
   assert.ok(workflow.includes('BRIGHTDESK_REQUIRE_SYSTEM_FONT_HELPER: "1"'));
-  assert.ok(workflow.includes('linux-font-discovery/test/collector.test.mjs'));
-  assert.ok(workflow.includes('macos-font-discovery/test/collector.test.mjs'));
-  assert.ok(workflow.includes('windows-font-discovery/test/collector.test.mjs'));
+  assert.ok(workflow.includes('linux-font-discovery/acceptance/collector.acceptance.mjs'));
+  assert.ok(workflow.includes('macos-font-discovery/acceptance/collector.acceptance.mjs'));
+  assert.ok(workflow.includes('windows-font-discovery/acceptance/collector.acceptance.mjs'));
   assert.ok(workflow.includes('retention-days: 7'));
   assert.ok(workflow.includes('contents: read'));
   assert.doesNotMatch(workflow, /npm publish|gh release create|git push/);
