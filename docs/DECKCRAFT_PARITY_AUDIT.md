@@ -4,7 +4,7 @@
 
 **Target repository:** `conz20/Brightdesk-Decks`  
 **Reference product:** DeckCraft, using the seven owner-supplied Craft Wiki pages listed below.  
-**Implementation rule:** Clean-room implementation from observable workflows and visual references. Do not copy DeckCraft source code, assets, branding, product names, or proprietary implementation details.
+**Implementation rule:** Prefer selective reuse of DeckCraft source code where the exact source, licence, provenance, dependency closure and security implications have been checked. Adapt only the smallest compatible modules into Brightdesk-owned interfaces and tests. Use clean-room implementation where source is unavailable or unsuitable. Never copy DeckCraft/ArtCraft branding, marks, screenshots, fonts, distinctive UI assets or proprietary material; Brightdesk owns the finished product and experience.
 
 ## Reference material
 
@@ -182,4 +182,4 @@ The [Brightdesk-Decks PR #34](https://github.com/conz20/Brightdesk-Decks/pull/34
 - No release, native installer acceptance or genuine running-build visual verification is claimed.
 - The existing Brightdesk-Decks `main` branch remains the customer baseline. The work listed above is review-branch implementation only.
 
-This is a clean-room capability comparison. Do not copy DeckCraft code, ArtCraft branding, screenshots or artwork. Keep Brightdesk's existing product identity, approved ten-product scope, offline/local-first requirements and established technology.
+This is a capability comparison with selective, licence-reviewed source adoption. The first small source adaptation is the DeckCraft animation easing helper recorded in [the DeckCraft source integration record](DECKCRAFT_SOURCE_INTEGRATION.md). Do not copy DeckCraft/ArtCraft branding, screenshots, artwork, fonts or distinctive upstream UI. Keep Brightdesk's product identity, approved ten-product scope, offline/local-first requirements and established technology.
