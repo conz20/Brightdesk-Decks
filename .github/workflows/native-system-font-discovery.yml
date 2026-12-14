@@ -112,6 +112,54 @@ jobs:
         if: matrix.platform == 'windows'
         run: node --test vendor/brightdesk-type-preview/native/windows-font-discovery/acceptance/collector.acceptance.mjs
 
+      - name: Verify locked application dependencies
+        run: npm run lock:verify
+
+      - name: Install locked Decks dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build Windows Decks installer set
+        if: matrix.platform == 'windows'
+        env:
+          BRIGHTDESK_APP_ID: slides
+        run: npx electron-builder --win nsis --x64 --publish never --config electron-builder.app.config.js
+
+      - name: Build universal macOS Decks installer set
+        if: matrix.platform == 'macos'
+        env:
+          BRIGHTDESK_APP_ID: slides
+        run: npx electron-builder --mac dmg pkg zip --universal --publish never --config electron-builder.app.config.js
+
+      - name: Build Linux Decks installer set
+        if: matrix.platform == 'linux'
+        env:
+          BRIGHTDESK_APP_ID: slides
+        run: npx electron-builder --linux AppImage deb --x64 --publish never --config electron-builder.app.config.js
+
+      - name: Verify the helper in the packaged Windows Decks app
+        if: matrix.platform == 'windows'
+        run: node scripts/verify-system-font-helper-packaging.js win release/apps/slides 1
+
+      - name: Verify the helper in the packaged macOS Decks app
+        if: matrix.platform == 'macos'
+        run: node scripts/verify-system-font-helper-packaging.js mac release/apps/slides 1
+
+      - name: Verify the helper in the packaged Linux Decks app
+        if: matrix.platform == 'linux'
+        run: node scripts/verify-system-font-helper-packaging.js linux release/apps/slides 1
+
+      - name: Verify the Windows Decks installer artifacts
+        if: matrix.platform == 'windows'
+        run: npm run verify:product:win
+
+      - name: Verify the macOS Decks installer artifacts
+        if: matrix.platform == 'macos'
+        run: npm run verify:product:mac
+
+      - name: Verify the Linux Decks installer artifacts
+        if: matrix.platform == 'linux'
+        run: npm run verify:product:linux
+
       - name: Upload the tested platform helper for downstream verification
         if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
