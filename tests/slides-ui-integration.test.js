@@ -189,3 +189,14 @@ test('slide model v5 supports grouped slide objects and connector objects', () =
   assert.match(objects, /SLIDE_OBJECT_TYPES.*connector/);
   assert.match(objects, /GROUP_ID_PATTERN/);
 });
+
+
+test('connector arrow setting is editable and grouped deletion does not leave a singleton group', () => {
+  const app = read('src/app.js');
+  const service = read('src/slide-objects-service.js');
+  const renderer = read('src/slide-shapes-renderer.js');
+  assert.match(app, /slides\.connectorArrow/);
+  assert.match(app, /endArrow: arrowInput\.checked/);
+  assert.match(renderer, /shape\.endArrow/);
+  assert.match(service, /remaining\.length < 2/);
+});
