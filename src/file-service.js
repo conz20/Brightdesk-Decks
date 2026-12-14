@@ -439,7 +439,7 @@ function extractPowerPointSlideObjects(parsedSlide, slideSize = POWERPOINT_DEFAU
           skipped += 1;
           continue;
         }
-        objects.push(slideObjectsService.createSlideConnector({ objects }, {
+        slideObjectsService.createSlideConnector({ objects }, {
           startX, startY, endX, endY,
           stroke: line.stroke,
           strokeWidth: line.strokeWidth,
@@ -456,7 +456,7 @@ function extractPowerPointSlideObjects(parsedSlide, slideSize = POWERPOINT_DEFAU
         strokeWidth: line.strokeWidth,
         label: preset.type === 'polygon' ? 'Polygon' : preset.type[0].toUpperCase() + preset.type.slice(1)
       };
-      objects.push(slideObjectsService.createSlideObject({ objects }, preset.type, shapeOptions));
+      slideObjectsService.createSlideObject({ objects }, preset.type, shapeOptions);
     } catch {
       skipped += 1;
     }
@@ -490,7 +490,7 @@ function extractPowerPointSlideObjects(parsedSlide, slideSize = POWERPOINT_DEFAU
       || (lineProperties['a:headEnd'] && xmlAttribute(lineProperties['a:headEnd'], 'type') !== 'none')
     );
     try {
-      objects.push(slideObjectsService.createSlideConnector({ objects }, {
+      slideObjectsService.createSlideConnector({ objects }, {
         startX, startY, endX, endY,
         stroke: line.stroke,
         strokeWidth: line.strokeWidth,
