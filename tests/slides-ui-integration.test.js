@@ -47,7 +47,7 @@ test('Decks presents a per-slide speaker-notes editor below the slide canvas', (
   assert.match(app, /className = 'slide-notes'/);
   assert.match(app, /className = 'slide-notes-editor'/);
   assert.match(app, /aria-label', t\('slides\.speakerNotes'\)/);
-  assert.match(app, /slide\.notes = notesEditor\.value/);
+  assert.match(app, /slide\.notes = candidate/);
   assert.match(app, /updateSlideThumbnail/);
 });
 
