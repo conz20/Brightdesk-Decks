@@ -266,7 +266,6 @@ function ensureExtension(filePath, defaultExtension) {
 }
 
 
-const POWERPOINT_EMU_PER_INCH = 914400;
 const POWERPOINT_DEFAULT_SLIDE_SIZE = Object.freeze({ width: 12192000, height: 6858000 });
 const POWERPOINT_THEME_COLOURS = Object.freeze({
   dk1: '#000000', lt1: '#FFFFFF', dk2: '#44546A', lt2: '#E7E6E6',
@@ -291,14 +290,18 @@ function xmlNumber(value) {
   return Number.isFinite(number) ? number : null;
 }
 
-function readPowerPointSlideSize(zip, parser) {
+async function readPowerPointSlideSize(zip, parser) {
   const file = zip.file('ppt/presentation.xml');
   if (!file) return POWERPOINT_DEFAULT_SLIDE_SIZE;
   try {
-    const parsed = parser.parse(file.async ? '' : '');
-    void parsed;
+    const parsed = parser.parse(await file.async('string'));
+    const root = parsed['p:presentation'] || parsed;
+    const slideSize = root['p:sldSz'];
+    const width = xmlNumber(xmlAttribute(slideSize, 'cx'));
+    const height = xmlNumber(xmlAttribute(slideSize, 'cy'));
+    if (width > 0 && height > 0) return { width, height };
   } catch {
-    return POWERPOINT_DEFAULT_SLIDE_SIZE;
+    // A missing or malformed presentation size falls back to the standard widescreen canvas.
   }
   return POWERPOINT_DEFAULT_SLIDE_SIZE;
 }
@@ -358,7 +361,7 @@ function pptxPosition(value, total, slideUnits) {
   return Math.round((value / total) * slideUnits * 100) / 100;
 }
 
-function readPowerPointTransform(properties, slideSize) {
+function readPowerPointTransform(properties, slideSize, allowZeroHeight = false) {
   const transform = properties && properties['a:xfrm'];
   const offset = transform && transform['a:off'];
   const extent = transform && transform['a:ext'];
@@ -372,7 +375,7 @@ function readPowerPointTransform(properties, slideSize) {
   const top = Math.max(0, Math.min(720, pptxPosition(y, slideSize.height, 720)));
   const width = Math.max(0, Math.min(1280 - left, pptxPosition(cx, slideSize.width, 1280)));
   const height = Math.max(0, Math.min(720 - top, pptxPosition(cy, slideSize.height, 720)));
-  if (width <= 0 || height <= 0) return null;
+  if (width <= 0 || (allowZeroHeight ? (width <= 0 && height <= 0) : height <= 0)) return null;
   const rawRotation = xmlNumber(xmlAttribute(transform, 'rot')) || 0;
   const degrees = ((rawRotation / 60000) % 360 + 540) % 360 - 180;
   return {
@@ -386,26 +389,6 @@ function readPowerPointTransform(properties, slideSize) {
 function hasPowerPointShapeText(shape) {
   const body = shape && shape['p:txBody'];
   return collectXmlText(body).join('').trim().length > 0;
-}
-
-function makePowerPointShapeObject(shape, slideSize) {
-  const properties = shape && shape['p:spPr'];
-  const geometry = properties && properties['a:prstGeom'];
-  const presetName = xmlAttribute(geometry, 'prst');
-  const preset = powerPointPreset(presetName);
-  const transform = readPowerPointTransform(properties, slideSize);
-  if (!preset || !transform || transform.flipH || transform.flipV) return null;
-  const fill = powerPointColour(properties['a:solidFill'], '#F4C25D');
-  const line = powerPointLineStyle(properties);
-  const object = slideObjectsService.createSlideObject({ objects: [] }, preset.type, {
-    ...transform,
-    ...preset,
-    fill,
-    stroke: line.stroke,
-    strokeWidth: line.strokeWidth,
-    label: preset.type === 'polygon' ? 'Polygon' : preset.type[0].toUpperCase() + preset.type.slice(1)
-  }).id;
-  return object;
 }
 
 function extractPowerPointSlideObjects(parsedSlide, slideSize = POWERPOINT_DEFAULT_SLIDE_SIZE) {
@@ -449,7 +432,7 @@ function extractPowerPointSlideObjects(parsedSlide, slideSize = POWERPOINT_DEFAU
 
   for (const connector of xmlNodeArray(tree['p:cxnSp'])) {
     const properties = connector && connector['p:spPr'];
-    const transform = readPowerPointTransform(properties, slideSize);
+    const transform = readPowerPointTransform(properties, slideSize, true);
     if (!transform) {
       skipped += 1;
       continue;
@@ -496,9 +479,14 @@ function collectXmlText(value, output = []) {
   else if (value && typeof value === 'object') {
     for (const [key, child] of Object.entries(value)) {
       if (key === 'a:t' || key === 't') {
-        if (Array.isArray(child)) child.forEach(v => output.push(String(v)));
-        else if (child !== undefined && typeof child !== 'object') output.push(String(child));
-      } else collectXmlText(child, output);
+        const values = Array.isArray(child) ? child : [child];
+        for (const item of values) {
+          if (item && typeof item === 'object' && item['#text'] !== undefined) output.push(String(item['#text']));
+          else if (item !== undefined && item !== null && typeof item !== 'object') output.push(String(item));
+        }
+      } else if (key !== '#text' && !key.startsWith('@_')) {
+        collectXmlText(child, output);
+      }
     }
   }
   return output;
