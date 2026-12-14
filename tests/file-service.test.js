@@ -243,3 +243,96 @@ test('PPTX export records each slide font-family name without embedding font bin
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('Brightdesk project validation accepts notes and enforces per-slide speaker-note limits', () => {
+  const project = {
+    docs: {
+      slides: {
+        slides: [{ title: 'Talking points', body: 'Opening', notes: 'Emphasise the main result.' }],
+        current: 0
+      }
+    }
+  };
+  assert.doesNotThrow(() => validateProject(project));
+  assert.throws(
+    () => validateProject({ docs: { slides: { slides: [{ title: 'Bad', notes: 42 }], current: 0 } } }),
+    /invalid speaker notes/
+  );
+  assert.throws(
+    () => validateProject({ docs: { slides: { slides: [{ title: 'Too long', notes: 'x'.repeat(1024 * 1024 + 1) }], current: 0 } } }),
+    /speaker notes.*1 MB/
+  );
+});
+
+test('PowerPoint export and import preserve plain-text speaker notes per slide', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pptx-speaker-notes-'));
+  const filePath = path.join(directory, 'speaker-notes.pptx');
+  const slides = [
+    { title: 'Quarterly results', body: 'Revenue increased.', notes: 'Explain the year-on-year growth and call out the key driver.' },
+    { title: 'Next steps', body: 'Plan for Q1.', notes: 'Invite questions before moving to the roadmap.' },
+    { title: 'Closing', body: 'Thank you.', notes: '' }
+  ];
+  try {
+    await exportOfficeFile({ kind: 'slides', slides }, filePath);
+    const JSZip = require('jszip');
+    const archive = await JSZip.loadAsync(await fs.readFile(filePath));
+    assert.ok(archive.file('ppt/notesSlides/notesSlide1.xml'));
+    assert.ok(archive.file('ppt/notesSlides/notesSlide2.xml'));
+    const imported = await openOfficeFile(filePath);
+    assert.deepEqual(imported.slides.map(slide => slide.notes), [
+      slides[0].notes,
+      slides[1].notes,
+      ''
+    ]);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test('Brightdesk limits the combined speaker notes stored in one presentation', () => {
+  const sixMb = 'n'.repeat(600 * 1024);
+  assert.throws(
+    () => validateProject({
+      docs: {
+        slides: {
+          slides: [
+            { title: 'First', notes: sixMb },
+            { title: 'Second', notes: sixMb }
+          ],
+          current: 0
+        }
+      }
+    }),
+    /presentation speaker notes exceed the 1 MB total limit/
+  );
+});
+
+test('PowerPoint import ignores an external speaker-notes relationship', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pptx-external-notes-'));
+  const filePath = path.join(directory, 'external-notes.pptx');
+  try {
+    await exportOfficeFile({
+      kind: 'slides',
+      slides: [{ title: 'Safe slide', body: 'No remote notes.', notes: 'This note is local before tampering.' }]
+    }, filePath);
+
+    const JSZip = require('jszip');
+    const archive = await JSZip.loadAsync(await fs.readFile(filePath));
+    const relationshipPath = 'ppt/slides/_rels/slide1.xml.rels';
+    const relationships = await archive.file(relationshipPath).async('string');
+    const updated = relationships.replace(
+      /(<Relationship\b(?=[^>]*\bType="[^"]*\/notesSlide")(?=[^>]*\bTarget=")[^>]*)(\/>)/,
+      (match, opening, closing) => opening.replace(/\sTarget="[^"]*"/, ' TargetMode="External" Target="https://example.invalid/notes.xml"') + closing
+    );
+    assert.notEqual(updated, relationships, 'the generated notes relationship should be found');
+    archive.file(relationshipPath, updated);
+    await fs.writeFile(filePath, await archive.generateAsync({ type: 'nodebuffer' }));
+
+    const imported = await openOfficeFile(filePath);
+    assert.equal(imported.slides[0].notes, '');
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});

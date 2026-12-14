@@ -173,6 +173,9 @@
     "slides.selectSlide": "Folie {number} auswählen: {title}",
     "slides.moveUp": "Folie {number} nach oben verschieben",
     "slides.moveDown": "Folie {number} nach unten verschieben",
-    "slides.slideEditor": "Folieneditor"
+    "slides.slideEditor": "Folieneditor",
+    "slides.speakerNotes": "Sprechernotizen",
+    "slides.speakerNotesPlaceholder": "Fügen Sie Notizen zu dieser Folie hinzu. Diese Notizen werden nicht auf der Folie angezeigt.",
+    "slides.speakerNotesHint": "Sprechernotizen werden mit dieser Präsentation auf diesem Gerät gespeichert."
   }
 }

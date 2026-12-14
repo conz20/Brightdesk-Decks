@@ -1,6 +1,7 @@
 'use strict';
 
 const MAX_SLIDES = 2000;
+const MAX_SPEAKER_NOTES_BYTES = 1024 * 1024;
 const MODEL_VERSION = 1;
 const SLIDE_ID_PATTERN = /^slide-[a-z0-9][a-z0-9_-]{7,95}$/i;
 
@@ -42,6 +43,9 @@ function validateSlide(slide) {
     || (slide.body !== undefined && typeof slide.body !== 'string')) {
     throw new Error('The Brightdesk Decks presentation contains an invalid slide.');
   }
+  if (slide.notes !== undefined && typeof slide.notes !== 'string') {
+    throw new Error('The Brightdesk slide contains invalid speaker notes.');
+  }
 }
 
 function createSlide(input = {}, options = {}) {
@@ -52,6 +56,7 @@ function createSlide(input = {}, options = {}) {
     ...input,
     title: input.title === undefined ? 'Untitled slide' : input.title,
     body: input.body === undefined ? '' : input.body,
+    notes: input.notes === undefined ? '' : input.notes,
     id: nextUniqueId(createId, new Set())
   };
 }
@@ -110,6 +115,10 @@ function normalizePresentation(presentation, options = {}) {
   const usedIds = new Set();
   for (const slide of presentation.slides) {
     validateSlide(slide);
+    if (slide.notes === undefined) {
+      slide.notes = '';
+      changed = true;
+    }
     if (typeof slide.id === 'string' && SLIDE_ID_PATTERN.test(slide.id) && !usedIds.has(slide.id)) {
       usedIds.add(slide.id);
       continue;
@@ -158,8 +167,21 @@ function deleteSlide(slides, index) {
   return slides.filter((slide, slideIndex) => slideIndex !== index);
 }
 
+function speakerNotesByteLength(slides) {
+  if (!Array.isArray(slides)) throw new Error('The slide collection is invalid.');
+  const encoder = new TextEncoder();
+  let totalBytes = 0;
+  for (const slide of slides) {
+    const notes = slide?.notes === undefined ? '' : slide.notes;
+    if (typeof notes !== 'string') throw new Error('The Brightdesk slide contains invalid speaker notes.');
+    totalBytes += encoder.encode(notes).length;
+  }
+  return totalBytes;
+}
+
 const api = Object.freeze({
   MAX_SLIDES,
+  MAX_SPEAKER_NOTES_BYTES,
   MODEL_VERSION,
   SLIDE_ID_PATTERN,
   createSlideId,
@@ -167,7 +189,8 @@ const api = Object.freeze({
   duplicateSlide,
   normalizePresentation,
   moveSlide,
-  deleteSlide
+  deleteSlide,
+  speakerNotesByteLength
 });
 
 if (typeof module === 'object' && module && module.exports) {

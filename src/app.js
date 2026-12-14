@@ -492,8 +492,45 @@ function renderSlides() {
     renderSlides();
     renderToolbar();
   };
+  const notesPanel = document.createElement('section');
+  notesPanel.className = 'slide-notes';
+  notesPanel.setAttribute('aria-label', t('slides.speakerNotes'));
+
+  const notesHeader = document.createElement('div');
+  notesHeader.className = 'slide-notes-header';
+  const notesTitle = document.createElement('h2');
+  notesTitle.textContent = t('slides.speakerNotes');
+  const notesHint = document.createElement('p');
+  notesHint.textContent = t('slides.speakerNotesHint');
+  notesHeader.append(notesTitle, notesHint);
+
+  const notesEditor = document.createElement('textarea');
+  notesEditor.className = 'slide-notes-editor';
+  notesEditor.rows = 4;
+  notesEditor.value = slide.notes || '';
+  notesEditor.placeholder = t('slides.speakerNotesPlaceholder');
+  notesEditor.setAttribute('aria-label', t('slides.speakerNotes'));
+  notesEditor.lang = state.proofingLanguage;
+  let lastValidNotes = slide.notes || '';
+  notesEditor.addEventListener('input', () => {
+    const candidate = notesEditor.value;
+    slide.notes = lastValidNotes;
+    const previousBytes = slideService.speakerNotesByteLength(doc.slides);
+    slide.notes = candidate;
+    const candidateBytes = slideService.speakerNotesByteLength(doc.slides);
+    if (candidateBytes > slideService.MAX_SPEAKER_NOTES_BYTES && candidateBytes > previousBytes) {
+      slide.notes = lastValidNotes;
+      notesEditor.value = lastValidNotes;
+      setStatus('Speaker notes have reached the 1 MB local limit.');
+      return;
+    }
+    lastValidNotes = candidate;
+    persist();
+  });
+  notesPanel.append(notesHeader, notesEditor);
+
   controls.append(previous, count, next);
-  main.append(stage, controls);
+  main.append(stage, notesPanel, controls);
   workspace.append(navigator, main);
   slideWrap.append(workspace);
 }

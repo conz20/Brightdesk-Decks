@@ -9,6 +9,7 @@ const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
 const MAX_SHEET_CELLS = 250_000;
 const MAX_SLIDES = slidesService.MAX_SLIDES;
+const MAX_PRESENTATION_NOTES_BYTES = slidesService.MAX_SPEAKER_NOTES_BYTES;
 const KNOWN_APP_IDS = new Set(appCatalog.map(app => app.id));
 const EXCLUDED_APP_IDS = new Set(['teams', 'outlook', 'onedrive']);
 
@@ -98,6 +99,7 @@ function validateProject(project) {
     if (appId === 'slides' && doc.slides !== undefined) {
       if (!Array.isArray(doc.slides) || doc.slides.length > MAX_SLIDES) throw new Error('The Brightdesk Decks presentation has an invalid slide collection.');
       slidesService.normalizePresentation(doc, { strictSelection: true });
+      assertPresentationNotesLimit(doc.slides);
     }
   }
   let serialized;
@@ -197,6 +199,114 @@ function collectXmlText(value, output = []) {
   }
   return output;
 }
+
+function xmlArray(value) {
+  if (value === undefined || value === null) return [];
+  return Array.isArray(value) ? value : [value];
+}
+
+async function findPowerPointNotesPart(zip, slidePart) {
+  const relationshipsPart = path.posix.join(
+    path.posix.dirname(slidePart),
+    '_rels',
+    path.posix.basename(slidePart) + '.rels'
+  );
+  const relationshipsFile = zip.file(relationshipsPart);
+  if (!relationshipsFile) return null;
+
+  const { XMLParser } = require('fast-xml-parser');
+  const parser = new XMLParser({
+    ignoreAttributes: false,
+    attributeNamePrefix: '@_',
+    removeNSPrefix: true
+  });
+  let parsed;
+  try {
+    parsed = parser.parse(await relationshipsFile.async('string'));
+  } catch {
+    return null;
+  }
+
+  const relationships = xmlArray(parsed.Relationships?.Relationship);
+  const notesRelationship = relationships.find(item =>
+    String(item?.['@_Type'] || '').endsWith('/notesSlide')
+  );
+  if (!notesRelationship || String(notesRelationship['@_TargetMode'] || '').toLowerCase() === 'external') return null;
+
+  let target = String(notesRelationship['@_Target'] || '').trim();
+  if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target) || /[?#]/.test(target)) return null;
+  try {
+    target = decodeURIComponent(target);
+  } catch {
+    return null;
+  }
+
+  target = target.replace(/\\/g, '/');
+  const resolved = target.startsWith('/')
+    ? path.posix.normalize(target.replace(/^\/+/, ''))
+    : path.posix.normalize(path.posix.join(path.posix.dirname(slidePart), target));
+  if (!resolved.startsWith('ppt/notesSlides/') || resolved.endsWith('/')) return null;
+  return resolved;
+}
+
+async function readPowerPointSpeakerNotes(zip, slidePart) {
+  const notesPart = await findPowerPointNotesPart(zip, slidePart);
+  if (!notesPart) return '';
+  const notesFile = zip.file(notesPart);
+  if (!notesFile) return '';
+  if ((notesFile._data?.uncompressedSize || 0) > MAX_PRESENTATION_NOTES_BYTES * 2) {
+    throw new Error('A PowerPoint speaker-notes XML part exceeds the 2 MB safety limit.');
+  }
+
+  const { XMLParser } = require('fast-xml-parser');
+  const parser = new XMLParser({
+    ignoreAttributes: false,
+    attributeNamePrefix: '@_',
+    removeNSPrefix: true,
+    trimValues: false
+  });
+  let parsed;
+  try {
+    parsed = parser.parse(await notesFile.async('string'));
+  } catch {
+    throw new Error('The PowerPoint presentation contains invalid speaker-notes XML.');
+  }
+
+  const notesRoot = parsed.notes || parsed;
+  const shapes = xmlArray(notesRoot.cSld?.spTree?.sp);
+  const bodyPlaceholder = shapes.find(shape => shape?.nvSpPr?.nvPr?.ph?.['@_type'] === 'body');
+  if (!bodyPlaceholder) return '';
+
+  const paragraphs = xmlArray(bodyPlaceholder.txBody?.p);
+  const notes = paragraphs
+    .map(paragraph => collectXmlText(paragraph).join(''))
+    .join('\n')
+    .replace(/\r\n/g, '\n')
+    .trimEnd();
+  if (Buffer.byteLength(notes, 'utf8') > MAX_PRESENTATION_NOTES_BYTES) {
+    throw new Error('A PowerPoint speaker-notes page exceeds the 1 MB limit.');
+  }
+  return notes;
+}
+
+function assertPresentationNotesLimit(slides) {
+  let totalBytes = 0;
+  for (const slide of slides) {
+    const notes = slide.notes === undefined ? '' : slide.notes;
+    if (typeof notes !== 'string') {
+      throw new Error('The Brightdesk slide contains invalid speaker notes.');
+    }
+    const noteBytes = Buffer.byteLength(notes, 'utf8');
+    if (noteBytes > MAX_PRESENTATION_NOTES_BYTES) {
+      throw new Error('The Brightdesk slide speaker notes exceed the 1 MB limit.');
+    }
+    totalBytes += noteBytes;
+    if (totalBytes > MAX_PRESENTATION_NOTES_BYTES) {
+      throw new Error('The Brightdesk presentation speaker notes exceed the 1 MB total limit.');
+    }
+  }
+}
+
 async function openOfficeFile(filePath) {
   const ext = path.extname(filePath).toLowerCase();
   const stat = await fs.stat(filePath);
@@ -241,12 +351,18 @@ async function openOfficeFile(filePath) {
     assertPresentationSlideLimit(names.length);
     const parser = new XMLParser({ ignoreAttributes: true, removeNSPrefix: false });
     const slides = [];
+    let totalNotesBytes = 0;
     for (const name of names) {
       const xml = await zip.files[name].async('string');
       const texts = collectXmlText(parser.parse(xml)).filter(Boolean);
-      slides.push({ title: texts[0] || `Slide ${slides.length + 1}`, body: texts.slice(1).join('\n') });
+      const notes = await readPowerPointSpeakerNotes(zip, name);
+      totalNotesBytes += Buffer.byteLength(notes, 'utf8');
+      if (totalNotesBytes > MAX_PRESENTATION_NOTES_BYTES) {
+        throw new Error('The imported presentation speaker notes exceed the 1 MB total limit.');
+      }
+      slides.push({ title: texts[0] || ('Slide ' + (slides.length + 1)), body: texts.slice(1).join('\n'), notes });
     }
-    return { kind: 'slides', title: path.basename(filePath, ext), slides: slides.length ? slides : [{ title: 'Imported presentation', body: '' }] };
+    return { kind: 'slides', title: path.basename(filePath, ext), slides: slides.length ? slides : [{ title: 'Imported presentation', body: '', notes: '' }] };
   }
   if (ext === '.txt' || ext === '.md' || ext === '.html') {
     assertDocumentTextLimit(buffer.byteLength);
@@ -310,7 +426,11 @@ async function exportOfficeFile(payload, filePath) {
       const slideFontFamily = slideTypography.getExportFontFamily(data);
       slide.addText(data.title || '', { x: 0.8, y: 1.1, w: 11, h: 1.2, fontFace: slideFontFamily, fontSize: 30, bold: true, color: '38356F' });
       slide.addText(data.body || '', { x: 0.85, y: 2.65, w: 10.8, h: 3.7, fontFace: slideFontFamily, fontSize: 20, color: '55566B', breakLine: false, valign: 'top' });
+      const speakerNotes = data.notes === undefined ? '' : data.notes;
+      if (typeof speakerNotes !== 'string') throw new Error('This slide contains invalid speaker notes.');
+      if (speakerNotes.length) slide.addNotes(speakerNotes);
     }
+    assertPresentationNotesLimit(payload.slides || []);
     await pptx.writeFile({ fileName: filePath }); return;
   }
   if (kind === 'pages' && ext === '.html') { await fs.writeFile(filePath, payload.html || '', 'utf8'); return; }

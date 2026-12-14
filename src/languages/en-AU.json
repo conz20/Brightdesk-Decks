@@ -179,6 +179,9 @@
     "slides.selectSlide": "Select slide {number}: {title}",
     "slides.moveUp": "Move slide {number} up",
     "slides.moveDown": "Move slide {number} down",
-    "slides.slideEditor": "Slide editor"
+    "slides.slideEditor": "Slide editor",
+    "slides.speakerNotes": "Speaker notes",
+    "slides.speakerNotesPlaceholder": "Add your notes for this slide. These notes are not shown on the slide.",
+    "slides.speakerNotesHint": "Speaker notes are saved with this presentation on this device."
   }
 }

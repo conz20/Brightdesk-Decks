@@ -40,3 +40,19 @@ test('slide navigator layout adapts for narrow desktop and mobile workspaces', (
   assert.match(css, /\.slide-thumbnail\[aria-current="true"\]/);
   assert.match(css, /\.slide-thumbnail:focus-visible/);
 });
+
+
+test('Decks presents a per-slide speaker-notes editor below the slide canvas', () => {
+  const app = read('src/app.js');
+  assert.match(app, /className = 'slide-notes'/);
+  assert.match(app, /className = 'slide-notes-editor'/);
+  assert.match(app, /aria-label', t\('slides\.speakerNotes'\)/);
+  assert.match(app, /slide\.notes = candidate/);
+  assert.match(app, /updateSlideThumbnail/);
+});
+
+test('speaker-notes styles keep the notes editor separate from the slide canvas', () => {
+  const css = read('src/styles.css');
+  assert.match(css, /\.slide-notes\s*\{/);
+  assert.match(css, /\.slide-notes-editor\s*\{/);
+});

@@ -173,6 +173,9 @@
     "slides.selectSlide": "Seleccionar diapositiva {number}: {title}",
     "slides.moveUp": "Mover la diapositiva {number} hacia arriba",
     "slides.moveDown": "Mover la diapositiva {number} hacia abajo",
-    "slides.slideEditor": "Editor de diapositivas"
+    "slides.slideEditor": "Editor de diapositivas",
+    "slides.speakerNotes": "Notas del orador",
+    "slides.speakerNotesPlaceholder": "Añade notas para esta diapositiva. Estas notas no aparecen en la diapositiva.",
+    "slides.speakerNotesHint": "Las notas del orador se guardan con esta presentación en este dispositivo."
   }
 }
