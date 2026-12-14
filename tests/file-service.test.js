@@ -289,3 +289,50 @@ test('PowerPoint export and import preserve plain-text speaker notes per slide',
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('Brightdesk limits the combined speaker notes stored in one presentation', () => {
+  const sixMb = 'n'.repeat(6 * 1024 * 1024);
+  assert.throws(
+    () => validateProject({
+      docs: {
+        slides: {
+          slides: [
+            { title: 'First', notes: sixMb },
+            { title: 'Second', notes: sixMb }
+          ],
+          current: 0
+        }
+      }
+    }),
+    /presentation speaker notes exceed the 10 MB total limit/
+  );
+});
+
+test('PowerPoint import ignores an external speaker-notes relationship', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pptx-external-notes-'));
+  const filePath = path.join(directory, 'external-notes.pptx');
+  try {
+    await exportOfficeFile({
+      kind: 'slides',
+      slides: [{ title: 'Safe slide', body: 'No remote notes.', notes: 'This note is local before tampering.' }]
+    }, filePath);
+
+    const JSZip = require('jszip');
+    const archive = await JSZip.loadAsync(await fs.readFile(filePath));
+    const relationshipPath = 'ppt/slides/_rels/slide1.xml.rels';
+    const relationships = await archive.file(relationshipPath).async('string');
+    const updated = relationships.replace(
+      /(<Relationship\\b(?=[^>]*\\bType="[^"]*\\/notesSlide")(?=[^>]*\\bTarget=")[^>]*)(\\/>)/,
+      (match, opening, closing) => opening.replace(/\\sTarget="[^"]*"/, ' TargetMode="External" Target="https://example.invalid/notes.xml"') + closing
+    );
+    assert.notEqual(updated, relationships, 'the generated notes relationship should be found');
+    archive.file(relationshipPath, updated);
+    await fs.writeFile(filePath, await archive.generateAsync({ type: 'nodebuffer' }));
+
+    const imported = await openOfficeFile(filePath);
+    assert.equal(imported.slides[0].notes, '');
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
