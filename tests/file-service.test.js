@@ -183,7 +183,7 @@ test('PPTX export records each slide font-family name without embedding font bin
     const secondSlide = await archive.file('ppt/slides/slide2.xml').async('string');
     assert.match(firstSlide, /typeface="IBM Plex Sans"/);
     assert.match(secondSlide, /typeface="Aptos Display"/);
-    assert.equal(Object.keys(archive.files).some(name => /\\.(?:ttf|otf|woff2?)$/i.test(name)), false);
+    assert.equal(Object.keys(archive.files).some(name => /\.(?:ttf|otf|woff2?)$/i.test(name)), false);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
