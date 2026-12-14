@@ -88,7 +88,17 @@ test('the platform build workflow tests all three native collectors before uploa
   assert.ok(workflow.includes('windows-font-discovery/acceptance/collector.acceptance.mjs'));
   assert.ok(workflow.includes('retention-days: 7'));
   assert.ok(workflow.includes('contents: read'));
-  assert.doesNotMatch(workflow, /npm publish|gh release create|git push/);
+  assert.ok(workflow.includes('npm ci --no-audit --no-fund'));
+  assert.ok(workflow.includes('npx electron-builder --win nsis --x64 --publish never'));
+  assert.ok(workflow.includes('npx electron-builder --mac dmg pkg zip --universal --publish never'));
+  assert.ok(workflow.includes('npx electron-builder --linux AppImage deb --x64 --publish never'));
+  assert.ok(workflow.includes('verify-system-font-helper-packaging.js win release/apps/slides 1'));
+  assert.ok(workflow.includes('verify-system-font-helper-packaging.js mac release/apps/slides 1'));
+  assert.ok(workflow.includes('verify-system-font-helper-packaging.js linux release/apps/slides 1'));
+  assert.ok(workflow.includes('npm run verify:product:win'));
+  assert.ok(workflow.includes('npm run verify:product:mac'));
+  assert.ok(workflow.includes('npm run verify:product:linux'));
+  assert.doesNotMatch(workflow, /npm publish|gh release create|git push|softprops\/action-gh-release/);
 });
 
 test('vendored native collector source is present and no Aptos binary is bundled', () => {
