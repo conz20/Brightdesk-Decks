@@ -7,6 +7,7 @@ const LANGUAGES = new Set(['en-AU', 'de-DE', 'es-ES', 'fr-FR']);
 const FONT_NAME_PATTERN = /^[a-z0-9 _,'"-]{1,80}$/i;
 const SLIDE_LAYOUTS = new Set(['title-slide', 'title-and-content', 'section-header']);
 const DEFAULT_SLIDE_LAYOUT = 'title-and-content';
+const slideObjectsService = require('./slide-objects-service');
 
 function isPlainObject(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -47,6 +48,16 @@ function preparePresentation(payload) {
       throw new Error('The presentation speaker notes exceed the 1 MB total limit.');
     }
 
+    const objects = slide.objects === undefined ? [] : slide.objects;
+    if (!Array.isArray(objects) || objects.length > slideObjectsService.MAX_SLIDE_OBJECTS) {
+      throw new Error('The presentation contains an invalid slide.');
+    }
+    const safeObjects = objects.map(shape => {
+      try { slideObjectsService.validateSlideObject(shape); }
+      catch { throw new Error('The presentation contains an invalid slide.'); }
+      return { ...shape };
+    });
+
     const fontFamily = typeof slide.fontFamily === 'string'
       && FONT_NAME_PATTERN.test(slide.fontFamily)
       ? slide.fontFamily
@@ -56,6 +67,7 @@ function preparePresentation(payload) {
       title: slide.title || '',
       body: slide.body || '',
       layout: slide.layout || DEFAULT_SLIDE_LAYOUT,
+      objects: safeObjects,
       notes,
       fontFamily
     });
@@ -86,6 +98,11 @@ function prepareAudiencePresentation(snapshot) {
       title: slide.title || '',
       body: slide.body || '',
       layout: SLIDE_LAYOUTS.has(slide.layout) ? slide.layout : DEFAULT_SLIDE_LAYOUT,
+      objects: Array.isArray(slide.objects) ? slide.objects.slice(0, slideObjectsService.MAX_SLIDE_OBJECTS).map(shape => ({
+        type: shape.type, x: shape.x, y: shape.y, width: shape.width, height: shape.height,
+        fill: shape.fill, stroke: shape.stroke, strokeWidth: shape.strokeWidth,
+        sides: shape.sides, points: shape.points, depth: shape.depth, cornerRadius: shape.cornerRadius
+      })) : [],
       fontFamily: slide.fontFamily || ''
     }))
   };
