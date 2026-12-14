@@ -13,6 +13,7 @@ const GROUP_ID_PATTERN = /^group-[a-z0-9][a-z0-9_-]{7,95}$/i;
 const SHAPE_ID_PATTERN = /^shape-[a-z0-9][a-z0-9_-]{7,95}$/i;
 const SAFE_COLOUR_PATTERN = /^#[0-9a-f]{6}$/i;
 const SHAPE_FIELDS = new Set(['id', 'type', 'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth', 'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation', 'groupId', 'startX', 'startY', 'endX', 'endY']);
+const CONNECTOR_FIELDS = new Set(['id', 'type', 'startX', 'startY', 'endX', 'endY', 'stroke', 'strokeWidth', 'label', 'endArrow', 'groupId']);
 const UPDATE_FIELDS = new Set([
   'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth',
   'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation', 'startX', 'startY', 'endX', 'endY'
@@ -53,7 +54,8 @@ function validateSlideObject(shape) {
   if (!isPlainObject(shape) || !SLIDE_OBJECT_TYPES.includes(shape.type)) {
     throw new Error('The slide contains an unsupported slide object.');
   }
-  if (Object.keys(shape).some(key => !SHAPE_FIELDS.has(key))) {
+  const allowedFields = shape.type === 'connector' ? CONNECTOR_FIELDS : SHAPE_FIELDS;
+  if (Object.keys(shape).some(key => !allowedFields.has(key))) {
     throw new Error('The slide object contains an unsupported property.');
   }
   if (typeof shape.id !== 'string' || !SHAPE_ID_PATTERN.test(shape.id)) {
@@ -148,29 +150,29 @@ function normalizeSlideObjects(slide, options = {}) {
   for (let index = 0; index < slide.objects.length; index += 1) {
     const shape = slide.objects[index];
     if (!isPlainObject(shape)) throw new Error('The slide contains an invalid shape object.');
-    const normalized = {
-      ...shape,
-      x: shape.x === undefined ? 500 : shape.x,
-      y: shape.y === undefined ? 240 : shape.y,
-      width: shape.width === undefined ? 280 : shape.width,
-      height: shape.height === undefined ? 180 : shape.height,
-      fill: shape.fill === undefined ? '#F4C25D' : shape.fill,
-      stroke: shape.stroke === undefined ? '#39366E' : shape.stroke,
-      strokeWidth: shape.strokeWidth === undefined ? 3 : shape.strokeWidth,
-      rotation: shape.rotation === undefined ? 0 : shape.rotation,
-      groupId: shape.groupId,
-      label: shape.label === undefined ? (shape.type === 'polygon' ? 'Polygon' : shape.type === 'star' ? 'Star' : shape.type === 'ellipse' ? 'Ellipse' : 'Rectangle') : shape.label
-    };
-    if (shape.type === 'connector') {
-      normalized.startX = shape.startX === undefined ? 300 : shape.startX;
-      normalized.startY = shape.startY === undefined ? 360 : shape.startY;
-      normalized.endX = shape.endX === undefined ? 900 : shape.endX;
-      normalized.endY = shape.endY === undefined ? 360 : shape.endY;
-      normalized.stroke = shape.stroke === undefined ? '#39366E' : shape.stroke;
-      normalized.strokeWidth = shape.strokeWidth === undefined ? 3 : shape.strokeWidth;
-      normalized.label = shape.label === undefined ? 'Connector' : shape.label;
-      if (shape.endArrow !== undefined) normalized.endArrow = shape.endArrow;
-    }
+    const normalized = shape.type === 'connector'
+      ? {
+        ...shape,
+        startX: shape.startX === undefined ? 300 : shape.startX,
+        startY: shape.startY === undefined ? 360 : shape.startY,
+        endX: shape.endX === undefined ? 900 : shape.endX,
+        endY: shape.endY === undefined ? 360 : shape.endY,
+        stroke: shape.stroke === undefined ? '#39366E' : shape.stroke,
+        strokeWidth: shape.strokeWidth === undefined ? 3 : shape.strokeWidth,
+        label: shape.label === undefined ? 'Connector' : shape.label
+      }
+      : {
+        ...shape,
+        x: shape.x === undefined ? 500 : shape.x,
+        y: shape.y === undefined ? 240 : shape.y,
+        width: shape.width === undefined ? 280 : shape.width,
+        height: shape.height === undefined ? 180 : shape.height,
+        fill: shape.fill === undefined ? '#F4C25D' : shape.fill,
+        stroke: shape.stroke === undefined ? '#39366E' : shape.stroke,
+        strokeWidth: shape.strokeWidth === undefined ? 3 : shape.strokeWidth,
+        rotation: shape.rotation === undefined ? 0 : shape.rotation,
+        label: shape.label === undefined ? (shape.type === 'polygon' ? 'Polygon' : shape.type === 'star' ? 'Star' : shape.type === 'ellipse' ? 'Ellipse' : 'Rectangle') : shape.label
+      };
     if (shape.type === 'polygon' && normalized.sides === undefined) normalized.sides = 5;
     if (shape.type === 'star') {
       if (normalized.points === undefined) normalized.points = 5;
@@ -190,7 +192,7 @@ function normalizeSlideObjects(slide, options = {}) {
     used.add(normalized.id);
     validateSlideObject(normalized);
     if (Object.keys(normalized).some(key => normalized[key] !== shape[key])
-      || Object.keys(shape).some(key => normalized[key] === undefined && shape[key] === undefined && key === 'groupId')) changed = true;
+      || Object.keys(shape).some(key => !Object.prototype.hasOwnProperty.call(normalized, key))) changed = true;
     slide.objects[index] = normalized;
   }
   return changed;
