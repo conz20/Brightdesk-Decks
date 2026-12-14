@@ -168,6 +168,48 @@ function addSlideFontFamilySelect(container) {
   return select;
 }
 
+function addSlideLayoutSelect(container) {
+  const doc = activeDoc();
+  const slide = doc.slides?.[doc.current];
+  if (!slide) return null;
+
+  const wrapper = document.createElement('label');
+  wrapper.className = 'slide-layout-setting';
+  wrapper.textContent = t('slides.layout');
+  const select = document.createElement('select');
+  select.className = 'slide-layout-select';
+  select.setAttribute('aria-label', t('slides.layout'));
+
+  const options = [
+    ['title-slide', t('slides.layoutTitleSlide')],
+    ['title-and-content', t('slides.layoutTitleContent')],
+    ['section-header', t('slides.layoutSectionHeader')]
+  ];
+  options.forEach(([value, label]) => {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    select.append(option);
+  });
+  select.value = slide.layout || slideService.DEFAULT_SLIDE_LAYOUT;
+  select.addEventListener('change', () => {
+    const currentDoc = activeDoc();
+    const currentSlide = currentDoc.slides[currentDoc.current];
+    try {
+      slideService.setSlideLayout(currentSlide, select.value);
+      persist();
+      renderSlides();
+      setStatus(t('slides.layoutApplied'));
+    } catch (error) {
+      select.value = currentSlide.layout || slideService.DEFAULT_SLIDE_LAYOUT;
+      setStatus(error.message || t('slides.layoutFailed'));
+    }
+  });
+  wrapper.append(select);
+  container.append(wrapper);
+  return select;
+}
+
 function renderToolbar() {
   const toolbar = $('toolbar'); toolbar.innerHTML = ''; renderRibbonTabs();
   const label = (key) => t(`common.${key}`);
@@ -242,7 +284,7 @@ function renderToolbar() {
     }
   } else if (app === 'slides') {
     if (tab === 'home') {
-      const slides = group('slides'); addButton(slides, label('newSlide'), addSlide); addButton(slides, label('duplicate'), duplicateSlide); addButton(slides, label('delete'), deleteSlide);
+      const slides = group('slides'); addButton(slides, label('newSlide'), addSlide); addButton(slides, label('duplicate'), duplicateSlide); addButton(slides, label('delete'), deleteSlide); addSlideLayoutSelect(slides);
       addSlideFontFamilySelect(group('text'));
     } else if (tab === 'insert') {
       const insert = group('slideContent'); addButton(insert, label('titleSlide'), () => addSlideWithContent('Title', 'Add a subtitle')); addButton(insert, label('textSlide'), () => addSlideWithContent('New section', 'Add your points here'));
@@ -391,6 +433,7 @@ function renderSlides() {
 
     const preview = document.createElement('span');
     preview.className = 'slide-thumbnail-preview';
+    preview.dataset.layout = item.layout || slideService.DEFAULT_SLIDE_LAYOUT;
     const previewTitle = document.createElement('span');
     previewTitle.className = 'slide-thumbnail-preview-title';
     previewTitle.textContent = item.title || `Slide ${index + 1}`;
@@ -443,6 +486,7 @@ function renderSlides() {
 
   const stage = document.createElement('div');
   stage.className = `slide-stage theme-${state.slideTheme}`;
+  stage.dataset.layout = slide.layout || slideService.DEFAULT_SLIDE_LAYOUT;
   stage.style.fontFamily = slideTypography.fontFamilyStack(slide.fontFamily);
 
   const title = document.createElement('textarea');
@@ -542,6 +586,8 @@ function updateSlideThumbnail(index, slide) {
   const body = button.querySelector('.slide-thumbnail-preview-body');
   if (title) title.textContent = slide.title || `Slide ${index + 1}`;
   if (body) body.textContent = slide.body || '';
+  const preview = button.querySelector('.slide-thumbnail-preview');
+  if (preview) preview.dataset.layout = slide.layout || slideService.DEFAULT_SLIDE_LAYOUT;
   button.setAttribute('aria-label', t('slides.selectSlide').replace('{number}', String(index + 1)).replace('{title}', slide.title || 'Untitled slide'));
 }
 

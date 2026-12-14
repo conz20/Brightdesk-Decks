@@ -81,7 +81,7 @@ test('legacy Brightdesk Decks projects receive stable slide IDs during validatio
   validateProject(project);
 
   const deck = project.docs.slides;
-  assert.equal(deck.modelVersion, 1);
+  assert.equal(deck.modelVersion, 2);
   assert.deepEqual(deck.slides.map(slide => slide.title), ['Opening', 'Results']);
   assert.equal(new Set(deck.slides.map(slide => slide.id)).size, 2);
   assert.ok(deck.slides.every(slide => /^slide-[a-z0-9][a-z0-9_-]{7,95}$/i.test(slide.id)));
@@ -107,7 +107,7 @@ test('Brightdesk Decks project save and reopen preserves stable slide identities
     await exportOfficeFile({ project }, filePath);
     const reopened = await openOfficeFile(filePath);
     assert.deepEqual(reopened.docs.slides.slides.map(slide => slide.id), expectedIds);
-    assert.equal(reopened.docs.slides.modelVersion, 1);
+    assert.equal(reopened.docs.slides.modelVersion, 2);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
@@ -116,7 +116,7 @@ test('Brightdesk Decks project save and reopen preserves stable slide identities
 test('Brightdesk Decks rejects projects created with a future slide-model version', () => {
   assert.throws(
     () => validateProject({
-      docs: { slides: { modelVersion: 2, slides: [{ title: 'Future' }], current: 0 } }
+      docs: { slides: { modelVersion: 3, slides: [{ title: 'Future' }], current: 0 } }
     }),
     /newer presentation model/
   );
@@ -332,6 +332,45 @@ test('PowerPoint import ignores an external speaker-notes relationship', async (
 
     const imported = await openOfficeFile(filePath);
     assert.equal(imported.slides[0].notes, '');
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test('PowerPoint export applies the selected Brightdesk slide layout geometry', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pptx-layouts-'));
+  const filePath = path.join(directory, 'layouts.pptx');
+  try {
+    await exportOfficeFile({
+      kind: 'slides',
+      slides: [
+        { title: 'Title layout', body: 'Subtitle', layout: 'title-slide' },
+        { title: 'Content layout', body: 'Details', layout: 'title-and-content' },
+        { title: 'Section layout', body: 'Summary', layout: 'section-header' }
+      ]
+    }, filePath);
+
+    const JSZip = require('jszip');
+    const archive = await JSZip.loadAsync(await fs.readFile(filePath));
+    const xml = await Promise.all([1, 2, 3].map(async index => archive.file(`ppt/slides/slide${index}.xml`).async('string')));
+    assert.match(xml[0], /<a:off x="731520" y="1417320"\/>/);
+    assert.match(xml[1], /<a:off x="731520" y="1005840"\/>/);
+    assert.match(xml[2], /<a:off x="731520" y="2103120"\/>/);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('PowerPoint import assigns the Brightdesk default layout while retaining extracted text', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pptx-layout-import-'));
+  const filePath = path.join(directory, 'legacy.pptx');
+  try {
+    await exportOfficeFile({ kind: 'slides', slides: [{ title: 'Legacy title', body: 'Legacy body' }] }, filePath);
+    const imported = await openOfficeFile(filePath);
+    assert.equal(imported.slides[0].layout, 'title-and-content');
+    assert.equal(imported.slides[0].title, 'Legacy title');
+    assert.equal(imported.slides[0].body, 'Legacy body');
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }

@@ -7,7 +7,9 @@ const {
   duplicateSlide,
   normalizePresentation,
   moveSlide,
-  deleteSlide
+  deleteSlide,
+  setSlideLayout,
+  getSlideLayoutDefinition
 } = require('../src/slides-service');
 
 function ids(...values) {
@@ -31,7 +33,7 @@ test('normalises a legacy title/body deck with stable slide IDs and a model vers
   ) });
 
   assert.equal(changed, true);
-  assert.equal(presentation.modelVersion, 1);
+  assert.equal(presentation.modelVersion, 2);
   assert.deepEqual(presentation.slides.map(slide => slide.id), [
     'slide-00000001',
     'slide-00000002'
@@ -43,9 +45,9 @@ test('normalises a legacy title/body deck with stable slide IDs and a model vers
 
 test('normalising an already migrated deck keeps its slide IDs unchanged', () => {
   const presentation = {
-    modelVersion: 1,
+    modelVersion: 2,
     current: 0,
-    slides: [{ id: 'slide-existing-0001', title: 'One', body: 'Text', notes: '' }]
+    slides: [{ id: 'slide-existing-0001', title: 'One', body: 'Text', notes: '', layout: 'title-and-content' }]
   };
 
   const changed = normalizePresentation(presentation, { createId: ids('slide-new-0001') });
@@ -137,7 +139,7 @@ test('normalisation creates one slide for an empty legacy deck and defaults its 
 
 test('normalisation rejects unsupported future model versions and malformed slide collections', () => {
   assert.throws(
-    () => normalizePresentation({ modelVersion: 2, slides: [] }),
+    () => normalizePresentation({ modelVersion: 3, slides: [] }),
     /newer presentation model/
   );
   assert.throws(
@@ -192,4 +194,47 @@ test('speaker notes byte counting measures UTF-8 text across all slides', () => 
     { title: 'Empty notes' }
   ]), 9);
   assert.equal(MAX_SPEAKER_NOTES_BYTES, 1024 * 1024);
+});
+
+
+test('migrates legacy slides to the default PowerPoint-style title-and-content layout', () => {
+  const presentation = {
+    slides: [
+      { title: 'Legacy title', body: 'Legacy body', notes: '' }
+    ]
+  };
+
+  const changed = normalizePresentation(presentation, { createId: ids('slide-layout-0001') });
+
+  assert.equal(changed, true);
+  assert.equal(presentation.modelVersion, 2);
+  assert.equal(presentation.slides[0].layout, 'title-and-content');
+  assert.equal(presentation.slides[0].title, 'Legacy title');
+  assert.equal(presentation.slides[0].body, 'Legacy body');
+});
+
+test('creates, changes and duplicates slides with supported layout choices', () => {
+  const createId = ids('slide-layout-0001', 'slide-layout-0002');
+  const original = createSlide({ title: 'Opening', body: 'Welcome', layout: 'title-slide' }, { createId });
+  const copy = duplicateSlide(original, { createId });
+
+  assert.equal(original.layout, 'title-slide');
+  assert.equal(copy.layout, 'title-slide');
+  assert.notEqual(copy.id, original.id);
+  assert.equal(setSlideLayout(original, 'section-header'), 'section-header');
+  assert.equal(original.layout, 'section-header');
+  assert.throws(() => setSlideLayout(original, 'unsupported-layout'), /unsupported slide layout/);
+});
+
+test('provides distinct geometry for each supported PowerPoint-style layout', () => {
+  const titleSlide = getSlideLayoutDefinition('title-slide');
+  const content = getSlideLayoutDefinition('title-and-content');
+  const section = getSlideLayoutDefinition('section-header');
+
+  assert.equal(titleSlide.title.align, 'center');
+  assert.equal(titleSlide.title.fontSize, 40);
+  assert.equal(content.title.align, 'left');
+  assert.equal(section.title.y, 2.3);
+  assert.equal(section.title.fontSize, 38);
+  assert.throws(() => getSlideLayoutDefinition('not-a-layout'), /unsupported slide layout/);
 });

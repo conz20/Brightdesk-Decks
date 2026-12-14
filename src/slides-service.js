@@ -2,7 +2,23 @@
 
 const MAX_SLIDES = 2000;
 const MAX_SPEAKER_NOTES_BYTES = 1024 * 1024;
-const MODEL_VERSION = 1;
+const MODEL_VERSION = 2;
+const DEFAULT_SLIDE_LAYOUT = 'title-and-content';
+const SLIDE_LAYOUTS = Object.freeze(['title-slide', 'title-and-content', 'section-header']);
+const SLIDE_LAYOUT_DEFINITIONS = Object.freeze({
+  'title-slide': Object.freeze({
+    title: Object.freeze({ x: 0.8, y: 1.55, w: 11, h: 1.2, fontSize: 40, align: 'center', valign: 'mid' }),
+    body: Object.freeze({ x: 1.3, y: 3.2, w: 10.7, h: 1.65, fontSize: 24, align: 'center', valign: 'mid' })
+  }),
+  'title-and-content': Object.freeze({
+    title: Object.freeze({ x: 0.8, y: 1.1, w: 11, h: 1.2, fontSize: 30, align: 'left', valign: 'mid' }),
+    body: Object.freeze({ x: 0.85, y: 2.65, w: 10.8, h: 3.7, fontSize: 20, align: 'left', valign: 'top' })
+  }),
+  'section-header': Object.freeze({
+    title: Object.freeze({ x: 0.8, y: 2.3, w: 11, h: 1.15, fontSize: 38, align: 'left', valign: 'mid' }),
+    body: Object.freeze({ x: 0.85, y: 3.85, w: 10.7, h: 2.1, fontSize: 20, align: 'left', valign: 'top' })
+  })
+});
 const SLIDE_ID_PATTERN = /^slide-[a-z0-9][a-z0-9_-]{7,95}$/i;
 
 let fallbackIdCounter = 0;
@@ -43,6 +59,9 @@ function validateSlide(slide) {
     || (slide.body !== undefined && typeof slide.body !== 'string')) {
     throw new Error('The Brightdesk Decks presentation contains an invalid slide.');
   }
+  if (slide.layout !== undefined && !SLIDE_LAYOUTS.includes(slide.layout)) {
+    throw new Error('The Brightdesk slide contains an unsupported slide layout.');
+  }
   if (slide.notes !== undefined && typeof slide.notes !== 'string') {
     throw new Error('The Brightdesk slide contains invalid speaker notes.');
   }
@@ -57,6 +76,7 @@ function createSlide(input = {}, options = {}) {
     title: input.title === undefined ? 'Untitled slide' : input.title,
     body: input.body === undefined ? '' : input.body,
     notes: input.notes === undefined ? '' : input.notes,
+    layout: input.layout === undefined ? DEFAULT_SLIDE_LAYOUT : input.layout,
     id: nextUniqueId(createId, new Set())
   };
 }
@@ -115,6 +135,10 @@ function normalizePresentation(presentation, options = {}) {
   const usedIds = new Set();
   for (const slide of presentation.slides) {
     validateSlide(slide);
+    if (slide.layout === undefined) {
+      slide.layout = DEFAULT_SLIDE_LAYOUT;
+      changed = true;
+    }
     if (slide.notes === undefined) {
       slide.notes = '';
       changed = true;
@@ -142,6 +166,22 @@ function normalizePresentation(presentation, options = {}) {
   }
 
   return changed;
+}
+
+function setSlideLayout(slide, layout) {
+  if (!SLIDE_LAYOUTS.includes(layout)) {
+    throw new Error('The requested unsupported slide layout was selected.');
+  }
+  if (!isPlainObject(slide)) throw new Error('The Brightdesk slide is invalid.');
+  slide.layout = layout;
+  return layout;
+}
+
+function getSlideLayoutDefinition(layout = DEFAULT_SLIDE_LAYOUT) {
+  if (!SLIDE_LAYOUTS.includes(layout)) {
+    throw new Error('The requested unsupported slide layout was selected.');
+  }
+  return SLIDE_LAYOUT_DEFINITIONS[layout];
 }
 
 function assertSlideIndex(slides, index) {
@@ -183,10 +223,14 @@ const api = Object.freeze({
   MAX_SLIDES,
   MAX_SPEAKER_NOTES_BYTES,
   MODEL_VERSION,
+  DEFAULT_SLIDE_LAYOUT,
+  SLIDE_LAYOUTS,
   SLIDE_ID_PATTERN,
   createSlideId,
   createSlide,
   duplicateSlide,
+  setSlideLayout,
+  getSlideLayoutDefinition,
   normalizePresentation,
   moveSlide,
   deleteSlide,

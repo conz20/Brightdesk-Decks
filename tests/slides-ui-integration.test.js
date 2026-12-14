@@ -56,3 +56,23 @@ test('speaker-notes styles keep the notes editor separate from the slide canvas'
   assert.match(css, /\.slide-notes\s*\{/);
   assert.match(css, /\.slide-notes-editor\s*\{/);
 });
+
+
+test('Decks provides an accessible slide layout picker and applies layout styles to the canvas', () => {
+  const app = read('src/app.js');
+  assert.match(app, /function addSlideLayoutSelect\(container\)/);
+  assert.match(app, /setSlideLayout\(currentSlide, select\.value\)/);
+  assert.match(app, /stage\.dataset\.layout = slide\.layout/);
+  assert.match(app, /preview\.dataset\.layout = item\.layout/);
+  assert.match(app, /slide-layout-select/);
+});
+
+test('Presenter View and the audience display receive layout metadata without exposing speaker notes', () => {
+  const session = read('src/presentation-session.js');
+  const presenter = read('src/presenter.js');
+  const audience = read('src/audience.js');
+  assert.match(session, /layout: slide\.layout \|\| DEFAULT_SLIDE_LAYOUT/);
+  assert.match(presenter, /currentStage\.dataset\.layout = current\.layout/);
+  assert.match(audience, /stage\.dataset\.layout = slide\.layout/);
+  assert.match(session, /const notes = slide\.notes \|\| ''/);
+});
