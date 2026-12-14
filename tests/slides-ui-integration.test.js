@@ -135,3 +135,26 @@ test('editor loads the local slide transform helper before the interactive rende
   const html = read('src/index.html');
   assert.ok(html.indexOf('slide-object-transform-service.js') < html.indexOf('slide-shapes-renderer.js'));
 });
+
+
+test('slide transform service provides bounded pointer, resize and rotation calculations', () => {
+  const transforms = read('src/slide-object-transform-service.js');
+  assert.match(transforms, /function pointerToSlide/);
+  assert.match(transforms, /function moveShapeFromPointer/);
+  assert.match(transforms, /function resizeShapeFromPointer/);
+  assert.match(transforms, /function rotateShapeFromPointer/);
+  assert.match(transforms, /MIN_SHAPE_SIZE = 12/);
+});
+
+test('slide rotation is stored in v4 and carried to Presenter View and the audience display', () => {
+  const slides = read('src/slides-service.js');
+  const objects = read('src/slide-objects-service.js');
+  const session = read('src/presentation-session.js');
+  const presenter = read('src/presenter.js');
+  const audience = read('src/audience.js');
+  assert.match(slides, /MODEL_VERSION = 4/);
+  assert.match(objects, /rotation/);
+  assert.match(session, /rotation: shape\.rotation === undefined \? 0 : shape\.rotation/);
+  assert.match(presenter, /renderSlideShapes\(currentStage/);
+  assert.match(audience, /renderSlideShapes\(stage/);
+});
