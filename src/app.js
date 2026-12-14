@@ -604,76 +604,19 @@ function deleteSlide() {
     alert(error.message || 'A presentation needs at least one slide.');
   }
 }
-function presentSlides() {
-  const d = activeDoc();
-  let i = d.current;
-  const overlay = document.createElement('div');
-  overlay.className = 'presentation-overlay bd-motion-overlay';
-  overlay.dataset.state = 'closed';
-
-  const slide = document.createElement('div');
-  slide.className = 'presentation-slide';
-  const title = document.createElement('h1');
-  const body = document.createElement('p');
-  const footer = document.createElement('div');
-  footer.className = 'presentation-footer';
-  footer.textContent = 'Click or press an arrow key to move · Esc to exit';
-  slide.append(title, body, footer);
-  overlay.append(slide);
-  document.body.append(overlay);
-
-  const draw = () => {
-    slide.style.fontFamily = slideTypography.fontFamilyStack(d.slides[i].fontFamily);
-    title.textContent = d.slides[i].title;
-    body.textContent = d.slides[i].body;
-  };
-
-  let closing = false;
-  const close = () => {
-    if (closing) return;
-    closing = true;
-    overlay.dataset.state = 'closed';
-    document.removeEventListener('keydown', key);
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      overlay.remove();
-      return;
-    }
-
-    const finish = event => {
-      if (event.target !== overlay || event.propertyName !== 'opacity') return;
-      overlay.removeEventListener('transitionend', finish);
-      overlay.remove();
-    };
-    overlay.addEventListener('transitionend', finish);
-    window.setTimeout(() => {
-      overlay.removeEventListener('transitionend', finish);
-      overlay.remove();
-    }, 240);
-  };
-
-  const key = event => {
-    if (event.key === 'Escape') {
-      close();
-    } else if (event.key === 'ArrowRight') {
-      i = Math.min(d.slides.length - 1, i + 1);
-      draw();
-    } else if (event.key === 'ArrowLeft') {
-      i = Math.max(0, i - 1);
-      draw();
-    }
-  };
-
-  requestAnimationFrame(() => {
-    if (!closing && overlay.isConnected) overlay.dataset.state = 'open';
-  });
-  overlay.addEventListener('click', () => {
-    if (closing || overlay.dataset.state !== 'open') return;
-    i = Math.min(d.slides.length - 1, i + 1);
-    draw();
-  });
-  document.addEventListener('keydown', key);
-  draw();
+async function presentSlides() {
+  const doc = activeDoc();
+  try {
+    const result = await window.brightdesk.startPresentation({
+      title: doc.title || 'Untitled presentation',
+      current: doc.current,
+      theme: state.slideTheme,
+      slides: doc.slides || []
+    });
+    if (!result?.ok) setStatus('The presentation could not be started.');
+  } catch (error) {
+    alert(`Could not start Presenter View: ${error.message}`);
+  }
 }
 function todoTasks() { return Array.isArray(activeDoc().tasks) ? activeDoc().tasks : (activeDoc().tasks = []); }
 function saveTodoTasks() { persist(); $('todo-status').textContent = 'Saved on this device'; }
@@ -1215,6 +1158,19 @@ function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&a
 async function openFile(){try{const data=await window.brightdesk.openFile();if(!data)return;importProject(data);persist();render();setStatus('File opened');}catch(error){alert(`Could not open file: ${error.message}`);}}
 async function saveProject(){try{const result=await window.brightdesk.saveProject({title:$('doc-title').value,docs:state.docs});if(!result?.canceled)setStatus('Project saved');}catch(error){alert(`Could not save project: ${error.message}`);}}
 function setApp(app){if((launchAppId && app !== launchAppId) || !(configs[app] || genericConfigs[app]) || !installedApp(app))return;state.app=app;state.view='workspace';state.ribbonTab='home';render();persist();}
+
+window.brightdesk.onPresentationEnded(({ current } = {}) => {
+  const doc = state.docs.slides;
+  if (doc && Array.isArray(doc.slides) && doc.slides.length) {
+    if (Number.isInteger(current) && current >= 0 && current < doc.slides.length) doc.current = current;
+    persist();
+    if (state.app === 'slides') {
+      renderSlides();
+      renderToolbar();
+    }
+  }
+  setStatus('Presentation ended');
+});
 
 document.querySelectorAll('.nav[data-app]').forEach(btn=>btn.addEventListener('click',()=>setApp(btn.dataset.app)));
 $('manage-apps').addEventListener('click',()=>{if (launchAppId) return; state.view='manager';render();});
