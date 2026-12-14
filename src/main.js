@@ -165,8 +165,8 @@ async function createPresentationWindows(snapshot, sessionId) {
   presenter.show();
   audience.show();
   if (audienceDisplay) audience.setFullScreen(true);
-  presenter.focus();
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.hide();
+  presenter.focus();
 
   return { ok: true, displayMode: audienceDisplay ? 'extended-display' : 'side-by-side' };
 }
