@@ -125,7 +125,9 @@ function addSlideShapeToPptx(slide, pptx, shape) {
     })[shape.sides],
     star: shape.points === 5 && shape.depth === 0.45 ? 'star5' : null
   };
-  const presetName = shape.type === 'star' && shape.points !== 5 ? null : presetByShape[shape.type];
+  const hasRoundedCorners = Number(shape.cornerRadius || 0) > 0;
+  const isDefaultStar = shape.type === 'star' && shape.points === 5 && shape.depth === 0.45;
+  const presetName = hasRoundedCorners ? null : (shape.type === 'star' ? (isDefaultStar ? 'star5' : null) : presetByShape[shape.type]);
   const preset = presetName && pptx.ShapeType ? pptx.ShapeType[presetName] : null;
   const options = {
     x: shape.x / 96,
@@ -416,9 +418,9 @@ async function openOfficeFile(filePath) {
       if (totalNotesBytes > MAX_PRESENTATION_NOTES_BYTES) {
         throw new Error('The imported presentation speaker notes exceed the 1 MB total limit.');
       }
-      slides.push({ title: texts[0] || ('Slide ' + (slides.length + 1)), body: texts.slice(1).join('\n'), notes, layout: slidesService.DEFAULT_SLIDE_LAYOUT });
+      slides.push({ title: texts[0] || ('Slide ' + (slides.length + 1)), body: texts.slice(1).join('\n'), notes, layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: [] });
     }
-    return { kind: 'slides', title: path.basename(filePath, ext), slides: slides.length ? slides : [{ title: 'Imported presentation', body: '', notes: '' }] };
+    return { kind: 'slides', title: path.basename(filePath, ext), slides: slides.length ? slides : [{ title: 'Imported presentation', body: '', notes: '', layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: [] }] };
   }
   if (ext === '.txt' || ext === '.md' || ext === '.html') {
     assertDocumentTextLimit(buffer.byteLength);
