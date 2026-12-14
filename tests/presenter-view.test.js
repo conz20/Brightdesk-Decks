@@ -110,3 +110,22 @@ test('the main editor restores the last slide after presentation mode ends', () 
   assert.match(app, /doc\.current = current/);
   assert.match(app, /renderSlides\(\)/);
 });
+
+
+test('audience init and update channels receive a snapshot without private notes', () => {
+  const main = read('src/main.js');
+  const session = read('src/presentation-session.js');
+  assert.match(main, /audience\.webContents\.send\('presentation:init', prepareAudiencePresentation\(snapshot\)\)/);
+  assert.match(main, /audienceWindow\.webContents\.send\('presentation:update', prepareAudiencePresentation\(snapshot\)\)/);
+  assert.match(session, /slides: snapshot\.slides\.map\(slide => \(\{/);
+  assert.match(session, /title: slide\.title/);
+  assert.match(session, /body: slide\.body/);
+  assert.doesNotMatch(session.slice(session.indexOf('function prepareAudiencePresentation'), session.indexOf('function applyPresentationControl')), /notes:/);
+});
+
+test('all dedicated presentation scripts parse as JavaScript source', () => {
+  const vm = require('node:vm');
+  for (const path of ['src/presenter.js', 'src/audience.js', 'src/presenter-preload.js', 'src/audience-preload.js', 'src/presentation-session.js']) {
+    assert.doesNotThrow(() => new vm.Script(read(path)), path + ' must parse');
+  }
+});
