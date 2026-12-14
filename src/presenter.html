@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Brightdesk Decks — Presenter View</title>
+  <link rel="icon" type="image/svg+xml" href="branding/mark.svg">
+  <link rel="stylesheet" href="presenter.css">
+</head>
+<body>
+  <header class="presenter-topbar">
+    <div class="brand"><img src="branding/mark.svg" alt=""><div><strong>brightdesk</strong><span data-i18n="presenterView">PRESENTER VIEW</span></div></div>
+    <div class="session-meta"><span id="slide-counter" aria-live="polite">Slide 1 of 1</span><button id="end-presentation" class="end-button" data-i18n="endShow" type="button">End show</button></div>
+  </header>
+  <main class="presenter-layout">
+    <section class="current-panel" aria-labelledby="current-heading">
+      <div class="section-kicker" id="current-heading" data-i18n="currentSlide">CURRENT SLIDE</div>
+      <div id="current-stage" class="slide-card current-stage" data-theme="lavender">
+        <h1 id="current-title"></h1>
+        <p id="current-body"></p>
+      </div>
+      <nav class="slide-controls" aria-label="Presentation navigation">
+        <button id="previous-slide" data-i18n="previous" type="button">← Previous</button>
+        <button id="next-slide" class="next-button" data-i18n="next" type="button">Next →</button>
+      </nav>
+    </section>
+    <section class="next-panel" aria-labelledby="next-heading">
+      <div class="section-kicker" id="next-heading" data-i18n="upNext">UP NEXT</div>
+      <div id="next-stage" class="slide-card next-stage" data-theme="lavender">
+        <h2 id="next-title"></h2>
+        <p id="next-body"></p>
+      </div>
+      <p id="next-label" class="next-label" data-i18n="nextInPresentation">The next slide in your presentation</p>
+    </section>
+    <section class="notes-panel" aria-labelledby="notes-heading">
+      <div class="notes-heading-row"><div><div class="section-kicker" data-i18n="presenterOnly">PRESENTER ONLY</div><h2 id="notes-heading" data-i18n="speakerNotes">Speaker notes</h2></div><span class="private-note"><span></span> <span data-i18n="notShown">Not shown to audience</span></span></div>
+      <div id="speaker-notes" class="speaker-notes" tabindex="0" aria-live="polite">No speaker notes for this slide.</div>
+    </section>
+  </main>
+  <footer class="presenter-footer"><span data-i18n="previousHelp">← Previous slide</span><span data-i18n="nextHelp">→ Next slide</span><span data-i18n="escapeHelp">Esc End presentation</span></footer>
+  <script src="presenter.js"></script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+'use strict';
+
+const WORDS = {
+  'en-AU': {
+    presenterView: 'PRESENTER VIEW', endShow: 'End show', currentSlide: 'CURRENT SLIDE',
+    previous: '← Previous', next: 'Next →', upNext: 'UP NEXT',
+    nextInPresentation: 'The next slide in your presentation', finalSlide: 'You are on the final slide',
+    presenterOnly: 'PRESENTER ONLY', speakerNotes: 'Speaker notes',
+    notShown: 'Not shown to audience', noNotes: 'No speaker notes for this slide.',
+    endTitle: 'End of presentation', endBody: 'There are no more slides after this one.',
+    previousHelp: '← Previous slide', nextHelp: '→ Next slide', escapeHelp: 'Esc End presentation',
+    slideCounter: 'Slide {current} of {total}'
+  },
+  'de-DE': {
+    presenterView: 'PRÄSENTATIONSANSICHT', endShow: 'Präsentation beenden', currentSlide: 'AKTUELLE FOLIE',
+    previous: '← Zurück', next: 'Weiter →', upNext: 'ALS NÄCHSTES',
+    nextInPresentation: 'Die nächste Folie Ihrer Präsentation', finalSlide: 'Sie sind auf der letzten Folie',
+    presenterOnly: 'NUR FÜR PRÄSENTIERENDE', speakerNotes: 'Sprechernotizen',
+    notShown: 'Für das Publikum nicht sichtbar', noNotes: 'Keine Sprechernotizen für diese Folie.',
+    endTitle: 'Ende der Präsentation', endBody: 'Es folgen keine weiteren Folien.',
+    previousHelp: '← Vorherige Folie', nextHelp: '→ Nächste Folie', escapeHelp: 'Esc Präsentation beenden',
+    slideCounter: 'Folie {current} von {total}'
+  },
+  'es-ES': {
+    presenterView: 'VISTA DEL PRESENTADOR', endShow: 'Finalizar presentación', currentSlide: 'DIAPOSITIVA ACTUAL',
+    previous: '← Anterior', next: 'Siguiente →', upNext: 'A CONTINUACIÓN',
+    nextInPresentation: 'La siguiente diapositiva de la presentación', finalSlide: 'Estás en la última diapositiva',
+    presenterOnly: 'SOLO PARA EL PRESENTADOR', speakerNotes: 'Notas del orador',
+    notShown: 'No se muestran al público', noNotes: 'Esta diapositiva no tiene notas del orador.',
+    endTitle: 'Fin de la presentación', endBody: 'No hay más diapositivas después de esta.',
+    previousHelp: '← Diapositiva anterior', nextHelp: '→ Diapositiva siguiente', escapeHelp: 'Esc Finalizar presentación',
+    slideCounter: 'Diapositiva {current} de {total}'
+  },
+  'fr-FR': {
+    presenterView: 'VUE DU PRÉSENTATEUR', endShow: 'Terminer le diaporama', currentSlide: 'DIAPOSITIVE ACTUELLE',
+    previous: '← Précédente', next: 'Suivante →', upNext: 'À SUIVRE',
+    nextInPresentation: 'La diapositive suivante de votre présentation', finalSlide: 'Vous êtes sur la dernière diapositive',
+    presenterOnly: 'RÉSERVÉ AU PRÉSENTATEUR', speakerNotes: 'Notes du présentateur',
+    notShown: 'Non affichées au public', noNotes: 'Aucune note pour cette diapositive.',
+    endTitle: 'Fin de la présentation', endBody: 'Il n’y a pas d’autre diapositive après celle-ci.',
+    previousHelp: '← Diapositive précédente', nextHelp: '→ Diapositive suivante', escapeHelp: 'Esc Terminer le diaporama',
+    slideCounter: 'Diapositive {current} sur {total}'
+  }
+};
+
+const $ = id => document.getElementById(id);
+const currentStage = $('current-stage');
+const currentTitle = $('current-title');
+const currentBody = $('current-body');
+const nextStage = $('next-stage');
+const nextTitle = $('next-title');
+const nextBody = $('next-body');
+const notes = $('speaker-notes');
+const counter = $('slide-counter');
+const nextLabel = $('next-label');
+let snapshot = null;
+let words = WORDS['en-AU'];
+
+function applyLanguage(language) {
+  words = WORDS[language] || WORDS['en-AU'];
+  document.querySelectorAll('[data-i18n]').forEach(element => {
+    const key = element.dataset.i18n;
+    if (words[key]) element.textContent = words[key];
+  });
+}
+
+function setTheme(element, theme) {
+  element.dataset.theme = ['lavender', 'midnight', 'paper'].includes(theme) ? theme : 'lavender';
+}
+
+function setSlideFont(element, fontFamily) {
+  element.style.fontFamily = typeof fontFamily === 'string' && fontFamily
+    ? '"' + fontFamily.replace(/["\\]/g, '') + '", Inter, system-ui, sans-serif'
+    : 'Inter, system-ui, sans-serif';
+}
+
+function render(data) {
+  if (!data || !Array.isArray(data.slides) || !data.slides.length) return;
+  snapshot = data;
+  applyLanguage(data.language);
+  const current = data.slides[data.current];
+  const next = data.slides[data.current + 1] || null;
+
+  currentTitle.textContent = current.title || '';
+  currentBody.textContent = current.body || '';
+  notes.textContent = current.notes || words.noNotes;
+  setTheme(currentStage, data.theme);
+  setSlideFont(currentStage, current.fontFamily);
+
+  if (next) {
+    nextTitle.textContent = next.title || '';
+    nextBody.textContent = next.body || '';
+    nextStage.hidden = false;
+    nextLabel.textContent = words.nextInPresentation;
+  } else {
+    nextTitle.textContent = words.endTitle;
+    nextBody.textContent = words.endBody;
+    nextStage.hidden = false;
+    nextLabel.textContent = words.finalSlide;
+  }
+  setTheme(nextStage, data.theme);
+  setSlideFont(nextStage, next?.fontFamily || '');
+  counter.textContent = words.slideCounter.replace('{current}', String(data.current + 1)).replace('{total}', String(data.slides.length));
+  $('previous-slide').disabled = data.current === 0;
+  $('next-slide').disabled = data.current === data.slides.length - 1;
+}
+
+function control(action) {
+  if (!snapshot) return;
+  window.brightdeskPresenter.sendControl({ action });
+}
+
+$('previous-slide').addEventListener('click', () => control('previous'));
+$('next-slide').addEventListener('click', () => control('next'));
+$('end-presentation').addEventListener('click', () => window.brightdeskPresenter.end());
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    window.brightdeskPresenter.end();
+  } else if (event.key === 'ArrowRight' || event.key === 'PageDown') {
+    event.preventDefault();
+    control('next');
+  } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+    event.preventDefault();
+    control('previous');
+  }
+});
+
+window.brightdeskPresenter.onInit(render);
+window.brightdeskPresenter.onUpdate(render);

@@ -72,14 +72,17 @@ test('update checks expose an accessible loading spinner only while checking or 
   assert.ok(app.includes("msg.setAttribute('aria-live', 'polite')") || html.includes('id="update-message" role="status"'));
 });
 
-test('presentation mode uses the shared overlay state and closes accessibly', () => {
-  assert.ok(app.includes("overlay.className = 'presentation-overlay bd-motion-overlay'"));
-  assert.ok(app.includes("overlay.dataset.state = 'closed'"));
-  assert.ok(app.includes("overlay.dataset.state = 'open'"));
-  assert.ok(app.includes('requestAnimationFrame'));
-  assert.ok(app.includes("window.matchMedia('(prefers-reduced-motion: reduce)')"));
-  assert.ok(app.includes("overlay.addEventListener('transitionend', finish)"));
-  assert.ok(app.includes("document.removeEventListener('keydown', key)"));
+test('presentation mode uses coordinated local Presenter View and audience windows', () => {
+  const main = fs.readFileSync(path.join(src, 'main.js'), 'utf8');
+  assert.ok(app.includes('window.brightdesk.startPresentation({'));
+  assert.ok(main.includes("new BrowserWindow({"));
+  assert.ok(main.includes("presenter.html"));
+  assert.ok(main.includes("audience.html"));
+  assert.ok(main.includes("presentation:update"));
+  assert.ok(main.includes("ipcMain.on('presentation:control'"));
+  assert.ok(main.includes("ipcMain.on('presentation:end'"));
+  assert.ok(main.includes('mainWindow.show()'));
+  assert.ok(app.includes('onPresentationEnded'));
 });
 
 test('reduced-motion preference also removes existing navigation and app-card hover movement', () => {
