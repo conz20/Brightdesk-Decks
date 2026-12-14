@@ -6,7 +6,8 @@ const {
   MAX_PRESENTATION_SLIDES,
   MAX_PRESENTATION_NOTES_BYTES,
   preparePresentation,
-  applyPresentationControl
+  applyPresentationControl,
+  prepareAudiencePresentation
 } = require('../src/presentation-session');
 
 test('prepares an immutable-safe presentation snapshot with speaker notes and selected slide', () => {
@@ -96,4 +97,28 @@ test('supports explicit slide selection and rejects invalid presentation control
 test('uses only bundled Presenter View display languages and defaults unknown codes to English', () => {
   assert.equal(preparePresentation({ language: 'de-DE', slides: [{ title: 'Folie' }] }).language, 'de-DE');
   assert.equal(preparePresentation({ language: 'xx-XX', slides: [{ title: 'Slide' }] }).language, 'en-AU');
+});
+
+
+test('audience snapshot contains slide content but never private speaker notes or slide IDs', () => {
+  const presenterSnapshot = preparePresentation({
+    current: 0,
+    theme: 'paper',
+    slides: [
+      { id: 'slide-private-0001', title: 'Current', body: 'Audience text', notes: 'Confidential presenter note.' },
+      { id: 'slide-next-00002', title: 'Next', body: 'Next audience text', notes: 'Another private note.' }
+    ]
+  });
+  const audienceSnapshot = prepareAudiencePresentation(presenterSnapshot);
+
+  assert.deepEqual(audienceSnapshot, {
+    current: 0,
+    theme: 'paper',
+    slides: [
+      { title: 'Current', body: 'Audience text', fontFamily: '' },
+      { title: 'Next', body: 'Next audience text', fontFamily: '' }
+    ]
+  });
+  assert.equal(JSON.stringify(audienceSnapshot).includes('Confidential presenter note'), false);
+  assert.equal(JSON.stringify(audienceSnapshot).includes('slide-private-0001'), false);
 });
