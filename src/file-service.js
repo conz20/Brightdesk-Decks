@@ -97,7 +97,7 @@ function validateProject(project) {
     }
     if (appId === 'slides' && doc.slides !== undefined) {
       if (!Array.isArray(doc.slides) || doc.slides.length > MAX_SLIDES) throw new Error('The Brightdesk Decks presentation has an invalid slide collection.');
-      slidesService.normalizePresentation(doc);
+      slidesService.normalizePresentation(doc, { strictSelection: true });
     }
   }
   let serialized;
