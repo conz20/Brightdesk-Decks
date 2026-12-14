@@ -360,7 +360,7 @@ async function openOfficeFile(filePath) {
       if (totalNotesBytes > MAX_PRESENTATION_NOTES_BYTES) {
         throw new Error('The imported presentation speaker notes exceed the 1 MB total limit.');
       }
-      slides.push({ title: texts[0] || \`Slide \${slides.length + 1}\`, body: texts.slice(1).join('\n'), notes });
+      slides.push({ title: texts[0] || ('Slide ' + (slides.length + 1)), body: texts.slice(1).join('\n'), notes });
     }
     return { kind: 'slides', title: path.basename(filePath, ext), slides: slides.length ? slides : [{ title: 'Imported presentation', body: '', notes: '' }] };
   }
