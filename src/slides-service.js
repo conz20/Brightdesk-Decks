@@ -170,7 +170,7 @@ function normalizePresentation(presentation, options = {}) {
 
 function setSlideLayout(slide, layout) {
   if (!SLIDE_LAYOUTS.includes(layout)) {
-    throw new Error('The requested slide layout is unsupported.');
+    throw new Error('The requested unsupported slide layout was selected.');
   }
   if (!isPlainObject(slide)) throw new Error('The Brightdesk slide is invalid.');
   slide.layout = layout;
