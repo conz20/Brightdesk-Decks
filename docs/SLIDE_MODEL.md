@@ -18,7 +18,10 @@ Each slide has a unique `id`, a `layout`, and its existing `title`, `body` and o
 
 Older presentations without `modelVersion` or slide IDs are migrated in memory when opened or validated for project-file persistence.
 
-- Missing and malformed IDs are generated.\n- Legacy slides without a layout are migrated to `title-and-content`; existing title, body, notes, fonts and slide identities remain unchanged.\n- Unsupported layout identifiers are rejected rather than silently interpreted.
+- Missing and malformed IDs are generated.
+- Legacy slides without a layout are migrated to `title-and-content`; existing title, body, notes, fonts and slide identities remain unchanged.
+- Legacy model v2 slides are migrated to v3 with an empty `objects` array; title, body, notes, layout and slide identity are preserved.
+- Unsupported layout identifiers are rejected rather than silently interpreted.
 - Duplicate IDs are repaired while preserving slide order and content.
 - A presentation with no slides receives one blank slide.
 - A missing selected-slide index defaults to the first slide.
