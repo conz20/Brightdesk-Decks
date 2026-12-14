@@ -131,3 +131,19 @@ test('deleting a grouped member dissolves a group that would otherwise contain o
   deleteSlideObject(slide, first.id);
   assert.equal(second.groupId, undefined);
 });
+
+
+test('does not reuse an existing group identity when creating another group', () => {
+  const slide = { objects: [] };
+  const createId = ids('shape-group-a-0001', 'shape-group-b-0002', 'shape-group-c-0003', 'shape-group-d-0004');
+  const first = createSlideObject(slide, 'rectangle', {}, { createId });
+  const second = createSlideObject(slide, 'ellipse', {}, { createId });
+  const third = createSlideObject(slide, 'star', {}, { createId });
+  const fourth = createSlideObject(slide, 'polygon', {}, { createId });
+  groupSlideObjects(slide, [first.id, second.id], { createId: groupIds('group-repeat-00001') });
+  const nextGroupId = groupSlideObjects(slide, [third.id, fourth.id], {
+    createId: groupIds('group-repeat-00001', 'group-next-000001')
+  });
+  assert.equal(nextGroupId, 'group-next-000001');
+  assert.notEqual(nextGroupId, first.groupId);
+});
