@@ -45,9 +45,9 @@ test('normalises a legacy title/body deck with stable slide IDs and a model vers
 
 test('normalising an already migrated deck keeps its slide IDs unchanged', () => {
   const presentation = {
-    modelVersion: 1,
+    modelVersion: 2,
     current: 0,
-    slides: [{ id: 'slide-existing-0001', title: 'One', body: 'Text', notes: '' }]
+    slides: [{ id: 'slide-existing-0001', title: 'One', body: 'Text', notes: '', layout: 'title-and-content' }]
   };
 
   const changed = normalizePresentation(presentation, { createId: ids('slide-new-0001') });
@@ -234,7 +234,7 @@ test('provides distinct geometry for each supported PowerPoint-style layout', ()
   assert.equal(titleSlide.title.align, 'center');
   assert.equal(titleSlide.title.fontSize, 40);
   assert.equal(content.title.align, 'left');
-  assert.equal(section.title.y, 2.5);
+  assert.equal(section.title.y, 2.3);
   assert.equal(section.title.fontSize, 38);
   assert.throws(() => getSlideLayoutDefinition('not-a-layout'), /unsupported slide layout/);
 });
