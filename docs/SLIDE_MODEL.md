@@ -22,7 +22,8 @@ Older presentations without `modelVersion` or slide IDs are migrated in memory w
 - Duplicate IDs are repaired while preserving slide order and content.
 - A presentation with no slides receives one blank slide.
 - A missing selected-slide index defaults to the first slide.
-- An invalid selected-slide index or malformed slide content is rejected instead of silently changing the user's selection or content.
+- Legacy local state with an out-of-range active index is safely reset to the first slide so the editor can still open.
+- A saved `.bdesk` project with an invalid selected-slide index or malformed slide content is rejected at the file boundary rather than silently rewritten.
 - A project declaring a newer unsupported model version is rejected rather than downgraded.
 
 The model is bounded to 2,000 slides and remains subject to the existing 50 MB Brightdesk project-file limit.
