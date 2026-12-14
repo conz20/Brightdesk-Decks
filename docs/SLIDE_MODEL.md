@@ -1,24 +1,24 @@
-# Brightdesk Decks slide model v1
+# Brightdesk Decks slide model v2
 
 ## Purpose
 
-The slide model gives each slide a stable identity independent of its position in the presentation. The left-hand thumbnail navigator uses that identity-backed slide collection to select, add, duplicate, delete and reorder slides.
+The slide model gives each slide a stable identity independent of its position in the presentation. It also stores a Brightdesk-owned layout choice so the editor, presentation windows and PowerPoint export use the same supported text placement.
 
 ## Presentation shape
 
 A Brightdesk Decks document stores:
 
-- `modelVersion`: the slide model version (currently `1`).
+- `modelVersion`: the slide model version (currently `2`).
 - `slides`: an ordered array of slide objects.
 - `current`: the zero-based index of the selected slide.
 
-Each slide has a unique `id`, plus its existing `title`, `body` and other supported slide properties. IDs are local identifiers, not names, titles or user-visible numbering.
+Each slide has a unique `id`, a `layout`, and its existing `title`, `body` and other supported slide properties. IDs are local identifiers, not names, titles or user-visible numbering. Supported layouts are `title-slide`, `title-and-content` and `section-header`.
 
 ## Migration
 
 Older presentations without `modelVersion` or slide IDs are migrated in memory when opened or validated for project-file persistence.
 
-- Missing and malformed IDs are generated.
+- Missing and malformed IDs are generated.\n- Legacy slides without a layout are migrated to `title-and-content`; existing title, body, notes, fonts and slide identities remain unchanged.\n- Unsupported layout identifiers are rejected rather than silently interpreted.
 - Duplicate IDs are repaired while preserving slide order and content.
 - A presentation with no slides receives one blank slide.
 - A missing selected-slide index defaults to the first slide.
@@ -39,7 +39,7 @@ The navigator's move-up and move-down controls are keyboard accessible. The sele
 
 ## Compatibility and limits
 
-This migration preserves the existing title/body slide content and current slide index for valid legacy files. It does not add slide layouts, sections, speaker notes, hidden slides, objects, animations, transitions or expanded PowerPoint OOXML support. Those remain separate, tested additions.
+This migration preserves the existing title/body slide content and current slide index for valid legacy files. It does not yet add slide sections, hidden slides, a placeholder/object model, editable shapes, theme masters, transitions, animations or full PowerPoint layout/master round-trip support. PPTX import continues to extract text and assigns the default `title-and-content` layout; export writes the selected layout's supported text placement.
 
 The model is owned by Brightdesk. DeckCraft is a source of selected reusable technical capabilities; Microsoft PowerPoint remains the main workflow and compatibility reference. The finished UI, storage and product behaviour remain Brightdesk's own.
 
@@ -58,3 +58,14 @@ Each slide may contain a `notes` string. The notes are separate from the on-slid
 - Notes are not inserted into the audience slide canvas or the normal slide title/body fields.
 
 Presenter View is implemented as a separate, isolated local window with current-slide and next-slide previews, private speaker notes, accessible controls and synchronised navigation to the audience display. Full fidelity for rich PowerPoint notes formatting and presenter annotations remain future work.
+
+
+## Slide layouts v2
+
+The Home ribbon contains an accessible Slide layout selector. The current supported choices are:
+
+- **Title Slide** — a centred, prominent title with a centred subtitle/body.
+- **Title and Content** — a left-aligned title with a content area below it.
+- **Section Header** — a large, left-aligned section title with supporting text.
+
+The selected value is stored on the slide, stays with it during reorder/duplicate operations, appears in the thumbnail and is carried to Presenter View and the audience display. PPTX export uses the corresponding text-box geometry. This is an initial, text-only layout foundation: it does not claim native PowerPoint placeholder inheritance, slide masters, multiple content columns, or perfect layout recognition on PPTX import.
