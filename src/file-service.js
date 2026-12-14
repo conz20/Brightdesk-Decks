@@ -389,8 +389,9 @@ function readPowerPointTransform(properties, slideSize, allowZeroHeight = false)
 }
 
 function hasPowerPointShapeText(shape) {
-  const body = shape && shape['p:txBody'];
-  return collectXmlText(body).join('').trim().length > 0;
+  // Skip every editable PowerPoint text box, even an empty one. Text stays in
+  // the extracted slide title/body instead of being misclassified as a blank rectangle.
+  return !!(shape && shape['p:txBody']);
 }
 
 function powerPointConnectorHasArrow(properties) {
