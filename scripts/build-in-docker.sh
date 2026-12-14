@@ -28,7 +28,8 @@ cleanup() {
 trap cleanup EXIT
 
 if [ "$target" = "win" ]; then
-  if [ -z "${GITHUB_SHA:-}" ] || [ -z "${GH_TOKEN:-}" ]; then
+  export GH_TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
+  if [ -z "${GITHUB_SHA:-}" ] || [ -z "$GH_TOKEN" ]; then
     echo "A commit SHA and read-only GH_TOKEN with actions:read are required to retrieve the tested Windows font helper." >&2
     exit 1
   fi
@@ -40,7 +41,7 @@ if [ "$target" = "win" ]; then
   artifact_name="brightdesk-decks-system-font-helper-windows-$GITHUB_SHA"
   helper_dir="$RUNNER_TEMP/brightdesk-font-helper-$GITHUB_RUN_ID"
   mkdir -p "$helper_dir"
-  run_id="$(gh run list --workflow .github/workflows/native-system-font-discovery.yml --branch main --commit "$GITHUB_SHA" --status success --limit 10 --json databaseId,headSha --jq ".[] | select(.headSha == \\\"$GITHUB_SHA\\\") | .databaseId" | head -n 1)"
+  run_id="$(gh run list --workflow .github/workflows/native-system-font-discovery.yml --branch main --commit "$GITHUB_SHA" --status success --limit 10 --json databaseId --jq \'.[0].databaseId // empty\')"
   if [ -z "$run_id" ]; then
     echo "No successful three-platform native font build exists for commit $GITHUB_SHA. Run the native system-font discovery workflow successfully before the Windows cross-build." >&2
     exit 1
