@@ -83,6 +83,7 @@ function render(data) {
 
   currentTitle.textContent = current.title || '';
   currentBody.textContent = current.body || '';
+  currentStage.dataset.layout = current.layout || 'title-and-content';
   notes.textContent = current.notes || words.noNotes;
   setTheme(currentStage, data.theme);
   setSlideFont(currentStage, current.fontFamily);
@@ -90,11 +91,13 @@ function render(data) {
   if (next) {
     nextTitle.textContent = next.title || '';
     nextBody.textContent = next.body || '';
+    nextStage.dataset.layout = next.layout || 'title-and-content';
     nextStage.hidden = false;
     nextLabel.textContent = words.nextInPresentation;
   } else {
     nextTitle.textContent = words.endTitle;
     nextBody.textContent = words.endBody;
+    nextStage.dataset.layout = 'title-and-content';
     nextStage.hidden = false;
     nextLabel.textContent = words.finalSlide;
   }
