@@ -641,20 +641,42 @@ async function openOfficeFile(filePath) {
     if (totalSlideBytes > 50 * 1024 * 1024) throw new Error('The presentation contains too much uncompressed slide XML to import safely.');
     const names = Object.keys(zip.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b) => Number(a.match(/slide(\d+)/)[1]) - Number(b.match(/slide(\d+)/)[1]));
     assertPresentationSlideLimit(names.length);
-    const parser = new XMLParser({ ignoreAttributes: true, removeNSPrefix: false });
+    const parser = new XMLParser({
+      ignoreAttributes: false,
+      attributeNamePrefix: '@_',
+      removeNSPrefix: false
+    });
+    const slideSize = await readPowerPointSlideSize(zip, parser);
     const slides = [];
+    const warnings = [];
     let totalNotesBytes = 0;
     for (const name of names) {
       const xml = await zip.files[name].async('string');
-      const texts = collectXmlText(parser.parse(xml)).filter(Boolean);
+      const parsed = parser.parse(xml);
+      const texts = collectXmlText(parsed).filter(Boolean);
+      const importedObjects = extractPowerPointSlideObjects(parsed, slideSize);
+      if (importedObjects.skipped > 0) {
+        warnings.push(`Slide ${slides.length + 1}: ${importedObjects.skipped} unsupported PowerPoint visual object(s) were skipped. Common preset shapes and straight connectors are imported; pictures, groups, freeforms and other custom geometry are not yet reconstructed.`);
+      }
       const notes = await readPowerPointSpeakerNotes(zip, name);
       totalNotesBytes += Buffer.byteLength(notes, 'utf8');
       if (totalNotesBytes > MAX_PRESENTATION_NOTES_BYTES) {
         throw new Error('The imported presentation speaker notes exceed the 1 MB total limit.');
       }
-      slides.push({ title: texts[0] || ('Slide ' + (slides.length + 1)), body: texts.slice(1).join('\n'), notes, layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: [] });
+      slides.push({
+        title: texts[0] || ('Slide ' + (slides.length + 1)),
+        body: texts.slice(1).join('\n'),
+        notes,
+        layout: slidesService.DEFAULT_SLIDE_LAYOUT,
+        objects: importedObjects.objects
+      });
     }
-    return { kind: 'slides', title: path.basename(filePath, ext), slides: slides.length ? slides : [{ title: 'Imported presentation', body: '', notes: '', layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: [] }] };
+    return {
+      kind: 'slides',
+      title: path.basename(filePath, ext),
+      slides: slides.length ? slides : [{ title: 'Imported presentation', body: '', notes: '', layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: [] }],
+      warnings
+    };
   }
   if (ext === '.txt' || ext === '.md' || ext === '.html') {
     assertDocumentTextLimit(buffer.byteLength);
@@ -733,4 +755,4 @@ async function exportOfficeFile(payload, filePath) {
   if (kind === 'notes' && (ext === '.md' || ext === '.txt')) { await fs.writeFile(filePath, payload.text || '', 'utf8'); return; }
   throw new Error(`This export format is not available for ${kind}.`);
 }
-module.exports = { cleanFileName, parseCsv, parseTsv, ensureExtension, openOfficeFile, exportOfficeFile, validateProject, assertSheetDimensions, addSlideShapeToPptx };
+module.exports = { cleanFileName, parseCsv, parseTsv, ensureExtension, openOfficeFile, exportOfficeFile, validateProject, assertSheetDimensions, addSlideShapeToPptx, extractPowerPointSlideObjects, readPowerPointSlideSize };
