@@ -355,5 +355,5 @@
   .slide-thumbnail-caption{font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){
-  .slide-thumbnail,.slide-thumbnail-add,.slide-reorder-button{scroll-behavior:auto}
+  .slide-thumbnail,.slide-navigator-add,.slide-reorder-button{scroll-behavior:auto}
 }
