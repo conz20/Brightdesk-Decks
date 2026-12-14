@@ -105,7 +105,6 @@ test('Decks browser bundles are classic local scripts and make no runtime networ
   for (const forbidden of ['fetch(', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'sendBeacon', 'importScripts(']) {
     assert.ok(!catalogue.includes(forbidden), 'catalogue metadata must remain static');
   }
-  // Static catalogue records may describe upstream sources; those URLs are not network actions.
   assert.ok(catalogue.includes('"source":'));
   assert.ok(read('src/index.html').includes("connect-src 'none'"));
   assert.ok(read('src/decks-font-picker.js').includes('createFontPicker'));
