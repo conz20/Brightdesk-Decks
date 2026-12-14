@@ -14,3 +14,8 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden}
 .audience-stage[data-layout="title-slide"] .slide-content h1{font-size:clamp(42px,6.5vw,104px)}
 .audience-stage[data-layout="section-header"] .slide-content{text-align:left}
 .audience-stage[data-layout="section-header"] .slide-content h1{font-size:clamp(40px,6vw,96px)}
+
+
+.audience-stage{position:relative;overflow:hidden}
+.audience-stage>.slide-shapes-layer{z-index:1;opacity:.98}
+.audience-stage>.slide-content,.audience-stage>.audience-counter{position:relative;z-index:2}
