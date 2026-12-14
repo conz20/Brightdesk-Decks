@@ -45,7 +45,7 @@ test('normalising an already migrated deck keeps its slide IDs unchanged', () =>
   const presentation = {
     modelVersion: 1,
     current: 0,
-    slides: [{ id: 'slide-existing-0001', title: 'One', body: 'Text' }]
+    slides: [{ id: 'slide-existing-0001', title: 'One', body: 'Text', notes: '' }]
   };
 
   const changed = normalizePresentation(presentation, { createId: ids('slide-new-0001') });
