@@ -339,7 +339,8 @@ function powerPointPreset(preset) {
     roundRect: { type: 'rectangle', cornerRadius: 18 },
     ellipse: { type: 'ellipse' },
     triangle: { type: 'polygon', sides: 3 },
-    rtTriangle: { type: 'polygon', sides: 3 },
+    line: { type: 'connector' },
+    lineInv: { type: 'connector' },
     pentagon: { type: 'polygon', sides: 5 },
     hexagon: { type: 'polygon', sides: 6 },
     heptagon: { type: 'polygon', sides: 7 },
@@ -370,12 +371,14 @@ function readPowerPointTransform(properties, slideSize, allowZeroHeight = false)
   const y = xmlNumber(xmlAttribute(offset, 'y'));
   const cx = xmlNumber(xmlAttribute(extent, 'cx'));
   const cy = xmlNumber(xmlAttribute(extent, 'cy'));
-  if ([x, y, cx, cy].some(value => value === null) || cx <= 0 || cy < 0) return null;
+  if ([x, y, cx, cy].some(value => value === null) || cx < 0 || cy < 0
+    || (allowZeroHeight ? (cx <= 0 && cy <= 0) : (cx <= 0 || cy <= 0))) return null;
   const left = Math.max(0, Math.min(1280, pptxPosition(x, slideSize.width, 1280)));
   const top = Math.max(0, Math.min(720, pptxPosition(y, slideSize.height, 720)));
   const width = Math.max(0, Math.min(1280 - left, pptxPosition(cx, slideSize.width, 1280)));
   const height = Math.max(0, Math.min(720 - top, pptxPosition(cy, slideSize.height, 720)));
-  if (width <= 0 || (allowZeroHeight ? (width <= 0 && height <= 0) : height <= 0)) return null;
+  if ((!allowZeroHeight && (width <= 0 || height <= 0))
+    || (allowZeroHeight && width <= 0 && height <= 0)) return null;
   const rawRotation = xmlNumber(xmlAttribute(transform, 'rot')) || 0;
   const degrees = ((rawRotation / 60000) % 360 + 540) % 360 - 180;
   return {
@@ -391,6 +394,17 @@ function hasPowerPointShapeText(shape) {
   return collectXmlText(body).join('').trim().length > 0;
 }
 
+function powerPointConnectorHasArrow(properties) {
+  const line = properties && properties['a:ln'];
+  if (!line) return false;
+  return ['a:tailEnd', 'a:headEnd'].some(key => {
+    const end = line[key];
+    if (!end) return false;
+    const type = xmlAttribute(end, 'type');
+    return type !== undefined && String(type).toLowerCase() !== 'none';
+  });
+}
+
 function extractPowerPointSlideObjects(parsedSlide, slideSize = POWERPOINT_DEFAULT_SLIDE_SIZE) {
   const root = parsedSlide && (parsedSlide['p:sld'] || parsedSlide);
   const tree = root && root['p:cSld'] && root['p:cSld']['p:spTree'];
@@ -404,8 +418,8 @@ function extractPowerPointSlideObjects(parsedSlide, slideSize = POWERPOINT_DEFAU
     const geometry = properties && properties['a:prstGeom'];
     const presetName = xmlAttribute(geometry, 'prst');
     const preset = powerPointPreset(presetName);
-    const transform = readPowerPointTransform(properties, slideSize);
-    if (!preset || !transform || transform.flipH || transform.flipV) {
+    const transform = readPowerPointTransform(properties, slideSize, preset?.type === 'connector');
+    if (!preset || !transform || (preset.type !== 'connector' && (transform.flipH || transform.flipV))) {
       if (properties || geometry) skipped += 1;
       continue;
     }
@@ -414,8 +428,27 @@ function extractPowerPointSlideObjects(parsedSlide, slideSize = POWERPOINT_DEFAU
       continue;
     }
     const line = powerPointLineStyle(properties);
-    const fill = powerPointColour(properties['a:solidFill'], '#F4C25D');
     try {
+      if (preset.type === 'connector') {
+        let startX = transform.x;
+        let startY = transform.y;
+        let endX = Math.min(1280, transform.x + transform.width);
+        let endY = Math.min(720, transform.y + transform.height);
+        if (transform.flipH) [startX, endX] = [endX, startX];
+        if (transform.flipV || presetName === 'lineInv') [startY, endY] = [endY, startY];
+        if (startX === endX && startY === endY) {
+          skipped += 1;
+          continue;
+        }
+        objects.push(slideObjectsService.createSlideConnector({ objects }, {
+          startX, startY, endX, endY,
+          stroke: line.stroke,
+          strokeWidth: line.strokeWidth,
+          endArrow: powerPointConnectorHasArrow(properties)
+        }));
+        continue;
+      }
+      const fill = powerPointColour(properties['a:solidFill'], '#F4C25D');
       const shapeOptions = {
         ...transform,
         ...preset,
