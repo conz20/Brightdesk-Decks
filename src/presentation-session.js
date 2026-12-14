@@ -3,6 +3,7 @@
 const MAX_PRESENTATION_SLIDES = 2000;
 const MAX_PRESENTATION_NOTES_BYTES = 1024 * 1024;
 const THEMES = new Set(['lavender', 'midnight', 'paper']);
+const LANGUAGES = new Set(['en-AU', 'de-DE', 'es-ES', 'fr-FR']);
 const FONT_NAME_PATTERN = /^[a-z0-9 _,'"-]{1,80}$/i;
 
 function isPlainObject(value) {
@@ -65,6 +66,7 @@ function preparePresentation(payload) {
     title: typeof payload.title === 'string' ? payload.title.slice(0, 1000) : 'Untitled presentation',
     current,
     theme: THEMES.has(payload.theme) ? payload.theme : 'lavender',
+    language: LANGUAGES.has(payload.language) ? payload.language : 'en-AU',
     slides
   };
 }
