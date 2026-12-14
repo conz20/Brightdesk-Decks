@@ -71,9 +71,6 @@
         line.setAttribute('tabindex', '0');
         line.setAttribute('aria-label', `Select connector: ${String(shape.label || 'Connector').slice(0, 120)}`);
         line.setAttribute('aria-pressed', selected ? 'true' : 'false');
-        line.addEventListener('click', event => {
-          if (typeof options.onSelect === 'function') options.onSelect(shape.id, event);
-        });
         line.addEventListener('keydown', event => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
@@ -154,9 +151,6 @@
       path.setAttribute('aria-label', `Select shape: ${String(shape.label || shape.type).slice(0, 120)}`);
       path.setAttribute('aria-pressed', selected ? 'true' : 'false');
       if (selected) path.classList.add('is-selected');
-      path.addEventListener('click', event => {
-        if (typeof options.onSelect === 'function') options.onSelect(shape.id, event);
-      });
       path.addEventListener('keydown', event => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
@@ -289,11 +283,16 @@
         const handleNode = target.closest && target.closest('[data-transform-handle]');
         const handle = handleNode ? handleNode.getAttribute('data-transform-handle') : null;
 
-        if (!handle && shape.id !== options.selectedId) {
-          if (typeof options.onSelect === 'function') options.onSelect(shape.id);
+        const alreadySelected = shape.id === options.selectedId || (Array.isArray(options.selectedIds) && options.selectedIds.includes(shape.id));
+        if (event.shiftKey || event.ctrlKey || event.metaKey) {
+          if (typeof options.onSelect === 'function') options.onSelect(shape.id, event);
           return;
         }
-        if (handle && shape.id !== options.selectedId) {
+        if (!handle && !alreadySelected) {
+          if (typeof options.onSelect === 'function') options.onSelect(shape.id, event);
+          return;
+        }
+        if (handle && !alreadySelected) {
           if (typeof options.onSelect === 'function') options.onSelect(shape.id);
           return;
         }
