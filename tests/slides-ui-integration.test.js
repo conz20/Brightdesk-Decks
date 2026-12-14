@@ -76,3 +76,25 @@ test('Presenter View and the audience display receive layout metadata without ex
   assert.match(audience, /stage\.dataset\.layout = slide\.layout/);
   assert.match(session, /const notes = slide\.notes \|\| ''/);
 });
+
+
+test('Decks offers accessible shape insertion and shape editing controls', () => {
+  const app = read('src/app.js');
+  const renderer = read('src/slide-shapes-renderer.js');
+  assert.match(app, /insertSlideShape\('rectangle'\)/);
+  assert.match(app, /insertSlideShape\('ellipse'\)/);
+  assert.match(app, /updateSelectedSlideShape/);
+  assert.match(app, /moveSelectedSlideShape/);
+  assert.match(app, /deleteSelectedSlideShape/);
+  assert.match(renderer, /aria-pressed/);
+});
+
+test('shape geometry and renderer load locally in editor, Presenter View and audience display', () => {
+  const app = read('src/index.html');
+  const presenter = read('src/presenter.html');
+  const audience = read('src/audience.html');
+  for (const html of [app, presenter, audience]) {
+    assert.match(html, /vendor\/brightdesk-common-libs\/shape-geometry\.js/);
+    assert.match(html, /slide-shapes-renderer\.js/);
+  }
+});
