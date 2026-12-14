@@ -98,11 +98,16 @@ function prepareAudiencePresentation(snapshot) {
       title: slide.title || '',
       body: slide.body || '',
       layout: SLIDE_LAYOUTS.has(slide.layout) ? slide.layout : DEFAULT_SLIDE_LAYOUT,
-      objects: Array.isArray(slide.objects) ? slide.objects.slice(0, slideObjectsService.MAX_SLIDE_OBJECTS).map(shape => ({
-        type: shape.type, x: shape.x, y: shape.y, width: shape.width, height: shape.height,
-        fill: shape.fill, stroke: shape.stroke, strokeWidth: shape.strokeWidth,
-        sides: shape.sides, points: shape.points, depth: shape.depth, cornerRadius: shape.cornerRadius
-      })) : [],
+      objects: Array.isArray(slide.objects) ? slide.objects.slice(0, slideObjectsService.MAX_SLIDE_OBJECTS).map(shape => {
+        const safeShape = {
+          type: shape.type, x: shape.x, y: shape.y, width: shape.width, height: shape.height,
+          fill: shape.fill, stroke: shape.stroke, strokeWidth: shape.strokeWidth
+        };
+        for (const key of ['sides', 'points', 'depth', 'cornerRadius']) {
+          if (shape[key] !== undefined) safeShape[key] = shape[key];
+        }
+        return safeShape;
+      }) : [],
       fontFamily: slide.fontFamily || ''
     }))
   };
