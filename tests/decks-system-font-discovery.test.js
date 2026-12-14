@@ -47,7 +47,7 @@ test('root and standalone installers package the JS contract and external native
     item.from === 'native/system-font-discovery' &&
     item.to === 'native/system-font-discovery'
   ));
-  assert.deepEqual(packageConfig.build.deb.depends, ['default', 'libfontconfig1']);
+  assert.deepEqual(packageConfig.build.linux.deb.depends, ['default', 'libfontconfig1']);
 
   assert.ok(builder.files.includes('vendor/brightdesk-type-preview/src/**/*'));
   assert.ok(builder.extraResources.some(item =>
