@@ -191,3 +191,7 @@ Brightdesk is an independent product; these source imports do not imply Microsof
 ## Offline font families
 
 Brightdesk Decks includes eight font families for offline typography: Inter, Roboto, Open Sans, IBM Plex Sans, Playfair Display, Carter One, Archivo and Geist Mono. Original font files and full OFL 1.1 notices are stored under `src/assets/fonts/` and `src/licenses/fonts/`. Shared `src/fonts.css` exposes local family variables and utility classes. Aptos is a local-system reference only; Brightdesk does not redistribute or bundle Aptos font files.
+
+## Brightdesk Suite launch registration
+
+The standalone installer uses the native identifiers expected by Brightdesk Suite: macOS bundle ID `org.brightdesk.slides`, Windows Start Menu shortcut `Programs/Brightdesk/Brightdesk Decks.lnk`, and Linux desktop entry `org.brightdesk.slides.desktop`. Native installation and open/close verification is still required on each operating system; configuration alone does not prove an installed application is registered correctly.
