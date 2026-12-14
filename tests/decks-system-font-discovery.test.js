@@ -112,6 +112,13 @@ test('the platform build workflow tests all three native collectors before uploa
   assert.ok(workflow.includes('macos-font-discovery/acceptance/collector.acceptance.mjs'));
   assert.ok(workflow.includes('windows-font-discovery/acceptance/collector.acceptance.mjs'));
   assert.ok(workflow.includes('retention-days: 7'));
+  const docker = fs.readFileSync(path.join(root, 'scripts', 'build-in-docker.sh'), 'utf8');
+  assert.ok(docker.includes('gh run list'));
+  assert.ok(docker.includes('--commit "$GITHUB_SHA"'));
+  assert.ok(docker.includes('brightdesk-decks-system-font-helper-windows-$GITHUB_SHA'));
+  assert.ok(docker.includes('install -m 0755'));
+  assert.ok(docker.includes('actions:read'));
+
   assert.ok(workflow.includes('contents: read'));
   assert.ok(workflow.includes('npm ci --no-audit --no-fund'));
   assert.ok(workflow.includes('npx electron-builder --win nsis --x64 --publish never'));
