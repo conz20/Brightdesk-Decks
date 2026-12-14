@@ -286,7 +286,7 @@ test('migrates slide model v3 through v5 by adding a default zero rotation', () 
   };
   const changed = normalizePresentation(presentation, { createId: ids('slide-rotation-migrate-0001') });
   assert.equal(changed, true);
-  assert.equal(presentation.modelVersion, 4);
+  assert.equal(presentation.modelVersion, 5);
   assert.equal(presentation.slides[0].objects[0].rotation, 0);
   assert.equal(presentation.slides[0].title, 'Existing');
   assert.equal(presentation.slides[0].notes, 'Keep notes');
