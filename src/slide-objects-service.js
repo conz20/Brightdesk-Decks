@@ -10,6 +10,7 @@ const MAX_SLIDE_OBJECTS = 100;
 const SLIDE_SHAPE_TYPES = Object.freeze(['rectangle', 'ellipse', 'polygon', 'star']);
 const SHAPE_ID_PATTERN = /^shape-[a-z0-9][a-z0-9_-]{7,95}$/i;
 const SAFE_COLOUR_PATTERN = /^#[0-9a-f]{6}$/i;
+const SHAPE_FIELDS = new Set(['id', 'type', 'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth', 'label', 'cornerRadius', 'sides', 'points', 'depth']);
 const UPDATE_FIELDS = new Set([
   'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth',
   'label', 'cornerRadius', 'sides', 'points', 'depth'
@@ -41,6 +42,9 @@ function assertSlide(slide) {
 function validateSlideObject(shape) {
   if (!isPlainObject(shape) || !SLIDE_SHAPE_TYPES.includes(shape.type)) {
     throw new Error('The slide contains an unsupported slide shape.');
+  }
+  if (Object.keys(shape).some(key => !SHAPE_FIELDS.has(key))) {
+    throw new Error('The slide shape contains an unsupported property.');
   }
   if (typeof shape.id !== 'string' || !SHAPE_ID_PATTERN.test(shape.id)) {
     throw new Error('The slide shape has an invalid identity.');
