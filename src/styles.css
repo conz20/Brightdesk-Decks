@@ -484,3 +484,6 @@
 .slide-shapes-layer .slide-shape-connector:focus-visible{outline:none;filter:drop-shadow(0 0 4px #4c48a4);stroke-width:6}
 .slide-shapes-layer .slide-connector-endpoint{pointer-events:all;cursor:crosshair}
 .slide-shapes-layer .slide-connector-endpoint:focus-visible{outline:none;filter:drop-shadow(0 0 5px #4c48a4);stroke-width:5}
+
+.slide-connector-arrow-setting{display:flex!important;grid-auto-flow:column;align-items:center;justify-content:start;gap:7px}
+.slide-connector-arrow-setting input{width:17px!important;height:17px;min-height:17px;accent-color:#6255a5}
