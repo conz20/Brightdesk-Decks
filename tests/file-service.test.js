@@ -525,3 +525,92 @@ test('Brightdesk project save and reopen preserves group membership and connecto
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('PowerPoint import reconstructs supported native preset shapes as editable Brightdesk objects', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pptx-shape-import-'));
+  const filePath = path.join(directory, 'native-shapes.pptx');
+  try {
+    await exportOfficeFile({
+      kind: 'slides',
+      slides: [{
+        title: 'Editable shapes',
+        body: 'Native presets',
+        objects: [
+          { id: 'shape-import-rect-0001', type: 'rectangle', x: 120, y: 140, width: 240, height: 120, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3, rotation: 30, label: 'Rectangle' },
+          { id: 'shape-import-ellipse-01', type: 'ellipse', x: 430, y: 140, width: 180, height: 130, fill: '#A7D7C5', stroke: '#39366E', strokeWidth: 2, label: 'Ellipse' },
+          { id: 'shape-import-triangle1', type: 'polygon', sides: 3, x: 680, y: 140, width: 160, height: 140, fill: '#C8B9F3', stroke: '#39366E', strokeWidth: 2, label: 'Triangle' },
+          { id: 'shape-import-star-001', type: 'star', points: 5, depth: 0.45, x: 930, y: 140, width: 160, height: 140, fill: '#F3A5B5', stroke: '#39366E', strokeWidth: 2, label: 'Star' }
+        ]
+      }]
+    }, filePath);
+
+    const imported = await openOfficeFile(filePath);
+    const objects = imported.slides[0].objects;
+    assert.equal(objects.length, 4);
+    assert.deepEqual(objects.map(item => item.type), ['rectangle', 'ellipse', 'polygon', 'star']);
+    assert.equal(objects[0].rotation, 30);
+    assert.equal(objects[0].fill, '#F4C25D');
+    assert.equal(objects[0].stroke, '#39366E');
+    assert.equal(objects[0].width, 240);
+    assert.equal(objects[2].sides, 3);
+    assert.equal(objects[3].points, 5);
+    assert.ok(objects.every(item => typeof item.id === 'string' && item.id.startsWith('shape-')));
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('PowerPoint import reconstructs straight connectors and optional arrowheads', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pptx-connector-import-'));
+  const filePath = path.join(directory, 'connector.pptx');
+  try {
+    await exportOfficeFile({
+      kind: 'slides',
+      slides: [{
+        title: 'Flow',
+        objects: [{
+          id: 'shape-connector-import-001', type: 'connector',
+          startX: 120, startY: 160, endX: 680, endY: 420,
+          stroke: '#39366E', strokeWidth: 3, label: 'Next step', endArrow: true
+        }]
+      }]
+    }, filePath);
+
+    const imported = await openOfficeFile(filePath);
+    const connectors = imported.slides[0].objects.filter(item => item.type === 'connector');
+    assert.equal(connectors.length, 1);
+    assert.equal(connectors[0].startX, 120);
+    assert.equal(connectors[0].startY, 160);
+    assert.equal(connectors[0].endX, 680);
+    assert.equal(connectors[0].endY, 420);
+    assert.equal(connectors[0].stroke, '#39366E');
+    assert.equal(connectors[0].endArrow, true);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('PowerPoint import reports visual objects it cannot yet reconstruct', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pptx-import-warnings-'));
+  const filePath = path.join(directory, 'mixed-objects.pptx');
+  try {
+    await exportOfficeFile({
+      kind: 'slides',
+      slides: [{
+        title: 'Mixed visuals',
+        objects: [
+          { id: 'shape-import-supported1', type: 'rectangle', x: 100, y: 100, width: 180, height: 100, fill: '#FFFFFF', stroke: '#000000', strokeWidth: 2, label: 'Supported' },
+          { id: 'shape-import-custom-001', type: 'polygon', sides: 7, x: 360, y: 100, width: 180, height: 100, fill: '#FFFFFF', stroke: '#000000', strokeWidth: 2, label: 'Custom polygon' }
+        ]
+      }]
+    }, filePath);
+    const imported = await openOfficeFile(filePath);
+    assert.equal(imported.slides[0].objects.length, 1);
+    assert.equal(imported.slides[0].objects[0].type, 'rectangle');
+    assert.ok(Array.isArray(imported.warnings));
+    assert.ok(imported.warnings.some(message => /unsupported PowerPoint visual object/i.test(message)));
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
