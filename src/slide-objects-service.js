@@ -351,8 +351,13 @@ function moveSlideObject(slide, id, direction) {
 function deleteSlideObject(slide, id) {
   assertSlide(slide);
   const index = slide.objects.findIndex(shape => shape.id === id);
-  if (index < 0) throw new Error('The selected slide shape could not be found.');
-  return slide.objects.splice(index, 1)[0];
+  if (index < 0) throw new Error('The selected slide object could not be found.');
+  const [removed] = slide.objects.splice(index, 1);
+  if (removed.groupId) {
+    const remaining = slide.objects.filter(item => item.groupId === removed.groupId);
+    if (remaining.length < 2) remaining.forEach(item => { delete item.groupId; });
+  }
+  return removed;
 }
 
 return {
