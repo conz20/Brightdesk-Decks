@@ -59,7 +59,7 @@ test('resizing respects minimum size, slide edges and shape rotation', () => {
 });
 
 test('rotates around the shape centre and normalises the angle', () => {
-  assert.equal(rotateShapeFromPointer(shape, { x: 500, y: 250 }, { x: 410, y: 250 }), 180);
+  assert.equal(rotateShapeFromPointer(shape, { x: 500, y: 250 }, { x: 200, y: 250 }), 180);
   assert.equal(normalizeRotation(370), 10);
   assert.equal(normalizeRotation(-190), 170);
 });
