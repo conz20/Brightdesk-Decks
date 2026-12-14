@@ -91,3 +91,9 @@ test('supports explicit slide selection and rejects invalid presentation control
   assert.throws(() => applyPresentationControl(0, 3, { action: 'launch-url' }), /unsupported presentation control/);
   assert.throws(() => applyPresentationControl(0, 0, { action: 'next' }), /no slides/);
 });
+
+
+test('uses only bundled Presenter View display languages and defaults unknown codes to English', () => {
+  assert.equal(preparePresentation({ language: 'de-DE', slides: [{ title: 'Folie' }] }).language, 'de-DE');
+  assert.equal(preparePresentation({ language: 'xx-XX', slides: [{ title: 'Slide' }] }).language, 'en-AU');
+});
