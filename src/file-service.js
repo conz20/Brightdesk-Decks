@@ -3,11 +3,12 @@ const path = require('node:path');
 const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const slideTypography = require('./slide-typography');
+const slidesService = require('./slides-service');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
 const MAX_SHEET_CELLS = 250_000;
-const MAX_SLIDES = 2_000;
+const MAX_SLIDES = slidesService.MAX_SLIDES;
 const KNOWN_APP_IDS = new Set(appCatalog.map(app => app.id));
 const EXCLUDED_APP_IDS = new Set(['teams', 'outlook', 'onedrive']);
 
@@ -96,14 +97,7 @@ function validateProject(project) {
     }
     if (appId === 'slides' && doc.slides !== undefined) {
       if (!Array.isArray(doc.slides) || doc.slides.length > MAX_SLIDES) throw new Error('The Brightdesk Decks presentation has an invalid slide collection.');
-      for (const slide of doc.slides) {
-        if (!isPlainObject(slide) || (slide.title !== undefined && typeof slide.title !== 'string') || (slide.body !== undefined && typeof slide.body !== 'string')) {
-          throw new Error('The Brightdesk Decks presentation contains an invalid slide.');
-        }
-      }
-      if (doc.current !== undefined && (!Number.isInteger(doc.current) || doc.current < 0 || (doc.slides.length && doc.current >= doc.slides.length))) {
-        throw new Error('The Brightdesk Decks presentation has an invalid selected slide.');
-      }
+      slidesService.normalizePresentation(doc, { strictSelection: true });
     }
   }
   let serialized;

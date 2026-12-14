@@ -166,6 +166,13 @@
     "common.updateInstall": "Installer la mise à jour",
     "common.updateDownloadStarting": "Démarrage du téléchargement…",
     "common.updateInstallStarting": "Démarrage de l’installation…",
-    "common.updateActionFailed": "L’action de mise à jour n’a pas pu aboutir."
+    "common.updateActionFailed": "L’action de mise à jour n’a pas pu aboutir.",
+    "slides.navigatorTitle": "Diapositives",
+    "slides.addSlide": "Ajouter une diapositive",
+    "slides.slideNumber": "Diapositive {number}",
+    "slides.selectSlide": "Sélectionner la diapositive {number} : {title}",
+    "slides.moveUp": "Déplacer la diapositive {number} vers le haut",
+    "slides.moveDown": "Déplacer la diapositive {number} vers le bas",
+    "slides.slideEditor": "Éditeur de diapositives"
   }
 }

@@ -1,0 +1,165 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  createSlide,
+  duplicateSlide,
+  normalizePresentation,
+  moveSlide,
+  deleteSlide
+} = require('../src/slides-service');
+
+function ids(...values) {
+  let index = 0;
+  return () => values[index++] || `slide-generated-${index.toString().padStart(8, '0')}`;
+}
+
+test('normalises a legacy title/body deck with stable slide IDs and a model version', () => {
+  const presentation = {
+    title: 'Quarterly review',
+    current: 1,
+    slides: [
+      { title: 'Introduction', body: 'Welcome' },
+      { title: 'Results', body: 'Revenue grew', fontFamily: 'Aptos' }
+    ]
+  };
+
+  const changed = normalizePresentation(presentation, { createId: ids(
+    'slide-00000001',
+    'slide-00000002'
+  ) });
+
+  assert.equal(changed, true);
+  assert.equal(presentation.modelVersion, 1);
+  assert.deepEqual(presentation.slides.map(slide => slide.id), [
+    'slide-00000001',
+    'slide-00000002'
+  ]);
+  assert.equal(presentation.current, 1);
+  assert.equal(presentation.slides[1].body, 'Revenue grew');
+  assert.equal(presentation.slides[1].fontFamily, 'Aptos');
+});
+
+test('normalising an already migrated deck keeps its slide IDs unchanged', () => {
+  const presentation = {
+    modelVersion: 1,
+    current: 0,
+    slides: [{ id: 'slide-existing-0001', title: 'One', body: 'Text' }]
+  };
+
+  const changed = normalizePresentation(presentation, { createId: ids('slide-new-0001') });
+
+  assert.equal(changed, false);
+  assert.equal(presentation.slides[0].id, 'slide-existing-0001');
+});
+
+test('repairs missing, malformed and duplicate slide IDs without changing slide order', () => {
+  const presentation = {
+    slides: [
+      { id: 'slide-duplicate-01', title: 'First' },
+      { id: 'slide-duplicate-01', title: 'Second' },
+      { id: 'not a safe id', title: 'Third' },
+      { title: 'Fourth' }
+    ]
+  };
+
+  normalizePresentation(presentation, { createId: ids(
+    'slide-repaired-0002',
+    'slide-repaired-0003',
+    'slide-repaired-0004'
+  ) });
+
+  assert.deepEqual(presentation.slides.map(slide => slide.title), [
+    'First', 'Second', 'Third', 'Fourth'
+  ]);
+  assert.deepEqual(presentation.slides.map(slide => slide.id), [
+    'slide-duplicate-01',
+    'slide-repaired-0002',
+    'slide-repaired-0003',
+    'slide-repaired-0004'
+  ]);
+  assert.equal(new Set(presentation.slides.map(slide => slide.id)).size, 4);
+});
+
+test('creating and duplicating slides always assigns distinct stable identities', () => {
+  const createId = ids('slide-created-0001', 'slide-copy-0002');
+  const slide = createSlide({ title: 'Budget', body: 'AUD only' }, { createId });
+  const copy = duplicateSlide(slide, { createId });
+
+  assert.equal(slide.title, copy.title);
+  assert.equal(slide.body, copy.body);
+  assert.notEqual(slide.id, copy.id);
+  assert.equal(copy.id, 'slide-copy-0002');
+});
+
+test('moving a slide changes its position but keeps its identity and content together', () => {
+  const slides = [
+    { id: 'slide-first-0001', title: 'First' },
+    { id: 'slide-second-0002', title: 'Second' },
+    { id: 'slide-third-0003', title: 'Third' }
+  ];
+
+  const moved = moveSlide(slides, 2, 0);
+
+  assert.deepEqual(moved.map(slide => slide.id), [
+    'slide-third-0003',
+    'slide-first-0001',
+    'slide-second-0002'
+  ]);
+  assert.equal(slides[0].title, 'First', 'the source array is not mutated');
+});
+
+test('deleting a slide preserves all remaining slide identities and order', () => {
+  const slides = [
+    { id: 'slide-first-0001', title: 'First' },
+    { id: 'slide-second-0002', title: 'Second' },
+    { id: 'slide-third-0003', title: 'Third' }
+  ];
+
+  const remaining = deleteSlide(slides, 1);
+
+  assert.deepEqual(remaining.map(slide => slide.id), [
+    'slide-first-0001',
+    'slide-third-0003'
+  ]);
+});
+
+test('normalisation creates one slide for an empty legacy deck and defaults its selection', () => {
+  const presentation = { slides: [] };
+
+  normalizePresentation(presentation, { createId: ids('slide-empty-0001') });
+
+  assert.equal(presentation.slides.length, 1);
+  assert.equal(presentation.slides[0].id, 'slide-empty-0001');
+  assert.equal(presentation.current, 0);
+});
+
+test('normalisation rejects unsupported future model versions and malformed slide collections', () => {
+  assert.throws(
+    () => normalizePresentation({ modelVersion: 2, slides: [] }),
+    /newer presentation model/
+  );
+  assert.throws(
+    () => normalizePresentation({ slides: 'not slides' }),
+    /invalid slide collection/
+  );
+  assert.throws(
+    () => normalizePresentation({ slides: [{ title: 12 }] }),
+    /invalid slide/
+  );
+  const legacySelection = { current: 99, slides: [{ title: 'Only' }] };
+  assert.equal(normalizePresentation(legacySelection), true);
+  assert.equal(legacySelection.current, 0);
+  assert.throws(
+    () => normalizePresentation({ current: 99, slides: [{ title: 'Only' }] }, { strictSelection: true }),
+    /invalid selected slide/
+  );
+});
+
+test('move and delete reject out-of-range slide indices and protect the last slide', () => {
+  const slides = [{ id: 'slide-only-0001', title: 'Only' }];
+
+  assert.throws(() => moveSlide(slides, 0, 2), /outside the slide collection/);
+  assert.throws(() => deleteSlide(slides, 0), /at least one slide/);
+});
