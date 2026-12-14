@@ -238,3 +238,33 @@ test('provides distinct geometry for each supported PowerPoint-style layout', ()
   assert.equal(section.title.fontSize, 38);
   assert.throws(() => getSlideLayoutDefinition('not-a-layout'), /unsupported slide layout/);
 });
+
+
+test('migrates slide model v2 to v3 with an empty shape collection', () => {
+  const presentation = {
+    modelVersion: 2,
+    current: 0,
+    slides: [{ id: 'slide-existing-0001', title: 'Existing', body: 'Keep this', layout: 'section-header', notes: 'Keep notes' }]
+  };
+  const changed = normalizePresentation(presentation, { createId: ids('slide-shape-migrate-0001') });
+  assert.equal(changed, true);
+  assert.equal(presentation.modelVersion, 3);
+  assert.deepEqual(presentation.slides[0].objects, []);
+  assert.equal(presentation.slides[0].id, 'slide-existing-0001');
+  assert.equal(presentation.slides[0].title, 'Existing');
+  assert.equal(presentation.slides[0].body, 'Keep this');
+  assert.equal(presentation.slides[0].notes, 'Keep notes');
+  assert.equal(presentation.slides[0].layout, 'section-header');
+});
+
+test('creates and duplicates slides with a shape collection', () => {
+  const slide = createSlide({ title: 'With shapes' }, { createId: ids('slide-with-shape-0001') });
+  assert.deepEqual(slide.objects, []);
+  slide.objects.push({
+    id: 'shape-local-00001', type: 'rectangle', x: 10, y: 10, width: 100, height: 80,
+    fill: '#FFFFFF', stroke: '#000000', strokeWidth: 2, label: 'Rectangle'
+  });
+  const duplicate = duplicateSlide(slide, { createId: ids('slide-with-shape-0002') });
+  assert.equal(duplicate.objects.length, 1);
+  assert.equal(duplicate.objects[0].type, 'rectangle');
+});
