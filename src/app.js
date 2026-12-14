@@ -336,7 +336,7 @@ function renderSlideObjectControls(slide, container) {
       input.value = selected[key];
       if (min !== undefined) input.min = String(min);
       if (max !== undefined) input.max = String(max);
-      input.step = '1';
+      input.step = key === 'rotation' ? '0.1' : '1';
       input.addEventListener('change', () => updateSelectedSlideShape(selected.id, { [key]: type === 'color' ? input.value.toUpperCase() : Number(input.value) }, input));
       label.append(input);
       fields.append(label);
@@ -345,6 +345,7 @@ function renderSlideObjectControls(slide, container) {
     addField('y', 'slides.shapeY', 'number', 0, 720 - selected.height);
     addField('width', 'slides.shapeWidth', 'number', 1, 1280 - selected.x);
     addField('height', 'slides.shapeHeight', 'number', 1, 720 - selected.y);
+    addField('rotation', 'slides.shapeRotation', 'number', -180, 180);
     addField('fill', 'slides.shapeFill', 'color');
     addField('stroke', 'slides.shapeOutline', 'color');
     panel.append(fields);
@@ -671,6 +672,7 @@ function renderSlides() {
   slideShapesRenderer.renderSlideShapes(stage, slide.objects || [], {
     selectedId: state.selectedSlideObjectId,
     onSelect: selectSlideShape,
+    onTransform: updateSelectedSlideShape,
     label: t('slides.insertedShapes')
   });
 

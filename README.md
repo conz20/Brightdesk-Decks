@@ -29,7 +29,7 @@ A renderer-independent scalar curve helper is available in [Brightdesk Common-Li
 
 ## Editable slide shapes
 
-Insert rectangles, ellipses, triangles and stars from the Insert ribbon. Select shapes with a pointer or keyboard, adjust their position, size, fill and outline colours, change their stacking order, and delete them from the Shape formatting panel. Shapes stay with their slides, appear in thumbnails and both presentation windows, and export to PowerPoint as editable preset shapes where available; custom polygon/star variants are embedded as SVG. PPTX import does not yet reconstruct incoming PowerPoint shapes. See [the shape integration note](docs/SHAPE_GEOMETRY_INTEGRATION.md).
+Insert rectangles, ellipses, triangles and stars from the Insert ribbon. Select shapes with a pointer or keyboard, drag to move, use eight on-canvas handles to resize, and use the round handle to rotate. Exact position, size and rotation are also available in the Shape formatting panel, alongside fill, outline, stacking order and delete controls. Shapes stay with their slides, appear in thumbnails and both presentation windows, and export to PowerPoint as editable preset shapes where available; custom polygon/star variants are embedded as SVG. PPTX import does not yet reconstruct incoming PowerPoint shapes. See [the shape integration note](docs/SHAPE_GEOMETRY_INTEGRATION.md).
 
 ## CSS gradient parsing groundwork
 

@@ -81,7 +81,7 @@ test('legacy Brightdesk Decks projects receive stable slide IDs during validatio
   validateProject(project);
 
   const deck = project.docs.slides;
-  assert.equal(deck.modelVersion, 3);
+  assert.equal(deck.modelVersion, 4);
   assert.deepEqual(deck.slides.map(slide => slide.title), ['Opening', 'Results']);
   assert.equal(new Set(deck.slides.map(slide => slide.id)).size, 2);
   assert.ok(deck.slides.every(slide => /^slide-[a-z0-9][a-z0-9_-]{7,95}$/i.test(slide.id)));
@@ -107,7 +107,7 @@ test('Brightdesk Decks project save and reopen preserves stable slide identities
     await exportOfficeFile({ project }, filePath);
     const reopened = await openOfficeFile(filePath);
     assert.deepEqual(reopened.docs.slides.slides.map(slide => slide.id), expectedIds);
-    assert.equal(reopened.docs.slides.modelVersion, 3);
+    assert.equal(reopened.docs.slides.modelVersion, 4);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
@@ -116,7 +116,7 @@ test('Brightdesk Decks project save and reopen preserves stable slide identities
 test('Brightdesk Decks rejects projects created with a future slide-model version', () => {
   assert.throws(
     () => validateProject({
-      docs: { slides: { modelVersion: 4, slides: [{ title: 'Future' }], current: 0 } }
+      docs: { slides: { modelVersion: 5, slides: [{ title: 'Future' }], current: 0 } }
     }),
     /newer presentation model/
   );
@@ -389,11 +389,11 @@ test('PowerPoint export keeps built-in shapes editable and preserves custom shap
         title: 'Shapes',
         body: 'Native shape export',
         objects: [
-          { id: id('rectangle'), type: 'rectangle', x: 120, y: 120, width: 240, height: 120, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3, label: 'Rectangle' },
+          { id: id('rectangle'), type: 'rectangle', x: 120, y: 120, width: 240, height: 120, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3, rotation: 45, label: 'Rectangle' },
           { id: id('ellipse'), type: 'ellipse', x: 400, y: 120, width: 160, height: 160, fill: '#A7D7C5', stroke: '#39366E', strokeWidth: 2, label: 'Ellipse' },
           { id: id('triangle'), type: 'polygon', sides: 3, x: 620, y: 120, width: 160, height: 160, fill: '#C8B9F3', stroke: '#39366E', strokeWidth: 2, label: 'Triangle' },
           { id: id('star'), type: 'star', points: 5, depth: 0.45, x: 840, y: 120, width: 160, height: 160, fill: '#F3A5B5', stroke: '#39366E', strokeWidth: 2, label: 'Star' },
-          { id: id('polygon'), type: 'polygon', sides: 7, x: 1040, y: 120, width: 160, height: 160, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 2, label: 'Seven-sided polygon' }
+          { id: id('polygon'), type: 'polygon', sides: 7, x: 1040, y: 120, width: 160, height: 160, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 2, rotation: 30, label: 'Seven-sided polygon' }
         ]
       }]
     }, filePath);
@@ -402,11 +402,39 @@ test('PowerPoint export keeps built-in shapes editable and preserves custom shap
     const archive = await JSZip.loadAsync(await fs.readFile(filePath));
     const xml = await archive.file('ppt/slides/slide1.xml').async('string');
     assert.match(xml, /prst="rect"/);
+    assert.match(xml, /rot="2700000"/);
     assert.match(xml, /prst="ellipse"/);
     assert.match(xml, /prst="triangle"/);
     assert.match(xml, /prst="star5"/);
     assert.match(xml, /<p:pic>/);
     assert.ok(Object.keys(archive.files).some(name => name.startsWith('ppt/media/') && name.endsWith('.svg')));
+    assert.match(xml, /rot="1800000"/);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test('PowerPoint export preserves shape rotation on native editable shapes', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pptx-shape-rotation-'));
+  const filePath = path.join(directory, 'rotated.pptx');
+  try {
+    await exportOfficeFile({
+      kind: 'slides',
+      slides: [{
+        title: 'Rotated shape',
+        objects: [{
+          id: 'shape-rotation-export-001', type: 'rectangle',
+          x: 120, y: 100, width: 200, height: 120,
+          fill: '#FFFFFF', stroke: '#000000', strokeWidth: 2,
+          label: 'Rotated', rotation: 30
+        }]
+      }]
+    }, filePath);
+    const JSZip = require('jszip');
+    const archive = await JSZip.loadAsync(await fs.readFile(filePath));
+    const xml = await archive.file('ppt/slides/slide1.xml').async('string');
+    assert.match(xml, /rot="1800000"/);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
