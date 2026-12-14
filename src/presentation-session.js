@@ -90,7 +90,7 @@ function applyPresentationControl(current, slideCount, control) {
     }
     return control.index;
   }
-  throw new Error('The presentation control is unsupported.');
+  throw new Error('unsupported presentation control.');
 }
 
 module.exports = {
