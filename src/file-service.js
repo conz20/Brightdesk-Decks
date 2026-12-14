@@ -162,7 +162,7 @@ function addSlideShapeToPptx(slide, pptx, shape) {
   ].join('');
   slide.addImage({
     data: `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`,
-    x: options.x, y: options.y, w: options.w, h: options.h
+    x: options.x, y: options.y, w: options.w, h: options.h, rotate: options.rotate
   });
   return 'svg';
 }
