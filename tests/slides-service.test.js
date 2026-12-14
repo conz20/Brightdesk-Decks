@@ -33,7 +33,7 @@ test('normalises a legacy title/body deck with stable slide IDs and a model vers
   ) });
 
   assert.equal(changed, true);
-  assert.equal(presentation.modelVersion, 2);
+  assert.equal(presentation.modelVersion, 3);
   assert.deepEqual(presentation.slides.map(slide => slide.id), [
     'slide-00000001',
     'slide-00000002'
@@ -45,9 +45,9 @@ test('normalises a legacy title/body deck with stable slide IDs and a model vers
 
 test('normalising an already migrated deck keeps its slide IDs unchanged', () => {
   const presentation = {
-    modelVersion: 2,
+    modelVersion: 3,
     current: 0,
-    slides: [{ id: 'slide-existing-0001', title: 'One', body: 'Text', notes: '', layout: 'title-and-content' }]
+    slides: [{ id: 'slide-existing-0001', title: 'One', body: 'Text', notes: '', layout: 'title-and-content', objects: [] }]
   };
 
   const changed = normalizePresentation(presentation, { createId: ids('slide-new-0001') });
@@ -139,7 +139,7 @@ test('normalisation creates one slide for an empty legacy deck and defaults its 
 
 test('normalisation rejects unsupported future model versions and malformed slide collections', () => {
   assert.throws(
-    () => normalizePresentation({ modelVersion: 3, slides: [] }),
+    () => normalizePresentation({ modelVersion: 4, slides: [] }),
     /newer presentation model/
   );
   assert.throws(
@@ -207,7 +207,7 @@ test('migrates legacy slides to the default PowerPoint-style title-and-content l
   const changed = normalizePresentation(presentation, { createId: ids('slide-layout-0001') });
 
   assert.equal(changed, true);
-  assert.equal(presentation.modelVersion, 2);
+  assert.equal(presentation.modelVersion, 3);
   assert.equal(presentation.slides[0].layout, 'title-and-content');
   assert.equal(presentation.slides[0].title, 'Legacy title');
   assert.equal(presentation.slides[0].body, 'Legacy body');
