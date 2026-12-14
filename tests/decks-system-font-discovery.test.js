@@ -16,6 +16,10 @@ test('Decks uses the validated OS discovery helper rather than a permanent Aptos
   assert.match(app, /getInstalledAptosFamilies\(decksSystemFontCollection\)/);
   assert.match(app, /decksInstalledAptosFamilies\.includes\(family\)/);
   assert.match(app, /not detected; Inter fallback active/);
+  assert.match(app, /slideTypography\.setInstalledSystemFontFamilies\(/);
+  assert.match(app, /decksFontPicker\.setSystemFonts\(decksSystemFontCollection\)/);
+  assert.match(app, /connectionMode: decksFontConnectionMode\(\)/);
+  assert.match(app, /openOfficialFontSource\(request\.publisherSourceId\)/);
   assert.match(app, /void refreshDecksSystemFontAvailability\(\)/);
   assert.match(app, /aria-live', 'polite'/);
 });
@@ -33,12 +37,17 @@ test('the Electron main process limits discovery to the registered main frame', 
   assert.match(main, /ipcMain\.handle\('system-fonts:discover', async event => \{/);
   assert.match(main, /if \(!senderIsMainFrame\(event\)\) throw new Error\('Unauthorized system font discovery request\.'\);/);
   assert.match(main, /return systemFontDiscovery\.discover\(\);/);
+  assert.match(main, /ipcMain\.handle\('fonts:open-official-source'/);
+  assert.match(main, /resolveOfficialFontPublisherUrl\(sourceId\)/);
+  assert.match(main, /shell\.openExternal\(url\)/);
 });
 
 test('the preload exposes a zero-argument discovery request only', () => {
   const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
   assert.match(preload, /discoverSystemFonts: \(\) => ipcRenderer\.invoke\('system-fonts:discover'\)/);
   assert.doesNotMatch(preload, /discoverSystemFonts: \([^)]/);
+  assert.match(preload, /openOfficialFontSource: \(sourceId\) => ipcRenderer\.invoke\('fonts:open-official-source', sourceId\)/);
+  assert.doesNotMatch(preload, /openExternal|https?:\/\//);
 });
 
 test('root and standalone installers package the JS contract and external native helper', () => {
