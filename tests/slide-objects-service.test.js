@@ -30,6 +30,7 @@ test('creates supported editable slide shapes with bounded local geometry and st
   assert.equal(shape.height, 180);
   assert.equal(shape.fill, '#F4C25D');
   assert.equal(shape.stroke, '#39366E');
+  assert.equal(shape.rotation, 0);
   assert.equal(slide.objects.length, 1);
 });
 
@@ -88,4 +89,17 @@ test('validates polygon and star parameters within the shared geometry bounds', 
   assert.equal(polygon.sides, 8);
   assert.throws(() => createSlideObject(slide, 'polygon', { sides: 2 }), /3 and 12/);
   assert.throws(() => createSlideObject(slide, 'star', { depth: 0 }), /between 0.01 and 0.99/);
+});
+
+
+test('normalises legacy shapes to zero rotation and rejects out-of-range rotations', () => {
+  const slide = { objects: [{
+    id: 'shape-rotation-0001', type: 'rectangle', x: 20, y: 30,
+    width: 100, height: 80, fill: '#FFFFFF', stroke: '#000000',
+    strokeWidth: 2, label: 'Legacy shape'
+  }] };
+  assert.equal(normalizeSlideObjects(slide), true);
+  assert.equal(slide.objects[0].rotation, 0);
+  assert.throws(() => updateSlideObject(slide, slide.objects[0].id, { rotation: 181 }), /between -180 and 180/);
+  assert.equal(updateSlideObject(slide, slide.objects[0].id, { rotation: -45 }).rotation, -45);
 });
