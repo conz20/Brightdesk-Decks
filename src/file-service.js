@@ -9,7 +9,7 @@ const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
 const MAX_SHEET_CELLS = 250_000;
 const MAX_SLIDES = slidesService.MAX_SLIDES;
-const MAX_PRESENTATION_NOTES_BYTES = 10 * 1024 * 1024;
+const MAX_PRESENTATION_NOTES_BYTES = 1 * 1024 * 1024;
 const KNOWN_APP_IDS = new Set(appCatalog.map(app => app.id));
 const EXCLUDED_APP_IDS = new Set(['teams', 'outlook', 'onedrive']);
 
@@ -254,8 +254,8 @@ async function readPowerPointSpeakerNotes(zip, slidePart) {
   if (!notesPart) return '';
   const notesFile = zip.file(notesPart);
   if (!notesFile) return '';
-  if ((notesFile._data?.uncompressedSize || 0) > MAX_DOCUMENT_TEXT_BYTES) {
-    throw new Error('A PowerPoint speaker-notes page exceeds the 10 MB limit.');
+  if ((notesFile._data?.uncompressedSize || 0) > MAX_PRESENTATION_NOTES_BYTES) {
+    throw new Error('A PowerPoint speaker-notes page exceeds the 1 MB limit.');
   }
 
   const { XMLParser } = require('fast-xml-parser');
@@ -295,12 +295,12 @@ function assertPresentationNotesLimit(slides) {
       throw new Error('The Brightdesk slide contains invalid speaker notes.');
     }
     const noteBytes = Buffer.byteLength(notes, 'utf8');
-    if (noteBytes > MAX_DOCUMENT_TEXT_BYTES) {
-      throw new Error('The Brightdesk slide speaker notes exceed the 10 MB limit.');
+    if (noteBytes > MAX_PRESENTATION_NOTES_BYTES) {
+      throw new Error('The Brightdesk slide speaker notes exceed the 1 MB limit.');
     }
     totalBytes += noteBytes;
     if (totalBytes > MAX_PRESENTATION_NOTES_BYTES) {
-      throw new Error('The Brightdesk presentation speaker notes exceed the 10 MB total limit.');
+      throw new Error('The Brightdesk presentation speaker notes exceed the 1 MB total limit.');
     }
   }
 }
@@ -356,7 +356,7 @@ async function openOfficeFile(filePath) {
       const notes = await readPowerPointSpeakerNotes(zip, name);
       totalNotesBytes += Buffer.byteLength(notes, 'utf8');
       if (totalNotesBytes > MAX_PRESENTATION_NOTES_BYTES) {
-        throw new Error('The imported presentation speaker notes exceed the 10 MB total limit.');
+        throw new Error('The imported presentation speaker notes exceed the 1 MB total limit.');
       }
       slides.push({ title: texts[0] || \`Slide \${slides.length + 1}\`, body: texts.slice(1).join('\n'), notes });
     }
