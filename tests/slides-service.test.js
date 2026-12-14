@@ -163,3 +163,22 @@ test('move and delete reject out-of-range slide indices and protect the last sli
   assert.throws(() => moveSlide(slides, 0, 2), /outside the slide collection/);
   assert.throws(() => deleteSlide(slides, 0), /at least one slide/);
 });
+
+
+test('new slides start with an empty speaker-notes field', () => {
+  const slide = createSlide({ title: 'Welcome', body: 'Introduction' }, { createId: ids('slide-note-0001') });
+  assert.equal(slide.notes, '');
+});
+
+test('duplicating a slide preserves its speaker notes but assigns a new slide identity', () => {
+  const createId = ids('slide-notes-original-01', 'slide-notes-copy-0002');
+  const original = createSlide({
+    title: 'Key results',
+    body: 'Revenue and growth',
+    notes: 'Mention the year-on-year comparison.'
+  }, { createId });
+  const copy = duplicateSlide(original, { createId });
+
+  assert.equal(copy.notes, 'Mention the year-on-year comparison.');
+  assert.notEqual(copy.id, original.id);
+});
