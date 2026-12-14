@@ -158,3 +158,202 @@
 /* Text fields inherit the slide's explicitly selected family. */
 .slide-title,.slide-body{font-family:inherit}
 .presentation-slide h1,.presentation-slide p{font-family:inherit}
+
+
+/* PowerPoint-style slide navigator: Brightdesk's own compact amber selection treatment. */
+.slide-wrap{
+  display:block;
+  padding:0;
+  min-height:0;
+  overflow:hidden;
+  background:#fbfcfe;
+}
+.slide-workspace{
+  display:grid;
+  grid-template-columns:196px minmax(0,1fr);
+  width:100%;
+  height:100%;
+  min-height:0;
+}
+.slide-navigator{
+  min-width:0;
+  min-height:0;
+  overflow-y:auto;
+  padding:15px 11px;
+  background:#f7f8fb;
+  border-right:1px solid #e4e6ed;
+}
+.slide-navigator-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:0 3px 10px;
+}
+.slide-navigator-header h2{
+  margin:0;
+  color:#303347;
+  font-size:13px;
+  font-weight:700;
+}
+.slide-navigator-count{
+  display:inline-grid;
+  place-items:center;
+  min-width:22px;
+  height:22px;
+  padding:0 6px;
+  border-radius:11px;
+  background:#eceef3;
+  color:#686d7e;
+  font-size:10px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+.slide-navigator-add{
+  width:100%;
+  min-height:34px;
+  padding:7px 9px;
+  border:1px solid #e2c5a6;
+  border-radius:7px;
+  background:#fffaf5;
+  color:#925b25;
+  cursor:pointer;
+  font:inherit;
+  font-size:11px;
+  font-weight:700;
+  text-align:left;
+}
+.slide-navigator-add:hover{background:#fff2e3}
+.slide-thumbnail-list{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  list-style:none;
+  margin:12px 0 0;
+  padding:0;
+}
+.slide-thumbnail-item{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 24px;
+  align-items:center;
+  gap:4px;
+}
+.slide-thumbnail{
+  display:block;
+  width:100%;
+  min-width:0;
+  padding:6px;
+  border:1px solid transparent;
+  border-radius:8px;
+  background:transparent;
+  color:#4d5062;
+  cursor:pointer;
+  text-align:left;
+}
+.slide-thumbnail:hover{background:#fff}
+.slide-thumbnail[aria-current="true"]{
+  border-color:#c47a2d;
+  background:#fff;
+  box-shadow:0 0 0 1px #c47a2d22,0 2px 8px #2020400a;
+}
+.slide-thumbnail:focus-visible,
+.slide-navigator-add:focus-visible,
+.slide-reorder-button:focus-visible{
+  outline:2px solid #c47a2d;
+  outline-offset:2px;
+}
+.slide-thumbnail-preview{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:4px;
+  width:100%;
+  aspect-ratio:16/9;
+  overflow:hidden;
+  padding:8% 10%;
+  border:1px solid #e2e3ea;
+  border-radius:4px;
+  background:#f1efff;
+}
+.slide-thumbnail[aria-current="true"] .slide-thumbnail-preview{border-color:#e5c9ab}
+.slide-thumbnail-preview-title{
+  display:-webkit-box;
+  overflow:hidden;
+  color:#39366e;
+  font-size:clamp(7px,.55vw,10px);
+  font-weight:750;
+  line-height:1.25;
+  text-align:center;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+}
+.slide-thumbnail-preview-body{
+  display:-webkit-box;
+  overflow:hidden;
+  color:#68678d;
+  font-size:clamp(5px,.38vw,7px);
+  line-height:1.3;
+  text-align:center;
+  white-space:pre-wrap;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+}
+.slide-thumbnail-caption{
+  display:block;
+  overflow:hidden;
+  margin-top:5px;
+  color:#686d7e;
+  font-size:10px;
+  font-variant-numeric:tabular-nums;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.slide-thumbnail[aria-current="true"] .slide-thumbnail-caption{
+  color:#8d561f;
+  font-weight:750;
+}
+.slide-thumbnail-reorder{
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+.slide-reorder-button{
+  width:22px;
+  height:22px;
+  padding:0;
+  border:1px solid #e3e5eb;
+  border-radius:5px;
+  background:#fff;
+  color:#636779;
+  cursor:pointer;
+  font-size:12px;
+  line-height:1;
+}
+.slide-reorder-button:disabled{opacity:.3;cursor:default}
+.slide-main{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:15px;
+  min-width:0;
+  min-height:0;
+  overflow:auto;
+  padding:22px;
+}
+.slide-main .slide-stage{flex-shrink:0}
+.slide-main .slide-controls{flex-shrink:0}
+@media(max-width:720px){
+  .slide-workspace{grid-template-columns:124px minmax(0,1fr)}
+  .slide-navigator{padding:10px 7px}
+  .slide-thumbnail-item{grid-template-columns:minmax(0,1fr) 20px}
+  .slide-thumbnail{padding:4px}
+  .slide-thumbnail-reorder{gap:2px}
+  .slide-reorder-button{width:19px;height:20px}
+  .slide-main{padding:10px;gap:10px}
+  .slide-navigator-header h2{font-size:11px}
+  .slide-thumbnail-caption{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .slide-thumbnail,.slide-thumbnail-add,.slide-reorder-button{scroll-behavior:auto}
+}
