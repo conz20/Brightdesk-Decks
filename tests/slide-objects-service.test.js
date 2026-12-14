@@ -65,7 +65,7 @@ test('orders slide objects and deletes only the identified object', () => {
   const createId = ids('shape-first-0001', 'shape-second-0002', 'shape-third-0003');
   const first = createSlideObject(slide, 'rectangle', {}, { createId });
   const second = createSlideObject(slide, 'ellipse', {}, { createId });
-  const third = createSlideObject(slide, 'triangle', {}, { createId });
+  const third = createSlideObject(slide, 'polygon', { sides: 3 }, { createId });
 
   moveSlideObject(slide, third.id, 'backward');
   assert.deepEqual(slide.objects.map(item => item.id), [first.id, third.id, second.id]);
