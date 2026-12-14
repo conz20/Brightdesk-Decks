@@ -265,6 +265,232 @@ function ensureExtension(filePath, defaultExtension) {
   return `${basePath}.${extension}`;
 }
 
+
+const POWERPOINT_EMU_PER_INCH = 914400;
+const POWERPOINT_DEFAULT_SLIDE_SIZE = Object.freeze({ width: 12192000, height: 6858000 });
+const POWERPOINT_THEME_COLOURS = Object.freeze({
+  dk1: '#000000', lt1: '#FFFFFF', dk2: '#44546A', lt2: '#E7E6E6',
+  accent1: '#4472C4', accent2: '#ED7D31', accent3: '#A5A5A5',
+  accent4: '#FFC000', accent5: '#5B9BD5', accent6: '#70AD47',
+  hlink: '#0563C1', folHlink: '#954F72', tx1: '#000000', bg1: '#FFFFFF',
+  tx2: '#44546A', bg2: '#E7E6E6'
+});
+
+function xmlNodeArray(value) {
+  if (value === undefined || value === null) return [];
+  return Array.isArray(value) ? value : [value];
+}
+
+function xmlAttribute(node, name) {
+  if (!node || typeof node !== 'object') return undefined;
+  return node[\`@_\${name}\`];
+}
+
+function xmlNumber(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+function readPowerPointSlideSize(zip, parser) {
+  const file = zip.file('ppt/presentation.xml');
+  if (!file) return POWERPOINT_DEFAULT_SLIDE_SIZE;
+  try {
+    const parsed = parser.parse(file.async ? '' : '');
+    void parsed;
+  } catch {
+    return POWERPOINT_DEFAULT_SLIDE_SIZE;
+  }
+  return POWERPOINT_DEFAULT_SLIDE_SIZE;
+}
+
+function powerPointColour(fill, fallback) {
+  if (!fill || typeof fill !== 'object') return fallback;
+  if (fill['a:noFill'] !== undefined) return fallback;
+  const srgb = fill['a:srgbClr'];
+  const rgb = xmlAttribute(srgb, 'val');
+  if (typeof rgb === 'string' && /^[0-9a-f]{6}$/i.test(rgb)) return \`#\${rgb.toUpperCase()}\`;
+  const scheme = fill['a:schemeClr'];
+  const schemeName = xmlAttribute(scheme, 'val');
+  if (typeof schemeName === 'string' && POWERPOINT_THEME_COLOURS[schemeName]) return POWERPOINT_THEME_COLOURS[schemeName];
+  const system = fill['a:sysClr'];
+  const systemRgb = xmlAttribute(system, 'lastClr');
+  if (typeof systemRgb === 'string' && /^[0-9a-f]{6}$/i.test(systemRgb)) return \`#\${systemRgb.toUpperCase()}\`;
+  return fallback;
+}
+
+function powerPointLineStyle(properties) {
+  const line = properties && properties['a:ln'];
+  if (!line || (line['a:noFill'] !== undefined)) {
+    return { stroke: '#39366E', strokeWidth: 0 };
+  }
+  const fill = line['a:solidFill'];
+  const stroke = powerPointColour(fill, '#39366E');
+  const emuWidth = xmlNumber(xmlAttribute(line, 'w'));
+  const strokeWidth = emuWidth === null ? 2 : Math.max(0, Math.min(24, emuWidth / 9525));
+  return { stroke, strokeWidth };
+}
+
+function powerPointPreset(preset) {
+  const map = {
+    rect: { type: 'rectangle' },
+    roundRect: { type: 'rectangle', cornerRadius: 18 },
+    ellipse: { type: 'ellipse' },
+    triangle: { type: 'polygon', sides: 3 },
+    rtTriangle: { type: 'polygon', sides: 3 },
+    pentagon: { type: 'polygon', sides: 5 },
+    hexagon: { type: 'polygon', sides: 6 },
+    heptagon: { type: 'polygon', sides: 7 },
+    octagon: { type: 'polygon', sides: 8 },
+    decagon: { type: 'polygon', sides: 10 },
+    dodecagon: { type: 'polygon', sides: 12 },
+    star4: { type: 'star', points: 4, depth: 0.45 },
+    star5: { type: 'star', points: 5, depth: 0.45 },
+    star6: { type: 'star', points: 6, depth: 0.45 },
+    star8: { type: 'star', points: 8, depth: 0.45 },
+    star10: { type: 'star', points: 10, depth: 0.45 },
+    star12: { type: 'star', points: 12, depth: 0.45 },
+    star16: { type: 'star', points: 12, depth: 0.45 }
+  };
+  return map[preset] || null;
+}
+
+function pptxPosition(value, total, slideUnits) {
+  return Math.round((value / total) * slideUnits * 100) / 100;
+}
+
+function readPowerPointTransform(properties, slideSize) {
+  const transform = properties && properties['a:xfrm'];
+  const offset = transform && transform['a:off'];
+  const extent = transform && transform['a:ext'];
+  if (!offset || !extent) return null;
+  const x = xmlNumber(xmlAttribute(offset, 'x'));
+  const y = xmlNumber(xmlAttribute(offset, 'y'));
+  const cx = xmlNumber(xmlAttribute(extent, 'cx'));
+  const cy = xmlNumber(xmlAttribute(extent, 'cy'));
+  if ([x, y, cx, cy].some(value => value === null) || cx <= 0 || cy < 0) return null;
+  const left = Math.max(0, Math.min(1280, pptxPosition(x, slideSize.width, 1280)));
+  const top = Math.max(0, Math.min(720, pptxPosition(y, slideSize.height, 720)));
+  const width = Math.max(0, Math.min(1280 - left, pptxPosition(cx, slideSize.width, 1280)));
+  const height = Math.max(0, Math.min(720 - top, pptxPosition(cy, slideSize.height, 720)));
+  if (width <= 0 || height <= 0) return null;
+  const rawRotation = xmlNumber(xmlAttribute(transform, 'rot')) || 0;
+  const degrees = ((rawRotation / 60000) % 360 + 540) % 360 - 180;
+  return {
+    x: left, y: top, width, height,
+    rotation: Math.round(degrees * 100) / 100,
+    flipH: ['1', 'true'].includes(String(xmlAttribute(transform, 'flipH')).toLowerCase()),
+    flipV: ['1', 'true'].includes(String(xmlAttribute(transform, 'flipV')).toLowerCase())
+  };
+}
+
+function hasPowerPointShapeText(shape) {
+  const body = shape && shape['p:txBody'];
+  return collectXmlText(body).join('').trim().length > 0;
+}
+
+function makePowerPointShapeObject(shape, slideSize) {
+  const properties = shape && shape['p:spPr'];
+  const geometry = properties && properties['a:prstGeom'];
+  const presetName = xmlAttribute(geometry, 'prst');
+  const preset = powerPointPreset(presetName);
+  const transform = readPowerPointTransform(properties, slideSize);
+  if (!preset || !transform || transform.flipH || transform.flipV) return null;
+  const fill = powerPointColour(properties['a:solidFill'], '#F4C25D');
+  const line = powerPointLineStyle(properties);
+  const object = slideObjectsService.createSlideObject({ objects: [] }, preset.type, {
+    ...transform,
+    ...preset,
+    fill,
+    stroke: line.stroke,
+    strokeWidth: line.strokeWidth,
+    label: preset.type === 'polygon' ? 'Polygon' : preset.type[0].toUpperCase() + preset.type.slice(1)
+  }).id;
+  return object;
+}
+
+function extractPowerPointSlideObjects(parsedSlide, slideSize = POWERPOINT_DEFAULT_SLIDE_SIZE) {
+  const root = parsedSlide && (parsedSlide['p:sld'] || parsedSlide);
+  const tree = root && root['p:cSld'] && root['p:cSld']['p:spTree'];
+  if (!tree || typeof tree !== 'object') return { objects: [], skipped: 0 };
+  const objects = [];
+  let skipped = 0;
+
+  for (const shape of xmlNodeArray(tree['p:sp'])) {
+    if (hasPowerPointShapeText(shape)) continue;
+    const properties = shape && shape['p:spPr'];
+    const geometry = properties && properties['a:prstGeom'];
+    const presetName = xmlAttribute(geometry, 'prst');
+    const preset = powerPointPreset(presetName);
+    const transform = readPowerPointTransform(properties, slideSize);
+    if (!preset || !transform || transform.flipH || transform.flipV) {
+      if (properties || geometry) skipped += 1;
+      continue;
+    }
+    if (objects.length >= slideObjectsService.MAX_SLIDE_OBJECTS) {
+      skipped += 1;
+      continue;
+    }
+    const line = powerPointLineStyle(properties);
+    const fill = powerPointColour(properties['a:solidFill'], '#F4C25D');
+    try {
+      const shapeOptions = {
+        ...transform,
+        ...preset,
+        fill,
+        stroke: line.stroke,
+        strokeWidth: line.strokeWidth,
+        label: preset.type === 'polygon' ? 'Polygon' : preset.type[0].toUpperCase() + preset.type.slice(1)
+      };
+      objects.push(slideObjectsService.createSlideObject({ objects }, preset.type, shapeOptions));
+    } catch {
+      skipped += 1;
+    }
+  }
+
+  for (const connector of xmlNodeArray(tree['p:cxnSp'])) {
+    const properties = connector && connector['p:spPr'];
+    const transform = readPowerPointTransform(properties, slideSize);
+    if (!transform) {
+      skipped += 1;
+      continue;
+    }
+    if (objects.length >= slideObjectsService.MAX_SLIDE_OBJECTS) {
+      skipped += 1;
+      continue;
+    }
+    let startX = transform.x;
+    let startY = transform.y;
+    let endX = Math.min(1280, transform.x + transform.width);
+    let endY = Math.min(720, transform.y + transform.height);
+    if (transform.flipH) [startX, endX] = [endX, startX];
+    if (transform.flipV) [startY, endY] = [endY, startY];
+    if (startX === endX && startY === endY) {
+      skipped += 1;
+      continue;
+    }
+    const line = powerPointLineStyle(properties);
+    const lineProperties = properties && properties['a:ln'];
+    const arrow = lineProperties && (
+      (lineProperties['a:tailEnd'] && xmlAttribute(lineProperties['a:tailEnd'], 'type') !== 'none')
+      || (lineProperties['a:headEnd'] && xmlAttribute(lineProperties['a:headEnd'], 'type') !== 'none')
+    );
+    try {
+      objects.push(slideObjectsService.createSlideConnector({ objects }, {
+        startX, startY, endX, endY,
+        stroke: line.stroke,
+        strokeWidth: line.strokeWidth,
+        endArrow: !!arrow
+      }));
+    } catch {
+      skipped += 1;
+    }
+  }
+
+  skipped += xmlNodeArray(tree['p:pic']).length;
+  skipped += xmlNodeArray(tree['p:grpSp']).length;
+  return { objects, skipped };
+}
+
 function collectXmlText(value, output = []) {
   if (Array.isArray(value)) value.forEach(item => collectXmlText(item, output));
   else if (value && typeof value === 'object') {
