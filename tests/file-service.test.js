@@ -165,3 +165,26 @@ test('CSV and TSV parsers reject malformed quotes and preserve empty quoted cell
     assert.deepEqual(parse('""'), [['']]);
   }
 });
+
+test('PPTX export records each slide font-family name without embedding font binaries', async () => {
+  const JSZip = require('jszip');
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-slide-fonts-'));
+  const filePath = path.join(directory, 'font-families.pptx');
+  try {
+    await exportOfficeFile({
+      kind: 'slides',
+      slides: [
+        { title: 'Brand heading', body: 'A local open font.', fontFamily: 'IBM Plex Sans' },
+        { title: 'System heading', body: 'A system-installed font.', fontFamily: 'Aptos Display' }
+      ]
+    }, filePath);
+    const archive = await JSZip.loadAsync(await fs.readFile(filePath));
+    const firstSlide = await archive.file('ppt/slides/slide1.xml').async('string');
+    const secondSlide = await archive.file('ppt/slides/slide2.xml').async('string');
+    assert.match(firstSlide, /typeface="IBM Plex Sans"/);
+    assert.match(secondSlide, /typeface="Aptos Display"/);
+    assert.equal(Object.keys(archive.files).some(name => /\\.(?:ttf|otf|woff2?)$/i.test(name)), false);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});

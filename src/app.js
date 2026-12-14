@@ -123,6 +123,47 @@ function renderRibbonTabs() {
     button.addEventListener('click', () => { state.ribbonTab = tabKey; renderToolbar(); }); tabs.append(button);
   });
 }
+function addSlideFontFamilySelect(container) {
+  const doc = activeDoc();
+  const slide = doc.slides?.[doc.current];
+  if (!slide) return null;
+
+  const wrapper = document.createElement('label');
+  wrapper.className = 'slide-font-setting';
+  wrapper.textContent = 'Font family';
+  const select = document.createElement('select');
+  select.className = 'slide-font-family-select';
+  select.setAttribute('aria-label', 'Slide font family');
+
+  const themeDefault = document.createElement('option');
+  themeDefault.value = '';
+  themeDefault.textContent = 'Theme default (Inter)';
+  select.append(themeDefault);
+
+  slideTypography.FONT_FAMILIES.forEach(family => {
+    const option = document.createElement('option');
+    option.value = family;
+    option.textContent = ['Aptos', 'Aptos Display', 'Aptos Mono', 'Aptos Narrow', 'Aptos Serif'].includes(family)
+      ? family + ' (local system only)'
+      : family;
+    select.append(option);
+  });
+
+  select.value = slideTypography.getSlideFontFamily(slide) || '';
+  select.addEventListener('change', () => {
+    const currentDoc = activeDoc();
+    const currentIndex = currentDoc.current;
+    const currentSlide = currentDoc.slides[currentIndex];
+    currentDoc.slides[currentIndex] = slideTypography.setSlideFontFamily(currentSlide, select.value);
+    persist();
+    renderSlides();
+    setStatus(select.value ? select.value + ' selected for this slide' : 'Theme font restored for this slide');
+  });
+  wrapper.append(select);
+  container.append(wrapper);
+  return select;
+}
+
 function renderToolbar() {
   const toolbar = $('toolbar'); toolbar.innerHTML = ''; renderRibbonTabs();
   const label = (key) => t(`common.${key}`);
@@ -198,6 +239,7 @@ function renderToolbar() {
   } else if (app === 'slides') {
     if (tab === 'home') {
       const slides = group('slides'); addButton(slides, label('newSlide'), addSlide); addButton(slides, label('duplicate'), duplicateSlide); addButton(slides, label('delete'), deleteSlide);
+      addSlideFontFamilySelect(group('text'));
     } else if (tab === 'insert') {
       const insert = group('slideContent'); addButton(insert, label('titleSlide'), () => addSlideWithContent('Title', 'Add a subtitle')); addButton(insert, label('textSlide'), () => addSlideWithContent('New section', 'Add your points here'));
     } else if (tab === 'design') {
@@ -293,6 +335,7 @@ function renderSlides() {
   doc.current=Math.min(Math.max(0,doc.current||0),doc.slides.length-1); const slide=doc.slides[doc.current];
   slideWrap.innerHTML='';
   const stage=document.createElement('div');stage.className=`slide-stage theme-${state.slideTheme}`;
+  stage.style.fontFamily = slideTypography.fontFamilyStack(slide.fontFamily);
   const title=document.createElement('textarea');title.className='slide-title';title.value=slide.title||'';title.setAttribute('aria-label','Slide title');title.lang=state.proofingLanguage;
   const body=document.createElement('textarea');body.className='slide-body';body.value=slide.body||'';body.setAttribute('aria-label','Slide text');body.lang=state.proofingLanguage;
   title.addEventListener('input',()=>{slide.title=title.value;persist();});body.addEventListener('input',()=>{slide.body=body.value;persist();});
@@ -325,6 +368,7 @@ function presentSlides() {
   document.body.append(overlay);
 
   const draw = () => {
+    slide.style.fontFamily = slideTypography.fontFamilyStack(d.slides[i].fontFamily);
     title.textContent = d.slides[i].title;
     body.textContent = d.slides[i].body;
   };
