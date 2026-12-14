@@ -94,12 +94,14 @@ test('Decks loads slide typography helpers before the application and uses saved
   assert.match(css, /\.slide-title,\s*\.slide-body\s*\{[^}]*font-family:\s*inherit/s);
 });
 
-test('PPTX export uses a selected slide font and does not embed font binaries', () => {
+test('PPTX export uses saved title and body font metadata without embedding font binaries', () => {
   const service = read('src/file-service.js');
   assert.ok(service.includes("require('./slide-typography')"));
-  assert.ok(service.includes('slideTypography.getExportFontFamily(data)'));
-  assert.ok(service.includes('fontFace: slideFontFamily'));
-  assert.ok(!service.includes('embedFont'), 'PPTX export must store the family name only and never embed proprietary/system font files');
+  assert.ok(service.includes("slideTypography.getExportTextTypography(data, 'title')"));
+  assert.ok(service.includes("slideTypography.getExportTextTypography(data, 'body')"));
+  assert.ok(service.includes('...titleTypography'));
+  assert.ok(service.includes('...bodyTypography'));
+  assert.ok(!service.includes('embedFont'), 'PPTX export must store family names only and never embed font binaries');
 });
 
 
