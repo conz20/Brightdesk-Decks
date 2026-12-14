@@ -119,3 +119,14 @@ test('normalises and validates connector and group metadata on legacy objects', 
   assert.throws(() => normalizeSlideObjects({ objects: [{ ...slide.objects[0], groupId: 'bad' }] }), /group identity/);
   assert.equal(MAX_SLIDE_OBJECTS, 100);
 });
+
+
+test('deleting a grouped member dissolves a group that would otherwise contain one object', () => {
+  const slide = { objects: [] };
+  const createId = ids('shape-delete-group-a-0001', 'shape-delete-group-b-0002');
+  const first = createSlideObject(slide, 'rectangle', {}, { createId });
+  const second = createSlideObject(slide, 'ellipse', {}, { createId });
+  groupSlideObjects(slide, [first.id, second.id], { createId: groupIds('group-delete-00001') });
+  deleteSlideObject(slide, first.id);
+  assert.equal(second.groupId, undefined);
+});
