@@ -73,6 +73,12 @@ test('ten-app batch prepares one target helper before the loop and verifies ever
   const loop = batch.indexOf('for (const appId of apps)');
   assert.ok(helperBuild >= 0 && helperBuild < loop);
   assert.ok(batch.includes("'--helper-prebuilt'"));
+  const appList = batch.match(/const apps = \[(.*?)\];/s);
+  assert.ok(appList, 'the build matrix has an explicit product list');
+  assert.deepEqual(
+    Array.from(appList[1].matchAll(/'([a-z]+)'/g), match => match[1]),
+    ['pages', 'sheets', 'slides', 'notes', 'database', 'forms', 'lists', 'planner', 'todo', 'loop']
+  );
 
   const single = fs.readFileSync(path.join(root, 'scripts', 'build-app.js'), 'utf8');
   assert.ok(single.includes("process.argv[4] === '--helper-prebuilt'"));
