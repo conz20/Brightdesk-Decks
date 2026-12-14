@@ -354,6 +354,7 @@ function moveSelectedSlideShape(direction) {
 
 function updateSelectedSlideShape(id, patch, input) {
   const slide = activeDoc().slides[activeDoc().current];
+  const keys = Object.keys(patch);
   try {
     const item = slide.objects.find(object => object.id === id);
     if (!item) throw new Error(t('slides.shapeUpdateFailed'));
