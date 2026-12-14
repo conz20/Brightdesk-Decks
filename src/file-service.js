@@ -2,6 +2,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
+const slideTypography = require('./slide-typography');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
@@ -312,8 +313,9 @@ async function exportOfficeFile(payload, filePath) {
     const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE'; pptx.author = 'Brightdesk'; pptx.subject = 'Brightdesk presentation';
     for (const data of (payload.slides || [])) {
       const slide = pptx.addSlide(); slide.background = { color: 'F6F5FF' };
-      slide.addText(data.title || '', { x: 0.8, y: 1.1, w: 11, h: 1.2, fontFace: 'Aptos Display', fontSize: 30, bold: true, color: '38356F' });
-      slide.addText(data.body || '', { x: 0.85, y: 2.65, w: 10.8, h: 3.7, fontFace: 'Aptos', fontSize: 20, color: '55566B', breakLine: false, valign: 'top' });
+      const slideFontFamily = slideTypography.getExportFontFamily(data);
+      slide.addText(data.title || '', { x: 0.8, y: 1.1, w: 11, h: 1.2, fontFace: slideFontFamily, fontSize: 30, bold: true, color: '38356F' });
+      slide.addText(data.body || '', { x: 0.85, y: 2.65, w: 10.8, h: 3.7, fontFace: slideFontFamily, fontSize: 20, color: '55566B', breakLine: false, valign: 'top' });
     }
     await pptx.writeFile({ fileName: filePath }); return;
   }

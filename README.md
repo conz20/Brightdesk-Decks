@@ -67,7 +67,7 @@ These are configured build targets, not confirmation that a package has passed i
 
 ## Current first-use workflows
 
-- Create a presentation and edit slide titles and body text.
+- Create a presentation and edit slide titles and body text. Choose a font family for each slide from the Home ribbon; the choice is saved with that slide and used in presentation mode and PPTX export. Aptos is a local-system reference only and is never bundled by Brightdesk.
 - Add, duplicate and delete slides.
 - Choose from the included basic slide themes.
 - Start presentation mode from the current deck.
