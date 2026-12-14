@@ -44,5 +44,6 @@ test('connector renderer provides a visible line and accessible endpoint handles
   assert.match(source, /createElement\('line'/);
   assert.match(source, /data-transform-handle/);
   assert.match(source, /slide-connector-endpoint/);
+  assert.match(source, /slide-connector-arrow/);
   assert.match(source, /startX: gesture\.original\.startX/);
 });
