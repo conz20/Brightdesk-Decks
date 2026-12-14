@@ -33,5 +33,5 @@ button{font:inherit;cursor:pointer}.end-button{border:1px solid #915c62;backgrou
 
 
 .slide-card{position:relative;overflow:hidden}
-.slide-card>.slide-shapes-layer{z-index:1;opacity:.98}
+.slide-card>.slide-shapes-layer{z-index:4;opacity:.98}
 .slide-card>h1,.slide-card>h2,.slide-card>p{position:relative;z-index:2}
