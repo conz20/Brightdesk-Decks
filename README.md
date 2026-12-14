@@ -67,7 +67,7 @@ These are configured build targets, not confirmation that a package has passed i
 
 ## Current first-use workflows
 
-- Create a presentation and edit slide titles and body text. Choose a font family for each slide from the Home ribbon; the choice is saved with that slide and used in presentation mode and PPTX export. Aptos is a local-system reference only and is never bundled by Brightdesk.
+- Create a presentation and edit slide titles and body text. Choose a font family for each slide from the Home ribbon, then use Advanced typography to style the title and body independently with an installed face, point size, weight, italic and supported variable axes. The settings are saved with the slide and used in the editor, presentation mode and PPTX export. Brightdesk projects preserve the advanced typography metadata; PPTX exports the standard family, point size, bold and italic subset. Aptos remains an OS-installed-only reference in the simple font menu and is never bundled by Brightdesk.
 - Add, duplicate and delete slides.
 - Choose from the included basic slide themes.
 - Start presentation mode from the current deck.
@@ -187,4 +187,4 @@ Brightdesk is an independent product; these source imports do not imply Microsof
 
 ## Offline font families
 
-Brightdesk Decks includes eight font families for offline typography: Inter, Roboto, Open Sans, IBM Plex Sans, Playfair Display, Carter One, Archivo and Geist Mono. Original font files and full OFL 1.1 notices are stored under `src/assets/fonts/` and `src/licenses/fonts/`. Shared `src/fonts.css` exposes local family variables and utility classes. Aptos is a local-system reference only; Brightdesk does not redistribute or bundle Aptos font files.
+Brightdesk Decks includes eight font families for offline typography: Inter, Roboto, Open Sans, IBM Plex Sans, Playfair Display, Carter One, Archivo and Geist Mono. The shared Brightdesk typography picker, font-face catalogue and face metadata are vendored locally with exact upstream source pins under `src/vendor/`. Original font files and full OFL 1.1 notices are stored under `src/assets/fonts/` and `src/licenses/fonts/`. Shared `src/fonts.css` exposes local family variables and utility classes. The picker does not download fonts or use a remote service. Aptos is a local-system reference only; Brightdesk does not redistribute or bundle Aptos font files.
