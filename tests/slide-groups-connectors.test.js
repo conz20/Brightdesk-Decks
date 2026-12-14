@@ -110,10 +110,10 @@ test('normalises and validates connector and group metadata on legacy objects', 
   const slide = { objects: [{
     id: 'shape-legacy-conn-0001', type: 'connector',
     startX: 80, startY: 90, endX: 240, endY: 260,
-    stroke: '#000000', strokeWidth: 2, label: 'Legacy connector'
+    stroke: '#000000', strokeWidth: 2
   }] };
   assert.equal(normalizeSlideObjects(slide), true);
-  assert.equal(slide.objects[0].label, 'Legacy connector');
+  assert.equal(slide.objects[0].label, 'Connector');
   assert.throws(() => updateSlideObject(slide, slide.objects[0].id, { endY: 721 }), /inside the slide/);
   assert.throws(() => normalizeSlideObjects({ objects: [{ ...slide.objects[0], groupId: 'bad' }] }), /group identity/);
   assert.equal(MAX_SLIDE_OBJECTS, 100);
