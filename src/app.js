@@ -611,6 +611,7 @@ async function presentSlides() {
       title: doc.title || 'Untitled presentation',
       current: doc.current,
       theme: state.slideTheme,
+      language: state.displayLanguage,
       slides: doc.slides || []
     });
     if (!result?.ok) setStatus('The presentation could not be started.');
