@@ -81,7 +81,7 @@ test('legacy Brightdesk Decks projects receive stable slide IDs during validatio
   validateProject(project);
 
   const deck = project.docs.slides;
-  assert.equal(deck.modelVersion, 4);
+  assert.equal(deck.modelVersion, 5);
   assert.deepEqual(deck.slides.map(slide => slide.title), ['Opening', 'Results']);
   assert.equal(new Set(deck.slides.map(slide => slide.id)).size, 2);
   assert.ok(deck.slides.every(slide => /^slide-[a-z0-9][a-z0-9_-]{7,95}$/i.test(slide.id)));
@@ -107,7 +107,7 @@ test('Brightdesk Decks project save and reopen preserves stable slide identities
     await exportOfficeFile({ project }, filePath);
     const reopened = await openOfficeFile(filePath);
     assert.deepEqual(reopened.docs.slides.slides.map(slide => slide.id), expectedIds);
-    assert.equal(reopened.docs.slides.modelVersion, 4);
+    assert.equal(reopened.docs.slides.modelVersion, 5);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
@@ -116,7 +116,7 @@ test('Brightdesk Decks project save and reopen preserves stable slide identities
 test('Brightdesk Decks rejects projects created with a future slide-model version', () => {
   assert.throws(
     () => validateProject({
-      docs: { slides: { modelVersion: 5, slides: [{ title: 'Future' }], current: 0 } }
+      docs: { slides: { modelVersion: 6, slides: [{ title: 'Future' }], current: 0 } }
     }),
     /newer presentation model/
   );
