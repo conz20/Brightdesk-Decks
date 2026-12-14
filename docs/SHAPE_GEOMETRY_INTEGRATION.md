@@ -13,7 +13,7 @@ Brightdesk Decks uses the pure shape geometry helpers from Brightdesk Common-Lib
 
 ## Limits
 
-PPTX import continues to extract slide title/body text and speaker notes. It does not yet rebuild PowerPoint shapes, groups, transforms or arbitrary freeform paths. Drag handles, rotation, grouping, connectors, image objects, theme-aware shape styles and full shape round-trip remain separate work. This geometry helper is not a complete drawing engine.
+PPTX import reconstructs supported preset shapes and straight connectors as Brightdesk objects, including supported rotation, fill/line colour and line width. Pictures, grouped shape trees, custom freeforms and unsupported presets are skipped with import warnings. Text inside shapes remains in extracted slide text rather than being rebuilt inside editable shape objects. PowerPoint group membership, images, text-in-shapes, complex effects and complete shape round-trip remain separate work. This geometry helper is not a complete drawing engine.
 
 ## Source and licence
 
@@ -28,4 +28,4 @@ Brightdesk Decks uses slide-local `groupId` metadata to group selected shapes/co
 
 Straight connectors are standalone objects with two bounded endpoints, line colour, line width and an optional end arrow. The editor renders and selects them separately from filled shapes. The whole line can be moved; its start/end handles can be edited independently. Keyboard endpoint editing is also supported.
 
-PowerPoint export writes connector objects as native line shapes and keeps ordinary preset shapes as native editable shapes. Brightdesk group membership is not yet exported as a native PowerPoint group. PPTX import still does not reconstruct imported shapes/connectors.
+PowerPoint export writes connector objects as native line shapes and keeps ordinary preset shapes as native editable shapes. Brightdesk group membership is not yet exported as a native PowerPoint group. PPTX import now reconstructs supported preset shapes and straight connectors as Brightdesk objects. Pictures, grouped shape trees, custom freeforms, unsupported presets and text-bearing shapes are currently skipped with a warning; text content remains in the extracted slide title/body. This is not complete shape/group/image round-trip.

@@ -220,6 +220,7 @@ function createSlideObject(slide, type, geometry = {}, options = {}) {
     rotation: geometry.rotation === undefined ? 0 : geometry.rotation,
     label: geometry.label === undefined ? ({ rectangle: 'Rectangle', ellipse: 'Ellipse', polygon: 'Polygon', star: 'Star' }[type]) : geometry.label,
     ...(type === 'polygon' ? { sides: geometry.sides === undefined ? 5 : geometry.sides, cornerRadius: geometry.cornerRadius === undefined ? 0 : geometry.cornerRadius } : {}),
+    ...(type === 'rectangle' && geometry.cornerRadius !== undefined ? { cornerRadius: geometry.cornerRadius } : {}),
     ...(type === 'star' ? { points: geometry.points === undefined ? 5 : geometry.points, depth: geometry.depth === undefined ? 0.45 : geometry.depth } : {})
   };
   validateSlideObject(shape);
