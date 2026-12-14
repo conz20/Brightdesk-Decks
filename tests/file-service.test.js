@@ -439,3 +439,30 @@ test('PowerPoint export preserves shape rotation on native editable shapes', asy
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('PowerPoint export writes connector objects as native editable line shapes', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pptx-connectors-'));
+  const filePath = path.join(directory, 'connectors.pptx');
+  try {
+    await exportOfficeFile({
+      kind: 'slides',
+      slides: [{
+        title: 'Flow',
+        objects: [{
+          id: 'shape-connector-export-0001', type: 'connector',
+          startX: 120, startY: 160, endX: 680, endY: 420,
+          stroke: '#39366E', strokeWidth: 3, label: 'Next step', endArrow: true
+        }]
+      }]
+    }, filePath);
+    const JSZip = require('jszip');
+    const archive = await JSZip.loadAsync(await fs.readFile(filePath));
+    const xml = await archive.file('ppt/slides/slide1.xml').async('string');
+    assert.match(xml, /prst="line"/);
+    assert.match(xml, /(?:headEnd|tailEnd) type="triangle"/);
+    assert.doesNotMatch(xml, /<p:pic>/);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
