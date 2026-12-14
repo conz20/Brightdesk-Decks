@@ -1,5 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const t = (key) => window.BrightdeskI18n.t(key);
+const slideTypography = window.BrightdeskSlideTypography;
+if (!slideTypography) throw new Error('Brightdesk slide typography helper was not loaded.');
 const defaults = {
   pages: { title: 'Untitled document', html: '' },
   sheets: { title: 'Untitled spreadsheet', cells: Array.from({ length: 20 }, () => Array(12).fill('')) },
