@@ -1,0 +1,24 @@
+*{box-sizing:border-box}
+:root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f1f1fa;background:#171923}
+body{margin:0;min-width:560px;min-height:100vh;background:radial-gradient(ellipse at 18% 0%,#2b2a42 0,#171923 56%)}
+.presenter-topbar{height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid #ffffff17;background:#181a25}
+.brand{display:flex;align-items:center;gap:10px}.brand img{width:30px;height:30px}.brand strong{display:block;font-size:15px;letter-spacing:.02em}.brand span{display:block;margin-top:2px;font-size:9px;letter-spacing:.16em;color:#aaaabd}
+.session-meta{display:flex;align-items:center;gap:16px;color:#c8c7d8;font-size:12px;font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer}.end-button{border:1px solid #915c62;background:#48292f;color:#ffe9ec;padding:8px 12px;border-radius:7px;font-size:11px;font-weight:700}.end-button:hover{background:#5b3139}
+.presenter-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(190px,.6fr);grid-template-rows:minmax(300px,1fr) auto;gap:20px;padding:20px 22px 16px;max-width:1500px;margin:0 auto;min-height:calc(100vh - 104px)}
+.current-panel,.next-panel{min-width:0;display:flex;flex-direction:column;gap:10px}
+.section-kicker{font-size:9px;font-weight:800;letter-spacing:.16em;color:#a9a8be}
+.slide-card{position:relative;aspect-ratio:16/9;width:100%;border:1px solid #ffffff22;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:8% 9%;box-shadow:0 18px 55px #0004}
+.slide-card[data-theme="lavender"]{background:linear-gradient(135deg,#f5f2ff,#e6e2fb);color:#37336b}
+.slide-card[data-theme="midnight"]{background:linear-gradient(135deg,#25283c,#121625);color:#f4f3ff}
+.slide-card[data-theme="paper"]{background:linear-gradient(135deg,#fffefa,#f3f0e7);color:#3b3a35}
+.current-stage h1,.next-stage h2{width:100%;margin:0 0 4%;font-size:clamp(20px,3.4vw,46px);line-height:1.1;font-weight:760;text-align:left;overflow-wrap:anywhere}
+.current-stage p,.next-stage p{width:100%;margin:0;font-size:clamp(12px,1.5vw,21px);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.next-stage{padding:8%;margin-top:0}.next-stage h2{font-size:clamp(13px,1.5vw,20px)}.next-stage p{font-size:clamp(9px,1vw,13px)}
+.next-label{font-size:10px;color:#9696ab;line-height:1.4;margin:0}
+.slide-controls{display:flex;justify-content:space-between;gap:10px}.slide-controls button{min-height:36px;padding:7px 13px;border:1px solid #ffffff24;border-radius:7px;background:#292c3a;color:#eeedf7;font-size:11px;font-weight:700}.slide-controls button:hover:not(:disabled){background:#373b4c}.slide-controls button:disabled{opacity:.34;cursor:default}.slide-controls .next-button{background:#6559bd;border-color:#756bd0;color:white}.slide-controls .next-button:hover:not(:disabled){background:#766bd0}
+.notes-panel{grid-column:1/-1;min-height:130px;background:#202330;border:1px solid #ffffff18;border-radius:9px;padding:14px 16px}
+.notes-heading-row{display:flex;justify-content:space-between;align-items:center;gap:12px}.notes-heading-row h2{font-size:13px;margin:5px 0 0;color:#f2f1fa}.private-note{display:flex;align-items:center;gap:7px;color:#abaabd;font-size:10px}.private-note span{width:7px;height:7px;border-radius:100%;background:#a68df0}
+.speaker-notes{margin-top:12px;max-height:170px;overflow:auto;color:#dddcea;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;outline:none}.speaker-notes:empty:before{content:"No speaker notes for this slide.";color:#89899e}
+.presenter-footer{display:flex;justify-content:center;gap:24px;min-height:36px;padding:9px 10px;color:#818196;font-size:9px;border-top:1px solid #ffffff12}
+@media(max-width:760px){.presenter-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto}.next-panel{display:grid;grid-template-columns:95px minmax(0,1fr);align-items:center}.next-panel .section-kicker{grid-column:1/-1}.next-stage{max-width:170px}.next-label{grid-column:2}.notes-panel{grid-column:1}.presenter-footer{gap:10px}.session-meta{gap:8px}}
