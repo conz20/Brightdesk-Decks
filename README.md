@@ -183,3 +183,8 @@ This repository preserves selected original source files from Microsoft's MIT-li
 For Decks, selected C# package classes from Microsoft's MIT-licensed Open XML SDK are also preserved under `src/vendor/microsoft/open-xml-sdk/` with the upstream `LICENSE` and `NOTICE`. These are not compiled or integrated into the Electron runtime; the full upstream SDK and its .NET dependencies are larger than the selected source files.
 
 Brightdesk is an independent product; these source imports do not imply Microsoft affiliation.
+
+
+## Offline font families
+
+Brightdesk Decks includes eight font families for offline typography: Inter, Roboto, Open Sans, IBM Plex Sans, Playfair Display, Carter One, Archivo and Geist Mono. Original font files and full OFL 1.1 notices are stored under `src/assets/fonts/` and `src/licenses/fonts/`. Shared `src/fonts.css` exposes local family variables and utility classes. Aptos is a local-system reference only; Brightdesk does not redistribute or bundle Aptos font files.
