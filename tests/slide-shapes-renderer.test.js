@@ -36,3 +36,13 @@ test('selected shapes expose resize and rotation handles with pointer and keyboa
   assert.match(source, /rotateShapeFromPointer/);
   assert.match(source, /groupTransform/);
 });
+
+
+test('connector renderer provides a visible line and accessible endpoint handles', () => {
+  const source = fs.readFileSync(path.join(root, 'src/slide-shapes-renderer.js'), 'utf8');
+  assert.match(source, /shape\.type === 'connector'/);
+  assert.match(source, /createElement\('line'/);
+  assert.match(source, /data-transform-handle/);
+  assert.match(source, /slide-connector-endpoint/);
+  assert.match(source, /startX: gesture\.original\.startX/);
+});
