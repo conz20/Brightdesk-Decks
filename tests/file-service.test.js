@@ -107,7 +107,7 @@ test('Brightdesk Decks project save and reopen preserves stable slide identities
     await exportOfficeFile({ project }, filePath);
     const reopened = await openOfficeFile(filePath);
     assert.deepEqual(reopened.docs.slides.slides.map(slide => slide.id), expectedIds);
-    assert.equal(reopened.docs.slides.modelVersion, 1);
+    assert.equal(reopened.docs.slides.modelVersion, 2);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
