@@ -1,9 +1,9 @@
-(function exposePagesFontAvailability(root, factory) {
+(function exposeDecksFontAvailability(root, factory) {
   'use strict';
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.BrightdeskDecksFontAvailability = api;
-}(typeof globalThis === 'undefined' ? null : globalThis, function createPagesFontAvailability() {
+}(typeof globalThis === 'undefined' ? null : globalThis, function createDecksFontAvailability() {
   'use strict';
 
   const APTOS_FONT_FAMILIES = Object.freeze([
