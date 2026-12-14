@@ -357,3 +357,63 @@
 @media(prefers-reduced-motion:reduce){
   .slide-thumbnail,.slide-navigator-add,.slide-reorder-button{scroll-behavior:auto}
 }
+
+
+/* Per-slide speaker notes: a dedicated authoring area beneath the slide canvas. */
+.slide-main{
+  justify-content:flex-start;
+}
+.slide-notes{
+  width:min(100%,820px);
+  flex:0 0 auto;
+  padding:11px 13px 12px;
+  border:1px solid #e5e7ee;
+  border-radius:8px;
+  background:#fff;
+}
+.slide-notes-header{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:8px;
+}
+.slide-notes-header h2{
+  margin:0;
+  color:#414458;
+  font-size:12px;
+  font-weight:750;
+}
+.slide-notes-header p{
+  margin:0;
+  color:#898d9d;
+  font-size:10px;
+  line-height:1.4;
+}
+.slide-notes-editor{
+  display:block;
+  width:100%;
+  min-height:82px;
+  max-height:220px;
+  resize:vertical;
+  padding:9px 10px;
+  border:1px solid #e3e5ec;
+  border-radius:6px;
+  background:#fcfcfe;
+  color:#34374b;
+  font:inherit;
+  font-size:12px;
+  line-height:1.55;
+}
+.slide-notes-editor::placeholder{color:#a0a3b0}
+.slide-notes-editor:focus-visible{
+  outline:2px solid #7771e6;
+  outline-offset:1px;
+  border-color:#7771e6;
+}
+@media(max-width:720px){
+  .slide-notes{padding:9px}
+  .slide-notes-header{align-items:flex-start;flex-direction:column;gap:3px}
+  .slide-notes-header p{font-size:9px}
+  .slide-notes-editor{min-height:76px}
+}
