@@ -278,3 +278,24 @@ test('Brightdesk project round trip preserves separate title and body typography
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('Brightdesk project validation accepts bounded title and body typography and rejects unsafe values', () => {
+  const valid = {
+    docs: { slides: {
+      slides: [{
+        title: 'Heading',
+        body: 'Body copy',
+        titleTypography: { fontFamily: 'IBM Plex Sans', fontSizePt: 32, fontWeight: 700, fontStyle: 'italic', fontAxes: { opsz: 32 } },
+        bodyTypography: { fontFamily: 'Roboto', fontSizePt: 18, fontWeight: 400, fontStyle: 'normal', fontAxes: { wdth: 92 } }
+      }]
+    } }
+  };
+  assert.equal(validateProject(valid), valid);
+  const invalid = value => ({ docs: { slides: { slides: [{ title: 'Heading', titleTypography: value }] } } });
+  assert.throws(() => validateProject(invalid({ fontSizePt: 97 })), /invalid slide typography/i);
+  assert.throws(() => validateProject(invalid({ fontWeight: 1001 })), /invalid slide typography/i);
+  assert.throws(() => validateProject(invalid({ fontStyle: 'url(x)' })), /invalid slide typography/i);
+  assert.throws(() => validateProject(invalid({ fontAxes: { wght: 700 } })), /invalid slide typography/i);
+  assert.throws(() => validateProject(invalid({ fontAxes: { opsz: 1001 } })), /invalid slide typography/i);
+});
