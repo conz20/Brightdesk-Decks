@@ -1,4 +1,4 @@
-# Brightdesk Decks slide model v2
+# Brightdesk Decks slide model v3
 
 ## Purpose
 
@@ -8,7 +8,7 @@ The slide model gives each slide a stable identity independent of its position i
 
 A Brightdesk Decks document stores:
 
-- `modelVersion`: the slide model version (currently `2`).
+- `modelVersion`: the slide model version (currently `3`).
 - `slides`: an ordered array of slide objects.
 - `current`: the zero-based index of the selected slide.
 
@@ -39,7 +39,7 @@ The navigator's move-up and move-down controls are keyboard accessible. The sele
 
 ## Compatibility and limits
 
-This migration preserves the existing title/body slide content and current slide index for valid legacy files. It does not yet add slide sections, hidden slides, a placeholder/object model, editable shapes, theme masters, transitions, animations or full PowerPoint layout/master round-trip support. PPTX import continues to extract text and assigns the default `title-and-content` layout; export writes the selected layout's supported text placement.
+This migration preserves the existing title/body slide content and current slide index for valid legacy files. It does not yet add slide sections, hidden slides, theme masters, transitions, animations or full PowerPoint layout/master round-trip support. PPTX import continues to extract text and assigns the default `title-and-content` layout; export writes the selected layout's supported text placement.
 
 The model is owned by Brightdesk. DeckCraft is a source of selected reusable technical capabilities; Microsoft PowerPoint remains the main workflow and compatibility reference. The finished UI, storage and product behaviour remain Brightdesk's own.
 
@@ -69,3 +69,16 @@ The Home ribbon contains an accessible Slide layout selector. The current suppor
 - **Section Header** — a large, left-aligned section title with supporting text.
 
 The selected value is stored on the slide, stays with it during reorder/duplicate operations, appears in the thumbnail and is carried to Presenter View and the audience display. PPTX export uses the corresponding text-box geometry. This is an initial, text-only layout foundation: it does not claim native PowerPoint placeholder inheritance, slide masters, multiple content columns, or perfect layout recognition on PPTX import.
+
+
+## Editable slide objects v3
+
+Each slide stores an `objects` array for product-owned shape objects. Legacy v1 and v2 slides are migrated to an empty array without changing slide title, body, notes, layout or identity.
+
+The initial shape tools support rectangles, ellipses, regular polygons and stars. Each slide is limited to 100 objects on a 1280 × 720 coordinate plane. Shape properties include stable local IDs, bounded position and size, fill and outline colours, outline width, and an accessible label. Polygon and star variants use bounded geometry.
+
+Use the Insert ribbon to add a rectangle, ellipse, triangle or star. Select a shape using the pointer or keyboard, then adjust position, size, fill and outline in the Shape formatting panel. Shapes can be moved forward/backward in stacking order and deleted. Generated SVG paths are rendered using DOM-created SVG elements; slide text is never interpreted as markup.
+
+The same shape geometry is carried into Presenter View and the audience display. Audience snapshots omit speaker notes, slide IDs, shape IDs and editor-only labels.
+
+PPTX export writes standard rectangles, ellipses, triangles, common polygons and the default five-point star as native editable PowerPoint shapes. Rounded/custom polygon and star variants are embedded as SVG pictures to preserve appearance. PPTX import still extracts slide text and notes; it does not yet reconstruct PowerPoint shape objects, groups or transforms. This is not full shape round-trip support.
