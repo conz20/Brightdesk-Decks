@@ -371,6 +371,7 @@ test('PowerPoint import assigns the Brightdesk default layout while retaining ex
     assert.equal(imported.slides[0].layout, 'title-and-content');
     assert.equal(imported.slides[0].title, 'Legacy title');
     assert.equal(imported.slides[0].body, 'Legacy body');
+    assert.deepEqual(imported.slides[0].objects, []);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
