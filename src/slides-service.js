@@ -2,7 +2,11 @@
 
 const MAX_SLIDES = 2000;
 const MAX_SPEAKER_NOTES_BYTES = 1024 * 1024;
-const MODEL_VERSION = 2;
+const MODEL_VERSION = 3;
+const slideObjectsService = typeof module === 'object' && module?.exports
+  ? require('./slide-objects-service')
+  : window.BrightdeskSlideObjectsService;
+if (!slideObjectsService) throw new Error('Brightdesk slide object service was not loaded.');
 const DEFAULT_SLIDE_LAYOUT = 'title-and-content';
 const SLIDE_LAYOUTS = Object.freeze(['title-slide', 'title-and-content', 'section-header']);
 const SLIDE_LAYOUT_DEFINITIONS = Object.freeze({
@@ -71,14 +75,17 @@ function createSlide(input = {}, options = {}) {
   if (!isPlainObject(input)) throw new Error('A new slide must be a plain object.');
   validateSlide(input);
   const createId = typeof options.createId === 'function' ? options.createId : createSlideId;
-  return {
+  const slide = {
     ...input,
     title: input.title === undefined ? 'Untitled slide' : input.title,
     body: input.body === undefined ? '' : input.body,
     notes: input.notes === undefined ? '' : input.notes,
     layout: input.layout === undefined ? DEFAULT_SLIDE_LAYOUT : input.layout,
+    objects: input.objects === undefined ? [] : input.objects,
     id: nextUniqueId(createId, new Set())
   };
+  slideObjectsService.normalizeSlideObjects(slide, options.objectOptions || {});
+  return slide;
 }
 
 function duplicateSlide(slide, options = {}) {
@@ -135,6 +142,7 @@ function normalizePresentation(presentation, options = {}) {
   const usedIds = new Set();
   for (const slide of presentation.slides) {
     validateSlide(slide);
+    if (slideObjectsService.normalizeSlideObjects(slide, options.objectOptions || {})) changed = true;
     if (slide.layout === undefined) {
       slide.layout = DEFAULT_SLIDE_LAYOUT;
       changed = true;
