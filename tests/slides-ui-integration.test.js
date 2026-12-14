@@ -116,3 +116,22 @@ test('shape metadata is carried into both presentation windows through the sanit
   assert.match(presenter, /renderSlideShapes\(currentStage, current\.objects/);
   assert.match(audience, /renderSlideShapes\(stage, slide\.objects/);
 });
+
+
+test('selected shapes have direct pointer transform handles and keyboard-editable controls', () => {
+  const renderer = read('src/slide-shapes-renderer.js');
+  const app = read('src/app.js');
+  assert.match(renderer, /data-transform-handle/);
+  assert.match(renderer, /pointerdown/);
+  assert.match(renderer, /pointermove/);
+  assert.match(renderer, /pointerup/);
+  assert.match(renderer, /Rotate/);
+  assert.match(renderer, /resizeShapeByKeyboard/);
+  assert.match(app, /onTransform: updateSelectedSlideShape/);
+  assert.match(app, /slides\.shapeRotation/);
+});
+
+test('editor loads the local slide transform helper before the interactive renderer', () => {
+  const html = read('src/index.html');
+  assert.ok(html.indexOf('slide-object-transform-service.js') < html.indexOf('slide-shapes-renderer.js'));
+});
