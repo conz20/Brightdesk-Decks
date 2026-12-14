@@ -5,6 +5,8 @@ const MAX_PRESENTATION_NOTES_BYTES = 1024 * 1024;
 const THEMES = new Set(['lavender', 'midnight', 'paper']);
 const LANGUAGES = new Set(['en-AU', 'de-DE', 'es-ES', 'fr-FR']);
 const FONT_NAME_PATTERN = /^[a-z0-9 _,'"-]{1,80}$/i;
+const SLIDE_LAYOUTS = new Set(['title-slide', 'title-and-content', 'section-header']);
+const DEFAULT_SLIDE_LAYOUT = 'title-and-content';
 
 function isPlainObject(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -34,7 +36,8 @@ function preparePresentation(payload) {
       || (slide.body !== undefined && typeof slide.body !== 'string')
       || (slide.notes !== undefined && typeof slide.notes !== 'string')
       || (slide.id !== undefined && typeof slide.id !== 'string')
-      || (slide.fontFamily !== undefined && typeof slide.fontFamily !== 'string')) {
+      || (slide.fontFamily !== undefined && typeof slide.fontFamily !== 'string')
+      || (slide.layout !== undefined && !SLIDE_LAYOUTS.has(slide.layout))) {
       throw new Error('The presentation contains an invalid slide.');
     }
 
@@ -52,6 +55,7 @@ function preparePresentation(payload) {
       id: typeof slide.id === 'string' ? slide.id.slice(0, 100) : '',
       title: slide.title || '',
       body: slide.body || '',
+      layout: slide.layout || DEFAULT_SLIDE_LAYOUT,
       notes,
       fontFamily
     });
@@ -81,6 +85,7 @@ function prepareAudiencePresentation(snapshot) {
     slides: snapshot.slides.map(slide => ({
       title: slide.title || '',
       body: slide.body || '',
+      layout: SLIDE_LAYOUTS.has(slide.layout) ? slide.layout : DEFAULT_SLIDE_LAYOUT,
       fontFamily: slide.fontFamily || ''
     }))
   };
