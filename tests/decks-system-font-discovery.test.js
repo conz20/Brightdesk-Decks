@@ -57,25 +57,50 @@ test('root and standalone installers package the JS contract and external native
   assert.deepEqual(builder.linux.deb.depends, ['default', 'libfontconfig1']);
 });
 
-test('all direct installer entry points stage and verify native helpers', () => {
-  for (const script of ['dist', 'dist:win', 'dist:mac', 'dist:linux', 'release']) {
-    assert.match(packageConfig.scripts[script], /native:build/);
-    assert.match(packageConfig.scripts[script], /verify-system-font-helper-packaging\.js|verify:font-helper/);
+test('direct installer entry points select a target-matching system-font helper', () => {
+  assert.match(packageConfig.scripts.dist, /native:build/);
+  assert.match(packageConfig.scripts.release, /native:build/);
+  for (const [script, platform] of [['dist:win', 'win'], ['dist:mac', 'mac'], ['dist:linux', 'linux']]) {
+    assert.ok(packageConfig.scripts[script].includes('ensure-system-font-helper.js ' + platform));
+    assert.match(packageConfig.scripts[script], /verify-system-font-helper-packaging\.js/);
   }
   assert.equal(packageConfig.scripts['native:build'], 'node scripts/build-system-font-discovery.js');
 });
 
-test('ten-app batch builds one native helper before the loop and verifies each installer', () => {
+test('ten-app batch prepares one target helper before the loop and verifies every bundle', () => {
   const batch = fs.readFileSync(path.join(root, 'scripts', 'build-apps.js'), 'utf8');
-  const helperBuild = batch.indexOf('build-system-font-discovery.js');
+  const helperBuild = batch.indexOf('ensure-system-font-helper.js');
   const loop = batch.indexOf('for (const appId of apps)');
   assert.ok(helperBuild >= 0 && helperBuild < loop);
   assert.ok(batch.includes("'--helper-prebuilt'"));
 
   const single = fs.readFileSync(path.join(root, 'scripts', 'build-app.js'), 'utf8');
-  assert.ok(single.includes("process.argv[4] !== '--helper-prebuilt'"));
+  assert.ok(single.includes("process.argv[4] === '--helper-prebuilt'"));
+  assert.ok(single.includes('ensure-system-font-helper.js'));
   assert.ok(single.includes('verify-system-font-helper-packaging.js'));
-  assert.ok(single.includes('The prebuilt system-font helper is missing'));
+
+  const ensure = fs.readFileSync(path.join(root, 'scripts', 'ensure-system-font-helper.js'), 'utf8');
+  assert.ok(ensure.includes('process.platform === target.platform'));
+  assert.ok(ensure.includes('validateStagedHelper(target)'));
+  assert.ok(ensure.includes('before cross-platform packaging'));
+});
+
+test('cross-platform builds require the correct prebuilt target helper and never substitute the host binary', t => {
+  const { TARGETS, validateStagedHelper } = require('../scripts/ensure-system-font-helper');
+  const temp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'brightdesk-decks-prebuilt-'));
+  t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
+
+  const windowsHelper = path.join(temp, 'brightdesk-directwrite-discovery.exe');
+  fs.writeFileSync(windowsHelper, 'Windows helper');
+  assert.equal(validateStagedHelper(TARGETS.win, windowsHelper), windowsHelper);
+
+  const linuxHelper = path.join(temp, 'brightdesk-fontconfig-discovery');
+  fs.writeFileSync(linuxHelper, 'Linux helper');
+  fs.chmodSync(linuxHelper, 0o755);
+  assert.equal(validateStagedHelper(TARGETS.linux, linuxHelper), linuxHelper);
+
+  const missingMacHelper = path.join(temp, 'brightdesk-font-discovery');
+  assert.throws(() => validateStagedHelper(TARGETS.mac, missingMacHelper), /not staged/);
 });
 
 test('the platform build workflow tests all three native collectors before uploading the helper', () => {
