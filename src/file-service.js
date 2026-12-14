@@ -134,6 +134,7 @@ function addSlideShapeToPptx(slide, pptx, shape) {
     y: shape.y / 96,
     w: shape.width / 96,
     h: shape.height / 96,
+    rotate: shape.rotation || 0,
     fill: { color: shape.fill.slice(1) },
     line: shape.strokeWidth === 0
       ? { color: shape.stroke.slice(1), width: 0.1, transparency: 100 }
