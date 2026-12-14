@@ -377,6 +377,7 @@ function updateSelectedSlideShape(id, patch, input) {
       input.value = String(item?.[keys[0]] ?? '');
     }
     setStatus(error.message || t('slides.shapeUpdateFailed'));
+    renderSlides();
   }
 }
 
