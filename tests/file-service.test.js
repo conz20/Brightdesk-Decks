@@ -375,3 +375,38 @@ test('PowerPoint import assigns the Brightdesk default layout while retaining ex
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('PowerPoint export keeps built-in shapes editable and preserves custom shapes as SVG', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pptx-shapes-'));
+  const filePath = path.join(directory, 'shapes.pptx');
+  const id = suffix => `shape-${suffix}-0001`;
+  try {
+    await exportOfficeFile({
+      kind: 'slides',
+      slides: [{
+        title: 'Shapes',
+        body: 'Native shape export',
+        objects: [
+          { id: id('rectangle'), type: 'rectangle', x: 120, y: 120, width: 240, height: 120, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3, label: 'Rectangle' },
+          { id: id('ellipse'), type: 'ellipse', x: 400, y: 120, width: 160, height: 160, fill: '#A7D7C5', stroke: '#39366E', strokeWidth: 2, label: 'Ellipse' },
+          { id: id('triangle'), type: 'polygon', sides: 3, x: 620, y: 120, width: 160, height: 160, fill: '#C8B9F3', stroke: '#39366E', strokeWidth: 2, label: 'Triangle' },
+          { id: id('star'), type: 'star', points: 5, depth: 0.45, x: 840, y: 120, width: 160, height: 160, fill: '#F3A5B5', stroke: '#39366E', strokeWidth: 2, label: 'Star' },
+          { id: id('polygon'), type: 'polygon', sides: 7, x: 1040, y: 120, width: 160, height: 160, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 2, label: 'Seven-sided polygon' }
+        ]
+      }]
+    }, filePath);
+
+    const JSZip = require('jszip');
+    const archive = await JSZip.loadAsync(await fs.readFile(filePath));
+    const xml = await archive.file('ppt/slides/slide1.xml').async('string');
+    assert.match(xml, /prst="rect"/);
+    assert.match(xml, /prst="ellipse"/);
+    assert.match(xml, /prst="triangle"/);
+    assert.match(xml, /prst="star5"/);
+    assert.match(xml, /<p:pic>/);
+    assert.ok(Object.keys(archive.files).some(name => name.startsWith('ppt/media/') && name.endsWith('.svg')));
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
