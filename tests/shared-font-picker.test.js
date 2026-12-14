@@ -50,12 +50,21 @@ test('Decks vendors the shared font sources at exact pinned commits and blob IDs
   for (const [file, expected] of files) {
     assert.equal(blobSha(read(file)), expected, file + ' must match its pinned upstream Git blob');
   }
-  const provenance = JSON.parse(read('src/vendor/brightdesk-font-picker/UPSTREAM.json'));
-  assert.deepEqual(provenance.designSystem, { repository: PINS.designSystem.repository, commit: PINS.designSystem.commit });
-  assert.deepEqual(provenance.typePreview, { repository: PINS.typePreview.repository, commit: PINS.typePreview.commit });
-  assert.deepEqual(provenance.fonts, { repository: PINS.fonts.repository, commit: PINS.fonts.commit });
-});
 
+  const provenance = JSON.parse(read('src/vendor/brightdesk-font-picker/UPSTREAM.json'));
+  for (const key of ['designSystem', 'typePreview', 'fonts']) {
+    assert.equal(provenance[key].repository, PINS[key].repository);
+    assert.equal(provenance[key].commit, PINS[key].commit);
+    assert.ok(Array.isArray(provenance[key].files) && provenance[key].files.length > 0);
+    assert.equal(typeof provenance[key].browserBuild, 'string');
+  }
+  assert.equal(provenance.designSystem.files[0].gitBlobSha, PINS.designSystem.picker.blob);
+  assert.equal(provenance.designSystem.files[1].gitBlobSha, PINS.designSystem.css.blob);
+  assert.equal(provenance.typePreview.files[0].gitBlobSha, PINS.typePreview.catalogue.blob);
+  assert.equal(provenance.typePreview.files[1].gitBlobSha, PINS.typePreview.systemFonts.blob);
+  assert.equal(provenance.fonts.files[0].gitBlobSha, PINS.fonts.catalogue.blob);
+  assert.equal(provenance.fonts.files[1].gitBlobSha, PINS.fonts.details.blob);
+});
 test('Decks browser bundles are classic local scripts with no runtime network imports', () => {
   for (const file of [
     'src/vendor/brightdesk-design-system/font-picker.browser.js',
