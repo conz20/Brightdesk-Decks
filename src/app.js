@@ -2,6 +2,8 @@ const $ = (id) => document.getElementById(id);
 const t = (key) => window.BrightdeskI18n.t(key);
 const slideTypography = window.BrightdeskSlideTypography;
 if (!slideTypography) throw new Error('Brightdesk slide typography helper was not loaded.');
+const decksFontPicker = window.BrightdeskDecksFontPicker;
+if (!decksFontPicker) throw new Error('Brightdesk Decks shared font picker was not loaded.');
 const defaults = {
   pages: { title: 'Untitled document', html: '' },
   sheets: { title: 'Untitled spreadsheet', cells: Array.from({ length: 20 }, () => Array(12).fill('')) },
@@ -166,6 +168,177 @@ function addSlideFontFamilySelect(container) {
   return select;
 }
 
+function getDecksFontPickerInitialValue(slide, target) {
+  const current = slideTypography.getSlideTextTypography(slide, target);
+  const families = decksFontPicker.collection.families;
+  const family = families.find(item => item.familyName === current.fontFamily)
+    || families.find(item => item.familyName === 'Inter')
+    || families[0];
+  const wantsItalic = current.fontStyle !== 'normal';
+  const face = family.faces.find(item => wantsItalic && /italic/i.test(item.faceName))
+    || family.faces.find(item => !wantsItalic && !/italic/i.test(item.faceName))
+    || family.faces[0];
+  const axes = {};
+  const weightAxis = face.axes.find(axis => axis.tag === 'wght');
+  const weight = weightAxis
+    ? Math.min(weightAxis.max, Math.max(weightAxis.min, current.fontWeight))
+    : current.fontWeight;
+  for (const axis of face.axes) {
+    if (axis.tag === 'wght') axes.wght = weight;
+    else {
+      const stored = current.fontAxes?.[axis.tag];
+      axes[axis.tag] = Number.isFinite(stored) && stored >= axis.min && stored <= axis.max
+        ? stored : axis.default;
+    }
+  }
+  return {
+    familyName: family.familyName,
+    faceName: face.faceName,
+    fontSizePt: current.fontSizePt,
+    weight,
+    style: current.fontStyle,
+    axes,
+    text: target === 'title' ? 'A presentation heading' : 'Supporting slide text'
+  };
+}
+
+function applyDecksTextTypography(slide, target, value) {
+  if (!slide || !value || typeof value !== 'object') return false;
+  const family = decksFontPicker.collection.families.find(item => item.familyName === value.familyName);
+  const face = family?.faces.find(item => item.faceName === value.faceName);
+  if (!family || !face || family.availability === 'download-required') {
+    setStatus('Choose one of the eight locally bundled font families and an available face.');
+    return false;
+  }
+
+  const fontSizePt = Number(value.fontSizePt);
+  const fontWeight = Number(value.weight);
+  const fontStyle = value.style;
+  if (!Number.isInteger(fontSizePt) || fontSizePt < 8 || fontSizePt > 96
+    || !Number.isFinite(fontWeight) || fontWeight < 1 || fontWeight > 1000
+    || !['normal', 'italic', 'oblique'].includes(fontStyle)) {
+    setStatus('The selected title or body font settings are outside the supported range.');
+    return false;
+  }
+
+  const fontAxes = {};
+  const axes = value.axes && typeof value.axes === 'object' && !Array.isArray(value.axes) ? value.axes : {};
+  for (const [tag, rawAxis] of Object.entries(axes)) {
+    const axis = face.axes.find(item => item.tag === tag);
+    const axisValue = Number(rawAxis);
+    if (!axis || !Number.isFinite(axisValue) || axisValue < axis.min || axisValue > axis.max) {
+      setStatus('A selected variable-font axis is not supported by this face.');
+      return false;
+    }
+    if (tag === 'wght') {
+      if (Math.abs(axisValue - fontWeight) > 0.001) {
+        setStatus('The variable font weight and selected weight must match.');
+        return false;
+      }
+    } else {
+      fontAxes[tag] = axisValue;
+    }
+  }
+
+  const normalized = slideTypography.normalizeTextTypography({
+    fontFamily: family.familyName,
+    fontSizePt,
+    fontWeight,
+    fontStyle,
+    fontAxes
+  }, slide.fontFamily, {
+    fontSizePt: target === 'title' ? 30 : 20,
+    fontWeight: target === 'title' ? 700 : 400
+  });
+  if (normalized.fontFamily !== family.familyName || normalized.fontSizePt !== fontSizePt
+    || normalized.fontWeight !== fontWeight || normalized.fontStyle !== fontStyle) {
+    setStatus('These typography settings could not be safely saved.');
+    return false;
+  }
+
+  const updated = slideTypography.setSlideTextTypography(slide, target, normalized);
+  Object.assign(slide, updated);
+  return true;
+}
+
+function applyDecksTextElementStyle(element, slide, target) {
+  const property = target === 'title' ? 'titleTypography' : 'bodyTypography';
+  if (!slide || !slide[property] || typeof slide[property] !== 'object') return;
+  const style = slideTypography.getSlideTextTypography(slide, target);
+  element.style.fontFamily = slideTypography.fontFamilyStack(style.fontFamily || slide.fontFamily);
+  element.style.fontSize = style.fontSizePt + 'pt';
+  element.style.fontWeight = String(style.fontWeight);
+  element.style.fontStyle = style.fontStyle;
+  element.style.fontVariationSettings = Object.entries(style.fontAxes)
+    .map(([tag, axisValue]) => '"' + tag + '" ' + axisValue).join(', ');
+}
+
+function addSlideAdvancedTypography(container) {
+  const slide = activeDoc().slides?.[activeDoc().current];
+  if (!slide) return null;
+  const panel = document.createElement('details');
+  panel.className = 'decks-shared-font-picker';
+  const summary = document.createElement('summary');
+  summary.textContent = 'Advanced typography';
+  const body = document.createElement('div');
+  body.className = 'decks-shared-font-picker__body';
+  const target = document.createElement('select');
+  target.className = 'decks-shared-font-picker__target';
+  target.setAttribute('aria-label', 'Text to format');
+  for (const [value, label] of [['title', 'Slide title'], ['body', 'Slide body']]) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    target.append(option);
+  }
+  const note = document.createElement('p');
+  note.className = 'decks-shared-font-picker__note';
+  note.textContent = 'Set the title and body separately. Choose from the eight bundled offline fonts. Aptos remains an OS-installed-only option in the simple font menu. Brightdesk projects retain variable axes; PPTX exports standard family, size, bold and italic only.';
+  const pickerHost = document.createElement('div');
+  let picker;
+  const renderPicker = () => {
+    const currentSlide = activeDoc().slides?.[activeDoc().current];
+    if (!currentSlide) return;
+    picker = decksFontPicker.create({
+      document,
+      initialValue: getDecksFontPickerInitialValue(currentSlide, target.value)
+    });
+    pickerHost.replaceChildren(picker.element);
+  };
+  target.value = 'title';
+  target.addEventListener('change', renderPicker);
+  renderPicker();
+
+  const apply = document.createElement('button');
+  apply.type = 'button';
+  apply.className = 'primary decks-shared-font-picker__apply';
+  apply.textContent = 'Apply to title or body';
+  const status = document.createElement('p');
+  status.className = 'decks-shared-font-picker__status';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.textContent = 'Choose Title or Body, then apply the selected typography.';
+  apply.addEventListener('click', () => {
+    const currentDoc = activeDoc();
+    const currentSlide = currentDoc.slides?.[currentDoc.current];
+    if (!currentSlide || !picker) return;
+    const applied = applyDecksTextTypography(currentSlide, target.value, picker.getValue());
+    if (applied) {
+      persist();
+      renderSlides();
+      renderToolbar();
+      setStatus('Advanced typography applied to the slide ' + target.value + '.');
+      status.textContent = 'The selected typography is saved with this slide.';
+    } else {
+      status.textContent = 'No changes were applied. Check the selected family, face and font settings.';
+    }
+  });
+  body.append(target, note, pickerHost, apply, status);
+  panel.append(summary, body);
+  container.append(panel);
+  return panel;
+}
+
 function renderToolbar() {
   const toolbar = $('toolbar'); toolbar.innerHTML = ''; renderRibbonTabs();
   const label = (key) => t(`common.${key}`);
@@ -241,7 +414,9 @@ function renderToolbar() {
   } else if (app === 'slides') {
     if (tab === 'home') {
       const slides = group('slides'); addButton(slides, label('newSlide'), addSlide); addButton(slides, label('duplicate'), duplicateSlide); addButton(slides, label('delete'), deleteSlide);
-      addSlideFontFamilySelect(group('text'));
+      const textFormatting = group('text');
+      addSlideFontFamilySelect(textFormatting);
+      addSlideAdvancedTypography(textFormatting);
     } else if (tab === 'insert') {
       const insert = group('slideContent'); addButton(insert, label('titleSlide'), () => addSlideWithContent('Title', 'Add a subtitle')); addButton(insert, label('textSlide'), () => addSlideWithContent('New section', 'Add your points here'));
     } else if (tab === 'design') {
@@ -340,6 +515,8 @@ function renderSlides() {
   stage.style.fontFamily = slideTypography.fontFamilyStack(slide.fontFamily);
   const title=document.createElement('textarea');title.className='slide-title';title.value=slide.title||'';title.setAttribute('aria-label','Slide title');title.lang=state.proofingLanguage;
   const body=document.createElement('textarea');body.className='slide-body';body.value=slide.body||'';body.setAttribute('aria-label','Slide text');body.lang=state.proofingLanguage;
+  applyDecksTextElementStyle(title, slide, 'title');
+  applyDecksTextElementStyle(body, slide, 'body');
   title.addEventListener('input',()=>{slide.title=title.value;persist();});body.addEventListener('input',()=>{slide.body=body.value;persist();});
   stage.append(title,body);
   const controls=document.createElement('div');controls.className='slide-controls';
@@ -370,9 +547,12 @@ function presentSlides() {
   document.body.append(overlay);
 
   const draw = () => {
-    slide.style.fontFamily = slideTypography.fontFamilyStack(d.slides[i].fontFamily);
-    title.textContent = d.slides[i].title;
-    body.textContent = d.slides[i].body;
+    const currentSlide = d.slides[i];
+    slide.style.fontFamily = slideTypography.fontFamilyStack(currentSlide.fontFamily);
+    applyDecksTextElementStyle(title, currentSlide, 'title');
+    applyDecksTextElementStyle(body, currentSlide, 'body');
+    title.textContent = currentSlide.title;
+    body.textContent = currentSlide.body;
   };
 
   let closing = false;
