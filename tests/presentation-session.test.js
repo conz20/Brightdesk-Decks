@@ -44,6 +44,7 @@ test('defaults missing title, body, notes, selected slide and theme safely', () 
     title: 'Only slide',
     body: '',
     layout: 'title-and-content',
+    objects: [],
     notes: '',
     fontFamily: ''
   });
@@ -62,6 +63,7 @@ test('rejects empty, malformed and invalidly selected presentations', () => {
   assert.throws(() => preparePresentation({ slides: 'not slides' }), /invalid slide collection/);
   assert.throws(() => preparePresentation({ slides: [{ title: 42 }] }), /invalid slide/);
   assert.throws(() => preparePresentation({ slides: [{ title: 'One', layout: 'remote-layout' }] }), /invalid slide/);
+  assert.throws(() => preparePresentation({ slides: [{ title: 'One', objects: [{ type: 'script' }] }] }), /invalid slide/);
   assert.throws(() => preparePresentation({ slides: [{ title: 'One' }], current: 2 }), /invalid selected slide/);
 });
 
@@ -119,8 +121,8 @@ test('audience snapshot contains slide content but never private speaker notes o
     current: 0,
     theme: 'paper',
     slides: [
-      { title: 'Current', body: 'Audience text', layout: 'title-slide', fontFamily: '' },
-      { title: 'Next', body: 'Next audience text', layout: 'section-header', fontFamily: '' }
+      { title: 'Current', body: 'Audience text', layout: 'title-slide', objects: [{ type: 'rectangle', x: 100, y: 90, width: 220, height: 140, fill: '#F4C25D', stroke: '#39396E', strokeWidth: 3 }], fontFamily: '' },
+      { title: 'Next', body: 'Next audience text', layout: 'section-header', objects: [], fontFamily: '' }
     ]
   });
   assert.equal(JSON.stringify(audienceSnapshot).includes('Confidential presenter note'), false);
