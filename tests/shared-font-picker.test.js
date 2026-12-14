@@ -65,21 +65,29 @@ test('Decks vendors the shared font sources at exact pinned commits and blob IDs
   assert.equal(provenance.fonts.files[0].gitBlobSha, PINS.fonts.catalogue.blob);
   assert.equal(provenance.fonts.files[1].gitBlobSha, PINS.fonts.details.blob);
 });
-test('Decks browser bundles are classic local scripts with no runtime network imports', () => {
-  for (const file of [
+test('Decks browser bundles are classic local scripts and make no runtime network requests', () => {
+  const runtimeBundles = [
     'src/vendor/brightdesk-design-system/font-picker.browser.js',
-    'src/vendor/brightdesk-type-preview/type-preview.browser.js',
-    'src/vendor/brightdesk-fonts/catalogue-data.js'
-  ]) {
+    'src/vendor/brightdesk-type-preview/type-preview.browser.js'
+  ];
+  for (const file of runtimeBundles) {
     const source = read(file);
-    assert.doesNotMatch(source, /^\s*import\s/m);
-    assert.doesNotMatch(source, /^\s*export\s/m);
-    assert.doesNotMatch(source, /https?:\/\//i);
+    assert.doesNotMatch(source, /^\\s*import\\s/m);
+    assert.doesNotMatch(source, /^\\s*export\\s/m);
+    assert.doesNotMatch(source, /https?:\\/\\//i);
+    assert.doesNotMatch(source, /\\bfetch\\s*\\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts/i);
   }
+
+  const catalogue = read('src/vendor/brightdesk-fonts/catalogue-data.js');
+  assert.doesNotMatch(catalogue, /^\\s*import\\s/m);
+  assert.doesNotMatch(catalogue, /^\\s*export\\s/m);
+  assert.doesNotMatch(catalogue, /\\bfetch\\s*\\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts/i);
+  // The catalogue includes source/licence URL metadata, not executable network access.
+  assert.match(catalogue, /"source":/);
+  assert.match(read('src/index.html'), /connect-src 'none'/);
   assert.match(read('src/decks-font-picker.js'), /createFontPicker/);
   assert.doesNotMatch(read('src/decks-font-picker.js'), /onDownload/);
 });
-
 test('Decks picker exposes only the eight already bundled font families with inspected faces', () => {
   const context = {};
   context.window = context;
