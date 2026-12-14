@@ -207,7 +207,7 @@ test('migrates legacy slides to the default PowerPoint-style title-and-content l
   const changed = normalizePresentation(presentation, { createId: ids('slide-layout-0001') });
 
   assert.equal(changed, true);
-  assert.equal(presentation.modelVersion, 4);
+  assert.equal(presentation.modelVersion, 5);
   assert.equal(presentation.slides[0].layout, 'title-and-content');
   assert.equal(presentation.slides[0].title, 'Legacy title');
   assert.equal(presentation.slides[0].body, 'Legacy body');
@@ -248,7 +248,7 @@ test('migrates legacy slide model v2 through current model with an empty object 
   };
   const changed = normalizePresentation(presentation, { createId: ids('slide-shape-migrate-0001') });
   assert.equal(changed, true);
-  assert.equal(presentation.modelVersion, 4);
+  assert.equal(presentation.modelVersion, 5);
   assert.deepEqual(presentation.slides[0].objects, []);
   assert.equal(presentation.slides[0].id, 'slide-existing-0001');
   assert.equal(presentation.slides[0].title, 'Existing');
@@ -293,7 +293,7 @@ test('migrates slide model v3 through v5 by adding a default zero rotation', () 
 });
 
 
-test('upgrades slide model v4 to v5 while retaining validated groups and connector objects', () => {
+test('upgrades slide model v4 to v5 while preserving existing object data', () => {
   const presentation = {
     modelVersion: 4,
     current: 0,
