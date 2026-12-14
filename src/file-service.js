@@ -282,7 +282,7 @@ function xmlNodeArray(value) {
 
 function xmlAttribute(node, name) {
   if (!node || typeof node !== 'object') return undefined;
-  return node[\`@_\${name}\`];
+  return node['@_' + name];
 }
 
 function xmlNumber(value) {
