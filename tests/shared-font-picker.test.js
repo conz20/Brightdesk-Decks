@@ -91,23 +91,28 @@ test('Decks browser bundles are classic local scripts and make no runtime networ
   ];
   for (const file of runtimeBundles) {
     const source = read(file);
-    assert.doesNotMatch(source, /^\\s*import\\s/m);
-    assert.doesNotMatch(source, /^\\s*export\\s/m);
-    assert.doesNotMatch(source, /https?:\\/\\//i);
-    assert.doesNotMatch(source, /\\bfetch\\s*\\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts/i);
+    assert.ok(!source.split('\n').some(line => line.startsWith('import ')));
+    assert.ok(!source.split('\n').some(line => line.startsWith('export ')));
+    assert.ok(!source.includes('http://') && !source.includes('https://'));
+    for (const forbidden of ['fetch(', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'sendBeacon', 'importScripts(']) {
+      assert.ok(!source.includes(forbidden), file + ' must not contain runtime network access');
+    }
   }
 
   const catalogue = read('src/vendor/brightdesk-fonts/catalogue-data.js');
-  assert.doesNotMatch(catalogue, /^\\s*import\\s/m);
-  assert.doesNotMatch(catalogue, /^\\s*export\\s/m);
-  assert.doesNotMatch(catalogue, /\\bfetch\\s*\\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts/i);
-  // The catalogue includes source/licence URL metadata, not executable network access.
-  assert.match(catalogue, /"source":/);
-  assert.match(read('src/index.html'), /connect-src 'none'/);
-  assert.match(read('src/decks-font-picker.js'), /createFontPicker/);
+  assert.ok(!catalogue.split('\n').some(line => line.startsWith('import ')));
+  assert.ok(!catalogue.split('\n').some(line => line.startsWith('export ')));
+  for (const forbidden of ['fetch(', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'sendBeacon', 'importScripts(']) {
+    assert.ok(!catalogue.includes(forbidden), 'catalogue metadata must remain static');
+  }
+  // Static catalogue records may describe upstream sources; those URLs are not network actions.
+  assert.ok(catalogue.includes('"source":'));
+  assert.ok(read('src/index.html').includes("connect-src 'none'"));
+  assert.ok(read('src/decks-font-picker.js').includes('createFontPicker'));
   assert.ok(!read('src/decks-font-picker.js').includes('onDownload'));
   assert.ok(!read('src/decks-font-picker.js').includes('onRefresh'));
 });
+
 test('Decks picker combines eight bundled fonts with five searchable Aptos publisher entries', () => {
   const context = {};
   context.window = context;
