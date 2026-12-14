@@ -10,6 +10,7 @@ const {
   groupSlideObjects,
   ungroupSlideObjects,
   moveSlideObjectGroup,
+  deleteSlideObject,
   MAX_SLIDE_OBJECTS
 } = require('../src/slide-objects-service');
 
