@@ -8,7 +8,7 @@ const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension } = req
 const { BUILTIN_LANGUAGES, validateLanguagePack, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
 const { getUpdaterPreferences } = require('./update-policy');
-const { preparePresentation, applyPresentationControl } = require('./presentation-session');
+const { preparePresentation, prepareAudiencePresentation, applyPresentationControl } = require('./presentation-session');
 let mainWindow;
 let agreementWindow;
 let presenterWindow;
@@ -60,7 +60,7 @@ function broadcastPresentation() {
     presenterWindow.webContents.send('presentation:update', snapshot);
   }
   if (audienceWindow && !audienceWindow.isDestroyed()) {
-    audienceWindow.webContents.send('presentation:update', snapshot);
+    audienceWindow.webContents.send('presentation:update', prepareAudiencePresentation(snapshot));
   }
 }
 
@@ -161,7 +161,7 @@ async function createPresentationWindows(snapshot, sessionId) {
   }
 
   presenter.webContents.send('presentation:init', structuredClone(snapshot));
-  audience.webContents.send('presentation:init', structuredClone(snapshot));
+  audience.webContents.send('presentation:init', prepareAudiencePresentation(snapshot));
   presenter.show();
   audience.show();
   if (audienceDisplay) audience.setFullScreen(true);
