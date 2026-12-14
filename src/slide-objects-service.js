@@ -10,10 +10,10 @@ const MAX_SLIDE_OBJECTS = 100;
 const SLIDE_SHAPE_TYPES = Object.freeze(['rectangle', 'ellipse', 'polygon', 'star']);
 const SHAPE_ID_PATTERN = /^shape-[a-z0-9][a-z0-9_-]{7,95}$/i;
 const SAFE_COLOUR_PATTERN = /^#[0-9a-f]{6}$/i;
-const SHAPE_FIELDS = new Set(['id', 'type', 'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth', 'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation', 'rotation']);
+const SHAPE_FIELDS = new Set(['id', 'type', 'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth', 'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation']);
 const UPDATE_FIELDS = new Set([
   'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth',
-  'label', 'cornerRadius', 'sides', 'points', 'depth'
+  'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation'
 ]);
 
 let fallbackIdCounter = 0;
