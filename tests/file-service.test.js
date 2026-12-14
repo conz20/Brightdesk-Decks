@@ -591,7 +591,7 @@ test('PowerPoint import reconstructs straight connectors and optional arrowheads
   }
 });
 
-test('PowerPoint import reports visual objects it cannot yet reconstruct', async () => {
+test('PowerPoint import reports pictures and grouped shape trees it cannot yet reconstruct', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pptx-import-warnings-'));
   const filePath = path.join(directory, 'mixed-objects.pptx');
   try {
@@ -600,16 +600,32 @@ test('PowerPoint import reports visual objects it cannot yet reconstruct', async
       slides: [{
         title: 'Mixed visuals',
         objects: [
-          { id: 'shape-import-supported1', type: 'rectangle', x: 100, y: 100, width: 180, height: 100, fill: '#FFFFFF', stroke: '#000000', strokeWidth: 2, label: 'Supported' },
-          { id: 'shape-import-custom-001', type: 'polygon', sides: 7, x: 360, y: 100, width: 180, height: 100, fill: '#FFFFFF', stroke: '#000000', strokeWidth: 2, label: 'Custom polygon' }
+          { id: 'shape-import-supported1', type: 'rectangle', x: 100, y: 100, width: 180, height: 100, fill: '#FFFFFF', stroke: '#000000', strokeWidth: 2, label: 'Supported' }
         ]
       }]
     }, filePath);
+
+    const JSZip = require('jszip');
+    const archive = await JSZip.loadAsync(await fs.readFile(filePath));
+    const slidePath = 'ppt/slides/slide1.xml';
+    const slideXml = await archive.file(slidePath).async('string');
+    const unsupportedVisuals = `
+      <p:pic>
+        <p:nvPicPr><p:cNvPr id="5" name="Unsupported picture"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr>
+        <p:blipFill><a:blip r:embed="rId999"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>
+        <p:spPr><a:xfrm><a:off x="100000" y="100000"/><a:ext cx="1000000" cy="1000000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>
+      </p:pic>
+      <p:grpSp><p:nvGrpSpPr/><p:grpSpPr/></p:grpSp>
+    `;
+    assert.ok(slideXml.includes('</p:spTree>'));
+    archive.file(slidePath, slideXml.replace('</p:spTree>', unsupportedVisuals + '</p:spTree>'));
+    await fs.writeFile(filePath, await archive.generateAsync({ type: 'nodebuffer' }));
+
     const imported = await openOfficeFile(filePath);
     assert.equal(imported.slides[0].objects.length, 1);
     assert.equal(imported.slides[0].objects[0].type, 'rectangle');
     assert.ok(Array.isArray(imported.warnings));
-    assert.ok(imported.warnings.some(message => /unsupported PowerPoint visual object/i.test(message)));
+    assert.ok(imported.warnings.some(message => /2 unsupported PowerPoint visual object/i.test(message)));
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
