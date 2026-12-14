@@ -182,3 +182,14 @@ test('duplicating a slide preserves its speaker notes but assigns a new slide id
   assert.equal(copy.notes, 'Mention the year-on-year comparison.');
   assert.notEqual(copy.id, original.id);
 });
+
+
+test('speaker notes byte counting measures UTF-8 text across all slides', () => {
+  const { speakerNotesByteLength, MAX_SPEAKER_NOTES_BYTES } = require('../src/slides-service');
+  assert.equal(speakerNotesByteLength([
+    { notes: 'Hello' },
+    { notes: '😀' },
+    { title: 'Empty notes' }
+  ]), 9);
+  assert.equal(MAX_SPEAKER_NOTES_BYTES, 1024 * 1024);
+});
