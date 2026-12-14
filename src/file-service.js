@@ -9,7 +9,7 @@ const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
 const MAX_SHEET_CELLS = 250_000;
 const MAX_SLIDES = slidesService.MAX_SLIDES;
-const MAX_PRESENTATION_NOTES_BYTES = 1 * 1024 * 1024;
+const MAX_PRESENTATION_NOTES_BYTES = slidesService.MAX_SPEAKER_NOTES_BYTES;
 const KNOWN_APP_IDS = new Set(appCatalog.map(app => app.id));
 const EXCLUDED_APP_IDS = new Set(['teams', 'outlook', 'onedrive']);
 
@@ -283,7 +283,9 @@ async function readPowerPointSpeakerNotes(zip, slidePart) {
     .join('\n')
     .replace(/\r\n/g, '\n')
     .trimEnd();
-  assertDocumentTextLimit(Buffer.byteLength(notes, 'utf8'));
+  if (Buffer.byteLength(notes, 'utf8') > MAX_PRESENTATION_NOTES_BYTES) {
+    throw new Error('A PowerPoint speaker-notes page exceeds the 1 MB limit.');
+  }
   return notes;
 }
 
