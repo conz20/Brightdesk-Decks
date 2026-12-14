@@ -55,7 +55,7 @@ function preparePresentation(payload) {
     const safeObjects = objects.map(shape => {
       try { slideObjectsService.validateSlideObject(shape); }
       catch { throw new Error('The presentation contains an invalid slide.'); }
-      return { ...shape };
+      return { ...shape, rotation: shape.rotation === undefined ? 0 : shape.rotation };
     });
 
     const fontFamily = typeof slide.fontFamily === 'string'
@@ -101,7 +101,8 @@ function prepareAudiencePresentation(snapshot) {
       objects: Array.isArray(slide.objects) ? slide.objects.slice(0, slideObjectsService.MAX_SLIDE_OBJECTS).map(shape => {
         const safeShape = {
           type: shape.type, x: shape.x, y: shape.y, width: shape.width, height: shape.height,
-          fill: shape.fill, stroke: shape.stroke, strokeWidth: shape.strokeWidth
+          fill: shape.fill, stroke: shape.stroke, strokeWidth: shape.strokeWidth,
+          rotation: shape.rotation === undefined ? 0 : shape.rotation
         };
         for (const key of ['sides', 'points', 'depth', 'cornerRadius']) {
           if (shape[key] !== undefined) safeShape[key] = shape[key];
