@@ -16,8 +16,8 @@ test('prepares an immutable-safe presentation snapshot with speaker notes and se
     current: 1,
     theme: 'midnight',
     slides: [
-      { id: 'slide-opening-0001', title: 'Opening', body: 'Welcome', notes: 'Introduce the team.' },
-      { id: 'slide-results-0002', title: 'Results', body: 'Growth', notes: 'Explain the chart.' }
+      { id: 'slide-opening-0001', title: 'Opening', body: 'Welcome', layout: 'title-slide', notes: 'Introduce the team.' },
+      { id: 'slide-results-0002', title: 'Results', body: 'Growth', layout: 'section-header', notes: 'Explain the chart.' }
     ]
   };
 
@@ -27,6 +27,8 @@ test('prepares an immutable-safe presentation snapshot with speaker notes and se
   assert.equal(snapshot.current, 1);
   assert.equal(snapshot.theme, 'midnight');
   assert.equal(snapshot.slides[1].notes, 'Explain the chart.');
+  assert.equal(snapshot.slides[0].layout, 'title-slide');
+  assert.equal(snapshot.slides[1].layout, 'section-header');
   assert.notEqual(snapshot.slides, input.slides);
   assert.notEqual(snapshot.slides[0], input.slides[0]);
 });
@@ -41,6 +43,7 @@ test('defaults missing title, body, notes, selected slide and theme safely', () 
     id: '',
     title: 'Only slide',
     body: '',
+    layout: 'title-and-content',
     notes: '',
     fontFamily: ''
   });
@@ -58,6 +61,7 @@ test('rejects empty, malformed and invalidly selected presentations', () => {
   assert.throws(() => preparePresentation({ slides: [] }), /at least one slide/);
   assert.throws(() => preparePresentation({ slides: 'not slides' }), /invalid slide collection/);
   assert.throws(() => preparePresentation({ slides: [{ title: 42 }] }), /invalid slide/);
+  assert.throws(() => preparePresentation({ slides: [{ title: 'One', layout: 'remote-layout' }] }), /invalid slide/);
   assert.throws(() => preparePresentation({ slides: [{ title: 'One' }], current: 2 }), /invalid selected slide/);
 });
 
@@ -105,8 +109,8 @@ test('audience snapshot contains slide content but never private speaker notes o
     current: 0,
     theme: 'paper',
     slides: [
-      { id: 'slide-private-0001', title: 'Current', body: 'Audience text', notes: 'Confidential presenter note.' },
-      { id: 'slide-next-00002', title: 'Next', body: 'Next audience text', notes: 'Another private note.' }
+      { id: 'slide-private-0001', title: 'Current', body: 'Audience text', layout: 'title-slide', notes: 'Confidential presenter note.' },
+      { id: 'slide-next-00002', title: 'Next', body: 'Next audience text', layout: 'section-header', notes: 'Another private note.' }
     ]
   });
   const audienceSnapshot = prepareAudiencePresentation(presenterSnapshot);
@@ -115,8 +119,8 @@ test('audience snapshot contains slide content but never private speaker notes o
     current: 0,
     theme: 'paper',
     slides: [
-      { title: 'Current', body: 'Audience text', fontFamily: '' },
-      { title: 'Next', body: 'Next audience text', fontFamily: '' }
+      { title: 'Current', body: 'Audience text', layout: 'title-slide', fontFamily: '' },
+      { title: 'Next', body: 'Next audience text', layout: 'section-header', fontFamily: '' }
     ]
   });
   assert.equal(JSON.stringify(audienceSnapshot).includes('Confidential presenter note'), false);
