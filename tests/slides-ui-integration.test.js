@@ -76,3 +76,43 @@ test('Presenter View and the audience display receive layout metadata without ex
   assert.match(audience, /stage\.dataset\.layout = slide\.layout/);
   assert.match(session, /const notes = slide\.notes \|\| ''/);
 });
+
+
+test('Decks offers accessible shape insertion and shape editing controls', () => {
+  const app = read('src/app.js');
+  const renderer = read('src/slide-shapes-renderer.js');
+  assert.match(app, /insertSlideShape\('rectangle'\)/);
+  assert.match(app, /insertSlideShape\('ellipse'\)/);
+  assert.match(app, /updateSelectedSlideShape/);
+  assert.match(app, /moveSelectedSlideShape/);
+  assert.match(app, /deleteSelectedSlideShape/);
+  assert.match(renderer, /aria-pressed/);
+});
+
+test('shape geometry and renderer load locally in editor, Presenter View and audience display', () => {
+  const app = read('src/index.html');
+  const presenter = read('src/presenter.html');
+  const audience = read('src/audience.html');
+  for (const html of [app, presenter, audience]) {
+    assert.match(html, /vendor\/brightdesk-common-libs\/shape-geometry\.js/);
+    assert.match(html, /slide-shapes-renderer\.js/);
+  }
+});
+
+
+test('slide shape selection remains keyboard operable in the renderer', () => {
+  const renderer = read('src/slide-shapes-renderer.js');
+  assert.match(renderer, /path\.setAttribute\('tabindex', '0'\)/);
+  assert.match(renderer, /event\.key === 'Enter' \|\| event\.key === ' '/);
+  assert.doesNotMatch(renderer, /svg\.setAttribute\('focusable', 'false'\)/);
+});
+
+test('shape metadata is carried into both presentation windows through the sanitised audience snapshot', () => {
+  const session = read('src/presentation-session.js');
+  const presenter = read('src/presenter.js');
+  const audience = read('src/audience.js');
+  assert.match(session, /objects: safeObjects/);
+  assert.match(session, /objects: Array\.isArray\(slide\.objects\)/);
+  assert.match(presenter, /renderSlideShapes\(currentStage, current\.objects/);
+  assert.match(audience, /renderSlideShapes\(stage, slide\.objects/);
+});

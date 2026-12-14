@@ -27,9 +27,9 @@ The shared motion stylesheet now animates the entry of the document and product 
 
 A renderer-independent scalar curve helper is available in [Brightdesk Common-Libs](https://github.com/conz20/Brightdesk-Common-Libs/blob/main/docs/MOTION_CURVES_API.md). It provides step, linear and cubic-Bezier interpolation for numeric properties. This is shared mathematical infrastructure for scalar interpolation, exact cubic-Bezier subdivision and normalized curve-handle data conversion only. A small, local DeckCraft-derived PowerPoint-style easing helper is also loaded for future animation work; it provides bounded acceleration, deceleration and bounce interpolation, but is not yet connected to slide playback. Decks does **not** yet implement slide-object keyframes, an animation timeline, animation controls, animated playback or animated export. See [the motion curves integration note](docs/MOTION_CURVES_INTEGRATION.md) and [the DeckCraft source integration record](docs/DECKCRAFT_SOURCE_INTEGRATION.md).
 
-## Shape geometry foundation
+## Editable slide shapes
 
-Brightdesk Common-Libs provides UI-independent SVG paths for rectangles, ellipses, regular polygons and stars. Decks still owns shape insertion, editing, fill/stroke, selection, undo/redo and export. See [the shape geometry integration note](docs/SHAPE_GEOMETRY_INTEGRATION.md).
+Insert rectangles, ellipses, triangles and stars from the Insert ribbon. Select shapes with a pointer or keyboard, adjust their position, size, fill and outline colours, change their stacking order, and delete them from the Shape formatting panel. Shapes stay with their slides, appear in thumbnails and both presentation windows, and export to PowerPoint as editable preset shapes where available; custom polygon/star variants are embedded as SVG. PPTX import does not yet reconstruct incoming PowerPoint shapes. See [the shape integration note](docs/SHAPE_GEOMETRY_INTEGRATION.md).
 
 ## CSS gradient parsing groundwork
 

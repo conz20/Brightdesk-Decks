@@ -30,3 +30,8 @@ button{font:inherit;cursor:pointer}.end-button{border:1px solid #915c62;backgrou
 .current-stage[data-layout="section-header"]{justify-content:center;align-items:flex-start}
 .current-stage[data-layout="section-header"] h1{font-size:clamp(22px,3.8vw,50px);text-align:left}
 .current-stage[data-layout="section-header"] p{text-align:left}
+
+
+.slide-card{position:relative;overflow:hidden}
+.slide-card>.slide-shapes-layer{z-index:4;opacity:.98}
+.slide-card>h1,.slide-card>h2,.slide-card>p{position:relative;z-index:2}

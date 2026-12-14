@@ -82,6 +82,7 @@ function render(data) {
   const next = data.slides[data.current + 1] || null;
 
   currentTitle.textContent = current.title || '';
+  window.BrightdeskSlideShapesRenderer.renderSlideShapes(currentStage, current.objects || [], { decorative: true });
   currentBody.textContent = current.body || '';
   currentStage.dataset.layout = current.layout || 'title-and-content';
   notes.textContent = current.notes || words.noNotes;
@@ -90,11 +91,13 @@ function render(data) {
 
   if (next) {
     nextTitle.textContent = next.title || '';
+    window.BrightdeskSlideShapesRenderer.renderSlideShapes(nextStage, next.objects || [], { decorative: true });
     nextBody.textContent = next.body || '';
     nextStage.dataset.layout = next.layout || 'title-and-content';
     nextStage.hidden = false;
     nextLabel.textContent = words.nextInPresentation;
   } else {
+    window.BrightdeskSlideShapesRenderer.renderSlideShapes(nextStage, [], { decorative: true });
     nextTitle.textContent = words.endTitle;
     nextBody.textContent = words.endBody;
     nextStage.dataset.layout = 'title-and-content';

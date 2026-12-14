@@ -1,0 +1,18 @@
+{
+  "repository": "conz20/Brightdesk-Common-Libs",
+  "commit": "43066ec37559b2a40044e0914a403a73f30c41ed",
+  "sourcePath": "src/shape-geometry.mjs",
+  "sourceGitBlobSha": "ae8540db73151c237e4658d4b3c8bf8e8ee5fa75",
+  "upstreamRepository": "storytold/artcraft",
+  "upstreamTag": "artcraft-v0.41.1",
+  "upstreamCommit": "07ebde1454d4bc99f0d9add90618fb4d871f6b1d",
+  "upstreamSourcePaths": [
+    "frontend/libs/components/video-editor/src/lib/graphics/definitions/rectangle.ts",
+    "frontend/libs/components/video-editor/src/lib/graphics/definitions/ellipse.ts",
+    "frontend/libs/components/video-editor/src/lib/graphics/definitions/polygon.ts",
+    "frontend/libs/components/video-editor/src/lib/graphics/definitions/star.ts"
+  ],
+  "license": "MIT",
+  "licenseFile": "src/vendor/brightdesk-common-libs/shape-geometry.LICENSE-MIT.txt",
+  "runtimeStatus": "Loaded locally in Brightdesk Decks for editable slide-shape rendering; geometry only, with presentation-owned object model and controls."
+}

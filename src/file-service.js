@@ -4,6 +4,8 @@ const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const slideTypography = require('./slide-typography');
 const slidesService = require('./slides-service');
+const slideObjectsService = require('./slide-objects-service');
+const shapeGeometry = require('./vendor/brightdesk-common-libs/shape-geometry');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
@@ -106,6 +108,62 @@ function validateProject(project) {
   try { serialized = JSON.stringify(project); } catch { throw new Error('This Brightdesk project cannot be saved as JSON.'); }
   if (Buffer.byteLength(serialized, 'utf8') > MAX_PROJECT_BYTES) throw new Error('This Brightdesk project exceeds the 50 MB size limit.');
   return project;
+}
+
+function addSlideShapeToPptx(slide, pptx, shape) {
+  slideObjectsService.validateSlideObject(shape);
+  const presetByShape = {
+    rectangle: 'rect',
+    ellipse: 'ellipse',
+    polygon: ({
+      3: 'triangle',
+      5: 'pentagon',
+      6: 'hexagon',
+      8: 'octagon',
+      10: 'decagon',
+      12: 'dodecagon'
+    })[shape.sides],
+    star: shape.points === 5 && shape.depth === 0.45 ? 'star5' : null
+  };
+  const hasRoundedCorners = Number(shape.cornerRadius || 0) > 0;
+  const isDefaultStar = shape.type === 'star' && shape.points === 5 && shape.depth === 0.45;
+  const presetName = hasRoundedCorners ? null : (shape.type === 'star' ? (isDefaultStar ? 'star5' : null) : presetByShape[shape.type]);
+  const preset = presetName && pptx.ShapeType ? pptx.ShapeType[presetName] : null;
+  const options = {
+    x: shape.x / 96,
+    y: shape.y / 96,
+    w: shape.width / 96,
+    h: shape.height / 96,
+    fill: { color: shape.fill.slice(1) },
+    line: shape.strokeWidth === 0
+      ? { color: shape.stroke.slice(1), width: 0.1, transparency: 100 }
+      : { color: shape.stroke.slice(1), width: shape.strokeWidth * 0.75 }
+  };
+
+  if (preset) {
+    slide.addShape(preset, options);
+    return 'native';
+  }
+
+  const pathData = shapeGeometry.createShapePath({
+    type: shape.type,
+    width: shape.width,
+    height: shape.height,
+    sides: shape.sides,
+    points: shape.points,
+    depth: shape.depth,
+    cornerRadius: shape.cornerRadius
+  });
+  const svg = [
+    '<svg xmlns="http://www.w3.org/2000/svg"',
+    ` width="${shape.width}" height="${shape.height}" viewBox="0 0 ${shape.width} ${shape.height}">`,
+    `<path d="${pathData}" fill="${shape.fill}" stroke="${shape.stroke}" stroke-width="${shape.strokeWidth}" stroke-linejoin="round"/></svg>`
+  ].join('');
+  slide.addImage({
+    data: `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`,
+    x: options.x, y: options.y, w: options.w, h: options.h
+  });
+  return 'svg';
 }
 
 function cleanFileName(value) {
@@ -360,9 +418,9 @@ async function openOfficeFile(filePath) {
       if (totalNotesBytes > MAX_PRESENTATION_NOTES_BYTES) {
         throw new Error('The imported presentation speaker notes exceed the 1 MB total limit.');
       }
-      slides.push({ title: texts[0] || ('Slide ' + (slides.length + 1)), body: texts.slice(1).join('\n'), notes, layout: slidesService.DEFAULT_SLIDE_LAYOUT });
+      slides.push({ title: texts[0] || ('Slide ' + (slides.length + 1)), body: texts.slice(1).join('\n'), notes, layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: [] });
     }
-    return { kind: 'slides', title: path.basename(filePath, ext), slides: slides.length ? slides : [{ title: 'Imported presentation', body: '', notes: '' }] };
+    return { kind: 'slides', title: path.basename(filePath, ext), slides: slides.length ? slides : [{ title: 'Imported presentation', body: '', notes: '', layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: [] }] };
   }
   if (ext === '.txt' || ext === '.md' || ext === '.html') {
     assertDocumentTextLimit(buffer.byteLength);
@@ -427,6 +485,9 @@ async function exportOfficeFile(payload, filePath) {
       const layout = slidesService.getSlideLayoutDefinition(data.layout || slidesService.DEFAULT_SLIDE_LAYOUT);
       slide.addText(data.title || '', { ...layout.title, fontFace: slideFontFamily, bold: true, color: '38356F' });
       slide.addText(data.body || '', { ...layout.body, fontFace: slideFontFamily, color: '55566B', breakLine: false });
+      const objects = data.objects === undefined ? [] : data.objects;
+      if (!Array.isArray(objects) || objects.length > slideObjectsService.MAX_SLIDE_OBJECTS) throw new Error('This slide contains an invalid shape collection.');
+      for (const shape of objects) addSlideShapeToPptx(slide, pptx, shape);
       const speakerNotes = data.notes === undefined ? '' : data.notes;
       if (typeof speakerNotes !== 'string') throw new Error('This slide contains invalid speaker notes.');
       if (speakerNotes.length) slide.addNotes(speakerNotes);
@@ -438,4 +499,4 @@ async function exportOfficeFile(payload, filePath) {
   if (kind === 'notes' && (ext === '.md' || ext === '.txt')) { await fs.writeFile(filePath, payload.text || '', 'utf8'); return; }
   throw new Error(`This export format is not available for ${kind}.`);
 }
-module.exports = { cleanFileName, parseCsv, parseTsv, ensureExtension, openOfficeFile, exportOfficeFile, validateProject, assertSheetDimensions };
+module.exports = { cleanFileName, parseCsv, parseTsv, ensureExtension, openOfficeFile, exportOfficeFile, validateProject, assertSheetDimensions, addSlideShapeToPptx };

@@ -11,6 +11,7 @@ function render(data) {
   snapshot = data;
   const slide = data.slides[data.current];
   audienceTitle.textContent = slide.title || '';
+  window.BrightdeskSlideShapesRenderer.renderSlideShapes(stage, slide.objects || [], { decorative: true });
   audienceBody.textContent = slide.body || '';
   stage.dataset.layout = slide.layout || 'title-and-content';
   stage.dataset.theme = ['lavender', 'midnight', 'paper'].includes(data.theme) ? data.theme : 'lavender';

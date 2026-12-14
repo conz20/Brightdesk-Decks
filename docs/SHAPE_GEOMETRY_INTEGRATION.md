@@ -1,18 +1,22 @@
-# Shape geometry foundation
+# Brightdesk Decks editable shape integration
 
-Brightdesk Common-Libs provides pure SVG path geometry for rectangles, ellipses, regular polygons and stars. It is a geometry layer only; it does not create a shape toolbar, insert or edit a slide object, render a canvas, apply fill/stroke styles or persist a presentation.
+Brightdesk Decks uses the pure shape geometry helpers from Brightdesk Common-Libs as its local SVG geometry layer. The helper creates bounded paths and points for rectangles, ellipses, regular polygons and stars. It does not provide a user interface or presentation state.
 
-See the [Common-Libs shape geometry API](https://github.com/conz20/Brightdesk-Common-Libs/blob/main/docs/SHAPE_GEOMETRY_API.md).
+## Implemented in Decks
 
-## What Decks may use
+- The Insert ribbon adds rectangles, ellipses, triangles and stars.
+- Each slide stores shapes in a validated local `objects` collection.
+- The Shape formatting panel allows accessible selection, position and size changes, fill and outline colour changes, stacking order and deletion.
+- The editor and slide thumbnails render local SVG shapes from generated path data.
+- Presenter View and the audience display render the same shape geometry.
+- PowerPoint export writes common shapes as native editable PowerPoint preset shapes. Custom polygon/star variants use SVG pictures.
 
-- Generate bounded path data for built-in shape types.
-- Produce regular polygon and star point arrays for a product-owned SVG renderer.
-- Use consistent geometry for thumbnails and slide editing handles.
-- Supply the resulting geometry to a Brightdesk-controlled renderer with its own fill, stroke, line weight and accessibility description.
+## Limits
 
-## Product ownership
+PPTX import continues to extract slide title/body text and speaker notes. It does not yet rebuild PowerPoint shapes, groups, transforms or arbitrary freeform paths. Drag handles, rotation, grouping, connectors, image objects, theme-aware shape styles and full shape round-trip remain separate work. This geometry helper is not a complete drawing engine.
 
-Decks must own the shape-insertion controls, selection model, object transforms, fill/stroke controls, theme integration, undo/redo commands, accessibility and serialization/export. The shared path helper does not make shapes an implemented customer feature by itself.
+## Source and licence
 
-The module does not copy ArtCraft's UI, icons, colour palette, editor registry, React components or media services. It is Brightdesk-owned geometry with source provenance and MIT attribution recorded in Common-Libs.
+The bundled helper is based on Brightdesk Common-Libs at immutable commit `43066ec37559b2a40044e0914a403a73f30c41ed`, path `src/shape-geometry.mjs`, blob `ae8540db73151c237e4658d4b3c8bf8e8ee5fa75`. Common-Libs records its adaptation from MIT-licensed ArtCraft geometry source. Decks retains the matching upstream MIT notice at `src/vendor/brightdesk-common-libs/shape-geometry.LICENSE-MIT.txt` and local provenance in `src/vendor/brightdesk-common-libs/shape-geometry.UPSTREAM.json`.
+
+Decks uses only the generic geometry helpers. It does not copy ArtCraft product UI, icons, colour palette, React components, application state, editor registry or media services. Shape controls, document schema, styling, selection, persistence and presentation behaviour remain Brightdesk-owned.
