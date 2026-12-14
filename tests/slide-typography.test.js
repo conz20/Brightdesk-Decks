@@ -9,7 +9,11 @@ const {
   fontFamilyStack,
   setSlideFontFamily,
   getSlideFontFamily,
-  getExportFontFamily
+  getExportFontFamily,
+  normalizeTextTypography,
+  setSlideTextTypography,
+  getSlideTextTypography,
+  getExportTextTypography
 } = require('../src/slide-typography');
 
 const root = path.resolve(__dirname, '..');
@@ -96,4 +100,76 @@ test('PPTX export uses a selected slide font and does not embed font binaries', 
   assert.ok(service.includes('slideTypography.getExportFontFamily(data)'));
   assert.ok(service.includes('fontFace: slideFontFamily'));
   assert.ok(!service.includes('embedFont'), 'PPTX export must store the family name only and never embed proprietary/system font files');
+});
+
+
+test('normalizes separate slide title and body typography with bounded font properties', () => {
+  const title = {
+    fontFamily: 'IBM Plex Sans',
+    fontSizePt: 36,
+    fontWeight: 650,
+    fontStyle: 'italic',
+    fontAxes: { opsz: 36, wdth: 92 }
+  };
+  const body = {
+    fontFamily: 'Aptos',
+    fontSizePt: 20,
+    fontWeight: 400,
+    fontStyle: 'normal',
+    fontAxes: { wght: 400, unknown: 20 }
+  };
+  const slide = setSlideTextTypography(
+    { title: 'Quarterly results', body: 'Sales increased.' },
+    'title',
+    title
+  );
+  const updated = setSlideTextTypography(slide, 'body', body);
+  assert.deepEqual(getSlideTextTypography(updated, 'title'), title);
+  assert.deepEqual(getSlideTextTypography(updated, 'body'), {
+    fontFamily: 'Aptos',
+    fontSizePt: 20,
+    fontWeight: 400,
+    fontStyle: 'normal',
+    fontAxes: {}
+  });
+  assert.equal(updated.title, 'Quarterly results');
+  assert.equal(updated.body, 'Sales increased.');
+});
+
+test('uses the legacy slide font as the default for title and body typography', () => {
+  const slide = { fontFamily: 'Playfair Display' };
+  assert.equal(getSlideTextTypography(slide, 'title').fontFamily, 'Playfair Display');
+  assert.equal(getSlideTextTypography(slide, 'body').fontFamily, 'Playfair Display');
+  assert.equal(getSlideTextTypography({}, 'title').fontFamily, null);
+});
+
+test('rejects invalid slide typography targets and returns safe fallbacks', () => {
+  assert.throws(() => setSlideTextTypography({}, 'notes', {}), /target/i);
+  assert.deepEqual(normalizeTextTypography({
+    fontFamily: 'url(javascript:alert(1))',
+    fontSizePt: 100,
+    fontWeight: 1001,
+    fontStyle: 'expression(alert(1))',
+    fontAxes: { opsz: 14, wght: 400, evil: 1, wdth: 1001 }
+  }), {
+    fontFamily: null,
+    fontSizePt: 20,
+    fontWeight: 400,
+    fontStyle: 'normal',
+    fontAxes: { opsz: 14 }
+  });
+});
+
+test('exports a safe PowerPoint-compatible font subset for slide title and body runs', () => {
+  const slide = {
+    fontFamily: 'Inter',
+    titleTypography: { fontFamily: 'IBM Plex Sans', fontSizePt: 32, fontWeight: 700, fontStyle: 'italic', fontAxes: { opsz: 32 } },
+    bodyTypography: { fontFamily: 'Roboto', fontSizePt: 18, fontWeight: 400, fontStyle: 'normal', fontAxes: { wdth: 92 } }
+  };
+  assert.deepEqual(getExportTextTypography(slide, 'title'), {
+    fontFace: 'IBM Plex Sans', fontSize: 32, bold: true, italic: true
+  });
+  assert.deepEqual(getExportTextTypography(slide, 'body'), {
+    fontFace: 'Roboto', fontSize: 18, bold: false, italic: false
+  });
 });
