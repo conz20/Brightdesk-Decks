@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, screen } = require('electron');
 const packageConfig = require('../package.json');
 const { APP_SLUGS } = require('./standalone-downloads');
 const path = require('node:path');
@@ -8,8 +8,13 @@ const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension } = req
 const { BUILTIN_LANGUAGES, validateLanguagePack, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
 const { getUpdaterPreferences } = require('./update-policy');
+const { preparePresentation, applyPresentationControl } = require('./presentation-session');
 let mainWindow;
 let agreementWindow;
+let presenterWindow;
+let audienceWindow;
+let presentationState = null;
+let closingPresentation = false;
 let termsAccepted = false;
 let autoUpdater;
 const updatePublishingConfigured = Array.isArray(packageConfig.build?.publish) && packageConfig.build.publish.some(item => item?.provider === 'github' && item?.owner && item.owner !== 'YOUR_GITHUB_ACCOUNT');
@@ -40,6 +45,162 @@ function createWindow() {
   mainWindow.on('focus', () => { if (autoUpdater) checkForUpdates({ quiet: true }); });
 }
 function senderIsMain(event) { return mainWindow && event.sender === mainWindow.webContents; }
+function isPresentationSender(event) {
+  return Boolean(
+    (presenterWindow && event.sender === presenterWindow.webContents)
+    || (audienceWindow && event.sender === audienceWindow.webContents)
+  );
+}
+
+function broadcastPresentation() {
+  if (!presentationState) return;
+  const snapshot = structuredClone(presentationState);
+  if (presenterWindow && !presenterWindow.isDestroyed()) {
+    presenterWindow.webContents.send('presentation:update', snapshot);
+  }
+  if (audienceWindow && !audienceWindow.isDestroyed()) {
+    audienceWindow.webContents.send('presentation:update', snapshot);
+  }
+}
+
+function endPresentation() {
+  if (closingPresentation || !presentationState) return;
+  closingPresentation = true;
+  const finalIndex = presentationState.current;
+  presentationState = null;
+  const presenter = presenterWindow;
+  const audience = audienceWindow;
+  presenterWindow = null;
+  audienceWindow = null;
+
+  for (const window of [presenter, audience]) {
+    if (window && !window.isDestroyed()) window.close();
+  }
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.show();
+    mainWindow.focus();
+    mainWindow.webContents.send('presentation:ended', { current: finalIndex });
+  }
+}
+
+function attachPresentationWindowLifecycle(window) {
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.on('will-navigate', event => event.preventDefault());
+  window.on('closed', () => {
+    if (presenterWindow === window) presenterWindow = null;
+    if (audienceWindow === window) audienceWindow = null;
+    if (!closingPresentation && presentationState) endPresentation();
+  });
+}
+
+async function createPresentationWindows(snapshot) {
+  const primary = screen.getPrimaryDisplay();
+  const displays = screen.getAllDisplays();
+  const audienceDisplay = displays.find(display => display.id !== primary.id) || null;
+  let presenterBounds;
+  let audienceBounds;
+
+  if (audienceDisplay) {
+    const p = primary.bounds;
+    const a = audienceDisplay.bounds;
+    const presenterWidth = Math.min(1100, Math.max(620, Math.round(p.width * 0.78)));
+    const presenterHeight = Math.min(900, Math.max(560, Math.round(p.height * 0.88)));
+    presenterBounds = {
+      x: p.x + Math.round((p.width - presenterWidth) / 2),
+      y: p.y + Math.round((p.height - presenterHeight) / 2),
+      width: presenterWidth,
+      height: presenterHeight
+    };
+    audienceBounds = { x: a.x, y: a.y, width: a.width, height: a.height };
+  } else {
+    const p = primary.bounds;
+    const split = Math.floor(p.width / 2);
+    presenterBounds = { x: p.x, y: p.y, width: split, height: p.height };
+    audienceBounds = { x: p.x + split, y: p.y, width: p.width - split, height: p.height };
+  }
+
+  presenterWindow = new BrowserWindow({
+    x: presenterBounds.x, y: presenterBounds.y,
+    width: presenterBounds.width, height: presenterBounds.height,
+    minWidth: 440, minHeight: 520,
+    title: 'Brightdesk Decks — Presenter View',
+    backgroundColor: '#171923',
+    autoHideMenuBar: true,
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'presenter-preload.js'),
+      contextIsolation: true, nodeIntegration: false, sandbox: true
+    }
+  });
+  audienceWindow = new BrowserWindow({
+    x: audienceBounds.x, y: audienceBounds.y,
+    width: audienceBounds.width, height: audienceBounds.height,
+    minWidth: 360, minHeight: 260,
+    title: 'Brightdesk Decks — Slide Show',
+    backgroundColor: '#0b0c13',
+    autoHideMenuBar: true,
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'audience-preload.js'),
+      contextIsolation: true, nodeIntegration: false, sandbox: true
+    }
+  });
+
+  const presenter = presenterWindow;
+  const audience = audienceWindow;
+  attachPresentationWindowLifecycle(presenter);
+  attachPresentationWindowLifecycle(audience);
+  await Promise.all([
+    presenter.loadFile(path.join(__dirname, 'presenter.html')),
+    audience.loadFile(path.join(__dirname, 'audience.html'))
+  ]);
+  if (!presentationState || presenter.isDestroyed() || audience.isDestroyed()) {
+    throw new Error('The presentation windows could not be started.');
+  }
+
+  presenter.webContents.send('presentation:init', structuredClone(snapshot));
+  audience.webContents.send('presentation:init', structuredClone(snapshot));
+  presenter.show();
+  audience.show();
+  if (audienceDisplay) audience.setFullScreen(true);
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.hide();
+
+  return { ok: true, displayMode: audienceDisplay ? 'extended-display' : 'side-by-side' };
+}
+
+ipcMain.handle('presentation:start', async (event, payload) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  const snapshot = preparePresentation(payload);
+  if (presentationState) endPresentation();
+  closingPresentation = false;
+  presentationState = snapshot;
+  try {
+    return await createPresentationWindows(snapshot);
+  } catch (error) {
+    endPresentation();
+    throw error;
+  }
+});
+
+ipcMain.on('presentation:control', (event, control) => {
+  if (!isPresentationSender(event) || !presentationState) return;
+  try {
+    presentationState.current = applyPresentationControl(
+      presentationState.current,
+      presentationState.slides.length,
+      control
+    );
+    broadcastPresentation();
+  } catch {
+    // Ignore malformed presentation controls from an isolated renderer.
+  }
+});
+
+ipcMain.on('presentation:end', event => {
+  if (!isPresentationSender(event)) return;
+  endPresentation();
+});
+
 
 function termsFilePath() { return path.join(app.getAppPath(), 'TERMS_AND_CONDITIONS.txt'); }
 async function readTerms() { return fs.readFile(termsFilePath(), 'utf8'); }
