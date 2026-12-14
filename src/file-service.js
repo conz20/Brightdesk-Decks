@@ -444,7 +444,7 @@ function extractPowerPointSlideObjects(parsedSlide, slideSize = POWERPOINT_DEFAU
           stroke: line.stroke,
           strokeWidth: line.strokeWidth,
           endArrow: powerPointConnectorHasArrow(properties)
-        }));
+        });
         continue;
       }
       const fill = powerPointColour(properties['a:solidFill'], '#F4C25D');
@@ -495,7 +495,7 @@ function extractPowerPointSlideObjects(parsedSlide, slideSize = POWERPOINT_DEFAU
         stroke: line.stroke,
         strokeWidth: line.strokeWidth,
         endArrow: !!arrow
-      }));
+      });
     } catch {
       skipped += 1;
     }
