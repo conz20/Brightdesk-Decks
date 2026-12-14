@@ -112,8 +112,8 @@ test('audience snapshot contains slide content but never private speaker notes o
     current: 0,
     theme: 'paper',
     slides: [
-      { id: 'slide-private-0001', title: 'Current', body: 'Audience text', layout: 'title-slide', objects: [{ id: 'shape-private-0001', type: 'rectangle', x: 100, y: 90, width: 220, height: 140, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3, rotation: 45, label: 'Private shape label' }], notes: 'Confidential presenter note.' },
-      { id: 'slide-next-00002', title: 'Next', body: 'Next audience text', layout: 'section-header', notes: 'Another private note.' }
+      { id: 'slide-private-0001', title: 'Current', body: 'Audience text', layout: 'title-slide', objects: [{ id: 'shape-private-0001', type: 'rectangle', x: 100, y: 90, width: 220, height: 140, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3, rotation: 45, groupId: 'group-audience-0001', label: 'Private shape label' }], notes: 'Confidential presenter note.' },
+      { id: 'slide-next-00002', title: 'Next', body: 'Next audience text', layout: 'section-header', objects: [{ id: 'shape-connector-private-0001', type: 'connector', startX: 100, startY: 140, endX: 600, endY: 300, stroke: '#39366E', strokeWidth: 3, label: 'Private connector', groupId: 'group-audience-0001', endArrow: true }], notes: 'Another private note.' }
     ]
   });
   const audienceSnapshot = prepareAudiencePresentation(presenterSnapshot);
@@ -123,11 +123,14 @@ test('audience snapshot contains slide content but never private speaker notes o
     theme: 'paper',
     slides: [
       { title: 'Current', body: 'Audience text', layout: 'title-slide', objects: [{ type: 'rectangle', x: 100, y: 90, width: 220, height: 140, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3, rotation: 45 }], fontFamily: '' },
-      { title: 'Next', body: 'Next audience text', layout: 'section-header', objects: [], fontFamily: '' }
+      { title: 'Next', body: 'Next audience text', layout: 'section-header', objects: [{ type: 'connector', startX: 100, startY: 140, endX: 600, endY: 300, stroke: '#39366E', strokeWidth: 3, endArrow: true }], fontFamily: '' }
     ]
   });
   assert.equal(JSON.stringify(audienceSnapshot).includes('Confidential presenter note'), false);
   assert.equal(JSON.stringify(audienceSnapshot).includes('slide-private-0001'), false);
   assert.equal(JSON.stringify(audienceSnapshot).includes('shape-private-0001'), false);
+  assert.equal(JSON.stringify(audienceSnapshot).includes('group-audience-0001'), false);
+  assert.equal(JSON.stringify(audienceSnapshot).includes('shape-connector-private-0001'), false);
+  assert.equal(JSON.stringify(audienceSnapshot).includes('Private connector'), false);
   assert.equal(JSON.stringify(audienceSnapshot).includes('Private shape label'), false);
 });

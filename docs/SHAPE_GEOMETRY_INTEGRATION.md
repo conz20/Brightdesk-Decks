@@ -20,3 +20,12 @@ PPTX import continues to extract slide title/body text and speaker notes. It doe
 The bundled helper is based on Brightdesk Common-Libs at immutable commit `43066ec37559b2a40044e0914a403a73f30c41ed`, path `src/shape-geometry.mjs`, blob `ae8540db73151c237e4658d4b3c8bf8e8ee5fa75`. Common-Libs records its adaptation from MIT-licensed ArtCraft geometry source. Decks retains the matching upstream MIT notice at `src/vendor/brightdesk-common-libs/shape-geometry.LICENSE-MIT.txt` and local provenance in `src/vendor/brightdesk-common-libs/shape-geometry.UPSTREAM.json`.
 
 Decks uses only the generic geometry helpers. It does not copy ArtCraft product UI, icons, colour palette, React components, application state, editor registry or media services. Shape controls, document schema, styling, selection, persistence and presentation behaviour remain Brightdesk-owned.
+
+
+## Grouping and connector objects
+
+Brightdesk Decks uses slide-local `groupId` metadata to group selected shapes/connectors. A grouped object's drag operation translates all members together, with all candidate positions validated before any member is changed. Ungrouping clears the shared group ID and retains every object.
+
+Straight connectors are standalone objects with two bounded endpoints, line colour, line width and an optional end arrow. The editor renders and selects them separately from filled shapes. The whole line can be moved; its start/end handles can be edited independently. Keyboard endpoint editing is also supported.
+
+PowerPoint export writes connector objects as native line shapes and keeps ordinary preset shapes as native editable shapes. Brightdesk group membership is not yet exported as a native PowerPoint group. PPTX import still does not reconstruct imported shapes/connectors.

@@ -146,15 +146,57 @@ test('slide transform service provides bounded pointer, resize and rotation calc
   assert.match(transforms, /MIN_SHAPE_SIZE = 12/);
 });
 
-test('slide rotation is stored in v4 and carried to Presenter View and the audience display', () => {
+test('slide rotation is stored in v5 and carried to Presenter View and the audience display', () => {
   const slides = read('src/slides-service.js');
   const objects = read('src/slide-objects-service.js');
   const session = read('src/presentation-session.js');
   const presenter = read('src/presenter.js');
   const audience = read('src/audience.js');
-  assert.match(slides, /MODEL_VERSION = 4/);
+  assert.match(slides, /MODEL_VERSION = 5/);
   assert.match(objects, /rotation/);
   assert.match(session, /rotation: shape\.rotation === undefined \? 0 : shape\.rotation/);
   assert.match(presenter, /renderSlideShapes\(currentStage/);
   assert.match(audience, /renderSlideShapes\(stage/);
+});
+
+
+test('slide grouping and connector editing are wired to the Brightdesk editor', () => {
+  const app = read('src/app.js');
+  const service = read('src/slide-objects-service.js');
+  const renderer = read('src/slide-shapes-renderer.js');
+  assert.match(app, /groupSelectedSlideObjects/);
+  assert.match(app, /ungroupSelectedSlideObjects/);
+  assert.match(app, /createSlideConnector/);
+  assert.match(app, /moveSlideObjectGroup/);
+  assert.match(service, /function groupSlideObjects/);
+  assert.match(service, /function moveSlideObjectGroup/);
+  assert.match(renderer, /slide-shape-connector/);
+  assert.match(renderer, /data-transform-handle/);
+});
+
+test('connector visuals reach the audience without group IDs or editor labels', () => {
+  const session = read('src/presentation-session.js');
+  assert.match(session, /if \(shape\.type === 'connector'\)/);
+  assert.match(session, /startX: shape\.startX/);
+  assert.match(session, /endArrow: shape\.endArrow/);
+  assert.match(session, /objects: safeObjects/);
+});
+
+test('slide model v5 supports grouped slide objects and connector objects', () => {
+  const slides = read('src/slides-service.js');
+  const objects = read('src/slide-objects-service.js');
+  assert.match(slides, /MODEL_VERSION = 5/);
+  assert.match(objects, /SLIDE_OBJECT_TYPES.*connector/);
+  assert.match(objects, /GROUP_ID_PATTERN/);
+});
+
+
+test('connector arrow setting is editable and grouped deletion does not leave a singleton group', () => {
+  const app = read('src/app.js');
+  const service = read('src/slide-objects-service.js');
+  const renderer = read('src/slide-shapes-renderer.js');
+  assert.match(app, /slides\.connectorArrow/);
+  assert.match(app, /endArrow: arrowInput\.checked/);
+  assert.match(renderer, /shape\.endArrow/);
+  assert.match(service, /remaining\.length < 2/);
 });

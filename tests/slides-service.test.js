@@ -33,7 +33,7 @@ test('normalises a legacy title/body deck with stable slide IDs and a model vers
   ) });
 
   assert.equal(changed, true);
-  assert.equal(presentation.modelVersion, 4);
+  assert.equal(presentation.modelVersion, 5);
   assert.deepEqual(presentation.slides.map(slide => slide.id), [
     'slide-00000001',
     'slide-00000002'
@@ -45,7 +45,7 @@ test('normalises a legacy title/body deck with stable slide IDs and a model vers
 
 test('normalising an already migrated deck keeps its slide IDs unchanged', () => {
   const presentation = {
-    modelVersion: 4,
+    modelVersion: 5,
     current: 0,
     slides: [{ id: 'slide-existing-0001', title: 'One', body: 'Text', notes: '', layout: 'title-and-content', objects: [] }]
   };
@@ -139,7 +139,7 @@ test('normalisation creates one slide for an empty legacy deck and defaults its 
 
 test('normalisation rejects unsupported future model versions and malformed slide collections', () => {
   assert.throws(
-    () => normalizePresentation({ modelVersion: 5, slides: [] }),
+    () => normalizePresentation({ modelVersion: 6, slides: [] }),
     /newer presentation model/
   );
   assert.throws(
@@ -207,7 +207,7 @@ test('migrates legacy slides to the default PowerPoint-style title-and-content l
   const changed = normalizePresentation(presentation, { createId: ids('slide-layout-0001') });
 
   assert.equal(changed, true);
-  assert.equal(presentation.modelVersion, 4);
+  assert.equal(presentation.modelVersion, 5);
   assert.equal(presentation.slides[0].layout, 'title-and-content');
   assert.equal(presentation.slides[0].title, 'Legacy title');
   assert.equal(presentation.slides[0].body, 'Legacy body');
@@ -240,7 +240,7 @@ test('provides distinct geometry for each supported PowerPoint-style layout', ()
 });
 
 
-test('migrates slide model v2 to v3 with an empty shape collection', () => {
+test('migrates legacy slide model v2 through current model with an empty object collection', () => {
   const presentation = {
     modelVersion: 2,
     current: 0,
@@ -248,7 +248,7 @@ test('migrates slide model v2 to v3 with an empty shape collection', () => {
   };
   const changed = normalizePresentation(presentation, { createId: ids('slide-shape-migrate-0001') });
   assert.equal(changed, true);
-  assert.equal(presentation.modelVersion, 4);
+  assert.equal(presentation.modelVersion, 5);
   assert.deepEqual(presentation.slides[0].objects, []);
   assert.equal(presentation.slides[0].id, 'slide-existing-0001');
   assert.equal(presentation.slides[0].title, 'Existing');
@@ -270,7 +270,7 @@ test('creates and duplicates slides with a shape collection', () => {
 });
 
 
-test('migrates slide model v3 to v4 by adding a default zero rotation', () => {
+test('migrates slide model v3 through v5 by adding a default zero rotation', () => {
   const presentation = {
     modelVersion: 3,
     current: 0,
@@ -286,8 +286,30 @@ test('migrates slide model v3 to v4 by adding a default zero rotation', () => {
   };
   const changed = normalizePresentation(presentation, { createId: ids('slide-rotation-migrate-0001') });
   assert.equal(changed, true);
-  assert.equal(presentation.modelVersion, 4);
+  assert.equal(presentation.modelVersion, 5);
   assert.equal(presentation.slides[0].objects[0].rotation, 0);
   assert.equal(presentation.slides[0].title, 'Existing');
+  assert.equal(presentation.slides[0].notes, 'Keep notes');
+});
+
+
+test('upgrades slide model v4 to v5 while preserving existing object data', () => {
+  const presentation = {
+    modelVersion: 4,
+    current: 0,
+    slides: [{
+      id: 'slide-v4-existing-0001', title: 'Workflow', body: 'Keep content',
+      layout: 'title-and-content', notes: 'Keep notes',
+      objects: [
+        { id: 'shape-v4-rectangle-001', type: 'rectangle', x: 100, y: 100, width: 180, height: 120, fill: '#FFFFFF', stroke: '#000000', strokeWidth: 2, label: 'First' },
+        { id: 'shape-v4-ellipse-0001', type: 'ellipse', x: 400, y: 100, width: 180, height: 120, fill: '#FFFFFF', stroke: '#000000', strokeWidth: 2, label: 'Second' }
+      ]
+    }]
+  };
+  const changed = normalizePresentation(presentation, { createId: ids('slide-v5-migrate-0001') });
+  assert.equal(changed, true);
+  assert.equal(presentation.modelVersion, 5);
+  assert.deepEqual(presentation.slides[0].objects.map(item => item.rotation), [0, 0]);
+  assert.equal(presentation.slides[0].id, 'slide-v4-existing-0001');
   assert.equal(presentation.slides[0].notes, 'Keep notes');
 });

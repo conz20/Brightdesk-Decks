@@ -81,7 +81,7 @@ test('legacy Brightdesk Decks projects receive stable slide IDs during validatio
   validateProject(project);
 
   const deck = project.docs.slides;
-  assert.equal(deck.modelVersion, 4);
+  assert.equal(deck.modelVersion, 5);
   assert.deepEqual(deck.slides.map(slide => slide.title), ['Opening', 'Results']);
   assert.equal(new Set(deck.slides.map(slide => slide.id)).size, 2);
   assert.ok(deck.slides.every(slide => /^slide-[a-z0-9][a-z0-9_-]{7,95}$/i.test(slide.id)));
@@ -107,7 +107,7 @@ test('Brightdesk Decks project save and reopen preserves stable slide identities
     await exportOfficeFile({ project }, filePath);
     const reopened = await openOfficeFile(filePath);
     assert.deepEqual(reopened.docs.slides.slides.map(slide => slide.id), expectedIds);
-    assert.equal(reopened.docs.slides.modelVersion, 4);
+    assert.equal(reopened.docs.slides.modelVersion, 5);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
@@ -116,7 +116,7 @@ test('Brightdesk Decks project save and reopen preserves stable slide identities
 test('Brightdesk Decks rejects projects created with a future slide-model version', () => {
   assert.throws(
     () => validateProject({
-      docs: { slides: { modelVersion: 5, slides: [{ title: 'Future' }], current: 0 } }
+      docs: { slides: { modelVersion: 6, slides: [{ title: 'Future' }], current: 0 } }
     }),
     /newer presentation model/
   );
@@ -435,6 +435,92 @@ test('PowerPoint export preserves shape rotation on native editable shapes', asy
     const archive = await JSZip.loadAsync(await fs.readFile(filePath));
     const xml = await archive.file('ppt/slides/slide1.xml').async('string');
     assert.match(xml, /rot="1800000"/);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test('PowerPoint export writes connector objects as native editable line shapes', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pptx-connectors-'));
+  const filePath = path.join(directory, 'connectors.pptx');
+  try {
+    await exportOfficeFile({
+      kind: 'slides',
+      slides: [{
+        title: 'Flow',
+        objects: [{
+          id: 'shape-connector-export-0001', type: 'connector',
+          startX: 120, startY: 160, endX: 680, endY: 420,
+          stroke: '#39366E', strokeWidth: 3, label: 'Next step', endArrow: true
+        }]
+      }]
+    }, filePath);
+    const JSZip = require('jszip');
+    const archive = await JSZip.loadAsync(await fs.readFile(filePath));
+    const xml = await archive.file('ppt/slides/slide1.xml').async('string');
+    assert.match(xml, /prst="line"/);
+    assert.match(xml, /(?:headEnd|tailEnd) type="triangle"/);
+    assert.doesNotMatch(xml, /<p:pic>/);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test('Brightdesk project save and reopen preserves group membership and connector endpoints', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-object-group-roundtrip-'));
+  const filePath = path.join(directory, 'grouped-connectors.bdesk');
+  const project = {
+    title: 'Grouped flow',
+    docs: {
+      slides: {
+        title: 'Grouped flow',
+        current: 0,
+        slides: [{
+          id: 'slide-group-roundtrip-0001',
+          title: 'Workflow',
+          body: 'Step one to step two',
+          notes: 'Presenter notes stay local.',
+          layout: 'title-and-content',
+          objects: [
+            {
+              id: 'shape-group-roundtrip-001', type: 'rectangle',
+              x: 100, y: 120, width: 180, height: 120,
+              fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3,
+              rotation: 0, groupId: 'group-roundtrip-0001', label: 'Step one'
+            },
+            {
+              id: 'shape-connector-roundtrip-01', type: 'connector',
+              startX: 280, startY: 180, endX: 620, endY: 180,
+              stroke: '#39366E', strokeWidth: 3, endArrow: true,
+              groupId: 'group-roundtrip-0001', label: 'Flow line'
+            },
+            {
+              id: 'shape-group-roundtrip-002', type: 'ellipse',
+              x: 620, y: 120, width: 180, height: 120,
+              fill: '#A7D7C5', stroke: '#39366E', strokeWidth: 3,
+              rotation: 0, groupId: 'group-roundtrip-0001', label: 'Step two'
+            }
+          ]
+        }]
+      }
+    }
+  };
+
+  try {
+    validateProject(project);
+    assert.equal(project.docs.slides.modelVersion, 5);
+    await exportOfficeFile({ project }, filePath);
+    const reopened = await openOfficeFile(filePath);
+    const objects = reopened.docs.slides.slides[0].objects;
+    assert.deepEqual(objects.map(item => item.groupId), [
+      'group-roundtrip-0001', 'group-roundtrip-0001', 'group-roundtrip-0001'
+    ]);
+    assert.deepEqual(
+      [objects[1].startX, objects[1].startY, objects[1].endX, objects[1].endY, objects[1].endArrow],
+      [280, 180, 620, 180, true]
+    );
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }

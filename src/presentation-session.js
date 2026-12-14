@@ -99,6 +99,15 @@ function prepareAudiencePresentation(snapshot) {
       body: slide.body || '',
       layout: SLIDE_LAYOUTS.has(slide.layout) ? slide.layout : DEFAULT_SLIDE_LAYOUT,
       objects: Array.isArray(slide.objects) ? slide.objects.slice(0, slideObjectsService.MAX_SLIDE_OBJECTS).map(shape => {
+        if (shape.type === 'connector') {
+          return {
+            type: 'connector',
+            startX: shape.startX, startY: shape.startY,
+            endX: shape.endX, endY: shape.endY,
+            stroke: shape.stroke, strokeWidth: shape.strokeWidth,
+            ...(shape.endArrow === undefined ? {} : { endArrow: shape.endArrow })
+          };
+        }
         const safeShape = {
           type: shape.type, x: shape.x, y: shape.y, width: shape.width, height: shape.height,
           fill: shape.fill, stroke: shape.stroke, strokeWidth: shape.strokeWidth,

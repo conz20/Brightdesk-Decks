@@ -2,7 +2,7 @@
 
 const MAX_SLIDES = 2000;
 const MAX_SPEAKER_NOTES_BYTES = 1024 * 1024;
-const MODEL_VERSION = 4;
+const MODEL_VERSION = 5;
 const slideObjectsService = typeof module === 'object' && module?.exports
   ? require('./slide-objects-service')
   : window.BrightdeskSlideObjectsService;

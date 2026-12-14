@@ -112,6 +112,25 @@ function validateProject(project) {
 
 function addSlideShapeToPptx(slide, pptx, shape) {
   slideObjectsService.validateSlideObject(shape);
+  if (shape.type === 'connector') {
+    const deltaX = shape.endX - shape.startX;
+    const deltaY = shape.endY - shape.startY;
+    const x = Math.min(shape.startX, shape.endX) / 96;
+    const y = Math.min(shape.startY, shape.endY) / 96;
+    const w = Math.max(Math.abs(deltaX) / 96, 0.001);
+    const h = Math.max(Math.abs(deltaY) / 96, 0.001);
+    const lineType = pptx.ShapeType?.line || 'line';
+    slide.addShape(lineType, {
+      x, y, w, h,
+      flipV: deltaX * deltaY < 0,
+      line: {
+        color: shape.stroke.slice(1),
+        width: shape.strokeWidth * 0.75,
+        ...(shape.endArrow ? { endArrowType: 'triangle' } : {})
+      }
+    });
+    return 'connector';
+  }
   const presetByShape = {
     rectangle: 'rect',
     ellipse: 'ellipse',

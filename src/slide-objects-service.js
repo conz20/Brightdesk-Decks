@@ -8,15 +8,19 @@ const MAX_SLIDE_WIDTH = 1280;
 const MAX_SLIDE_HEIGHT = 720;
 const MAX_SLIDE_OBJECTS = 100;
 const SLIDE_SHAPE_TYPES = Object.freeze(['rectangle', 'ellipse', 'polygon', 'star']);
+const SLIDE_OBJECT_TYPES = Object.freeze([...SLIDE_SHAPE_TYPES, 'connector']);
+const GROUP_ID_PATTERN = /^group-[a-z0-9][a-z0-9_-]{7,95}$/i;
 const SHAPE_ID_PATTERN = /^shape-[a-z0-9][a-z0-9_-]{7,95}$/i;
 const SAFE_COLOUR_PATTERN = /^#[0-9a-f]{6}$/i;
-const SHAPE_FIELDS = new Set(['id', 'type', 'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth', 'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation']);
+const SHAPE_FIELDS = new Set(['id', 'type', 'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth', 'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation', 'groupId']);
+const CONNECTOR_FIELDS = new Set(['id', 'type', 'startX', 'startY', 'endX', 'endY', 'stroke', 'strokeWidth', 'label', 'endArrow', 'groupId']);
 const UPDATE_FIELDS = new Set([
   'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth',
-  'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation'
+  'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation', 'startX', 'startY', 'endX', 'endY', 'endArrow'
 ]);
 
 let fallbackIdCounter = 0;
+let fallbackGroupCounter = 0;
 
 function isPlainObject(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -32,6 +36,13 @@ function createShapeId() {
   return `shape-${timestamp}-${fallbackIdCounter.toString(36).padStart(8, '0')}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function createGroupId() {
+  const cryptoApi = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
+  if (cryptoApi && typeof cryptoApi.randomUUID === 'function') return `group-${cryptoApi.randomUUID()}`;
+  fallbackGroupCounter += 1;
+  return `group-${Date.now().toString(36)}-${fallbackGroupCounter.toString(36).padStart(8, '0')}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 function assertSlide(slide) {
   if (!isPlainObject(slide)) throw new Error('A Brightdesk slide is required to manage slide objects.');
   if (slide.objects === undefined) slide.objects = [];
@@ -40,14 +51,43 @@ function assertSlide(slide) {
 }
 
 function validateSlideObject(shape) {
-  if (!isPlainObject(shape) || !SLIDE_SHAPE_TYPES.includes(shape.type)) {
-    throw new Error('The slide contains an unsupported slide shape.');
+  if (!isPlainObject(shape) || !SLIDE_OBJECT_TYPES.includes(shape.type)) {
+    throw new Error('The slide contains an unsupported slide object.');
   }
-  if (Object.keys(shape).some(key => !SHAPE_FIELDS.has(key))) {
-    throw new Error('The slide shape contains an unsupported property.');
+  const allowedFields = shape.type === 'connector' ? CONNECTOR_FIELDS : SHAPE_FIELDS;
+  if (Object.keys(shape).some(key => !allowedFields.has(key))) {
+    throw new Error('The slide object contains an unsupported property.');
   }
   if (typeof shape.id !== 'string' || !SHAPE_ID_PATTERN.test(shape.id)) {
-    throw new Error('The slide shape has an invalid identity.');
+    throw new Error('The slide object has an invalid identity.');
+  }
+  if (shape.groupId !== undefined && (typeof shape.groupId !== 'string' || !GROUP_ID_PATTERN.test(shape.groupId))) {
+    throw new Error('The slide object has an invalid group identity.');
+  }
+  if (shape.type === 'connector') {
+    for (const key of ['startX', 'startY', 'endX', 'endY']) {
+      if (typeof shape[key] !== 'number' || !Number.isFinite(shape[key]) || shape[key] < 0
+        || shape[key] > (key.endsWith('X') ? MAX_SLIDE_WIDTH : MAX_SLIDE_HEIGHT)) {
+        throw new Error(`The connector endpoint ${key} must remain inside the slide.`);
+      }
+    }
+    if (shape.startX === shape.endX && shape.startY === shape.endY) {
+      throw new Error('A connector must have two different endpoints.');
+    }
+    if (typeof shape.stroke !== 'string' || !SAFE_COLOUR_PATTERN.test(shape.stroke)) {
+      throw new Error('The connector outline must use a six-digit hexadecimal colour.');
+    }
+    if (typeof shape.strokeWidth !== 'number' || !Number.isFinite(shape.strokeWidth)
+      || shape.strokeWidth < 0 || shape.strokeWidth > 24) {
+      throw new Error('The connector outline width must be between 0 and 24.');
+    }
+    if (typeof shape.label !== 'string' || shape.label.length > 120) {
+      throw new Error('The connector label must be text no longer than 120 characters.');
+    }
+    if (shape.endArrow !== undefined && typeof shape.endArrow !== 'boolean') {
+      throw new Error('The connector arrow setting must be boolean.');
+    }
+    return;
   }
   for (const key of ['x', 'y']) {
     if (typeof shape[key] !== 'number' || !Number.isFinite(shape[key]) || shape[key] < 0) {
@@ -110,18 +150,29 @@ function normalizeSlideObjects(slide, options = {}) {
   for (let index = 0; index < slide.objects.length; index += 1) {
     const shape = slide.objects[index];
     if (!isPlainObject(shape)) throw new Error('The slide contains an invalid shape object.');
-    const normalized = {
-      ...shape,
-      x: shape.x === undefined ? 500 : shape.x,
-      y: shape.y === undefined ? 240 : shape.y,
-      width: shape.width === undefined ? 280 : shape.width,
-      height: shape.height === undefined ? 180 : shape.height,
-      fill: shape.fill === undefined ? '#F4C25D' : shape.fill,
-      stroke: shape.stroke === undefined ? '#39366E' : shape.stroke,
-      strokeWidth: shape.strokeWidth === undefined ? 3 : shape.strokeWidth,
-      rotation: shape.rotation === undefined ? 0 : shape.rotation,
-      label: shape.label === undefined ? (shape.type === 'polygon' ? 'Polygon' : shape.type === 'star' ? 'Star' : shape.type === 'ellipse' ? 'Ellipse' : 'Rectangle') : shape.label
-    };
+    const normalized = shape.type === 'connector'
+      ? {
+        ...shape,
+        startX: shape.startX === undefined ? 300 : shape.startX,
+        startY: shape.startY === undefined ? 360 : shape.startY,
+        endX: shape.endX === undefined ? 900 : shape.endX,
+        endY: shape.endY === undefined ? 360 : shape.endY,
+        stroke: shape.stroke === undefined ? '#39366E' : shape.stroke,
+        strokeWidth: shape.strokeWidth === undefined ? 3 : shape.strokeWidth,
+        label: shape.label === undefined ? 'Connector' : shape.label
+      }
+      : {
+        ...shape,
+        x: shape.x === undefined ? 500 : shape.x,
+        y: shape.y === undefined ? 240 : shape.y,
+        width: shape.width === undefined ? 280 : shape.width,
+        height: shape.height === undefined ? 180 : shape.height,
+        fill: shape.fill === undefined ? '#F4C25D' : shape.fill,
+        stroke: shape.stroke === undefined ? '#39366E' : shape.stroke,
+        strokeWidth: shape.strokeWidth === undefined ? 3 : shape.strokeWidth,
+        rotation: shape.rotation === undefined ? 0 : shape.rotation,
+        label: shape.label === undefined ? (shape.type === 'polygon' ? 'Polygon' : shape.type === 'star' ? 'Star' : shape.type === 'ellipse' ? 'Ellipse' : 'Rectangle') : shape.label
+      };
     if (shape.type === 'polygon' && normalized.sides === undefined) normalized.sides = 5;
     if (shape.type === 'star') {
       if (normalized.points === undefined) normalized.points = 5;
@@ -140,7 +191,8 @@ function normalizeSlideObjects(slide, options = {}) {
     }
     used.add(normalized.id);
     validateSlideObject(normalized);
-    if (Object.keys(normalized).some(key => normalized[key] !== shape[key])) changed = true;
+    if (Object.keys(normalized).some(key => normalized[key] !== shape[key])
+      || Object.keys(shape).some(key => !Object.prototype.hasOwnProperty.call(normalized, key))) changed = true;
     slide.objects[index] = normalized;
   }
   return changed;
@@ -192,6 +244,104 @@ function updateSlideObject(slide, id, patch) {
   return shape;
 }
 
+function createSlideConnector(slide, geometry = {}, options = {}) {
+  if (!isPlainObject(slide) || !isPlainObject(geometry)) {
+    throw new Error('A valid Brightdesk slide and connector geometry are required.');
+  }
+  assertSlide(slide);
+  if (slide.objects.length >= MAX_SLIDE_OBJECTS) {
+    throw new Error('A Brightdesk slide cannot contain more than 100 objects.');
+  }
+  const allowed = new Set(['startX', 'startY', 'endX', 'endY', 'stroke', 'strokeWidth', 'label', 'endArrow']);
+  if (Object.keys(geometry).some(key => !allowed.has(key))) {
+    throw new Error('The connector contains an unsupported property.');
+  }
+  const createId = typeof options.createId === 'function' ? options.createId : createShapeId;
+  const connector = {
+    id: createId(),
+    type: 'connector',
+    startX: geometry.startX === undefined ? 300 : geometry.startX,
+    startY: geometry.startY === undefined ? 360 : geometry.startY,
+    endX: geometry.endX === undefined ? 900 : geometry.endX,
+    endY: geometry.endY === undefined ? 360 : geometry.endY,
+    stroke: geometry.stroke === undefined ? '#39366E' : geometry.stroke,
+    strokeWidth: geometry.strokeWidth === undefined ? 3 : geometry.strokeWidth,
+    label: geometry.label === undefined ? 'Connector' : geometry.label,
+    ...(geometry.endArrow === undefined ? {} : { endArrow: geometry.endArrow })
+  };
+  validateSlideObject(connector);
+  slide.objects.push(connector);
+  return connector;
+}
+
+function groupSlideObjects(slide, objectIds, options = {}) {
+  assertSlide(slide);
+  if (!Array.isArray(objectIds) || objectIds.length < 2) {
+    throw new Error('Select at least two slide objects to create a group.');
+  }
+  const unique = [...new Set(objectIds)];
+  if (unique.length !== objectIds.length) throw new Error('A group must contain distinct slide objects.');
+  const members = unique.map(id => slide.objects.find(item => item.id === id));
+  if (members.some(item => !item)) throw new Error('A selected slide object could not be found.');
+  members.forEach(validateSlideObject);
+  const createId = typeof options.createId === 'function' ? options.createId : createGroupId;
+  const existingGroupIds = new Set(slide.objects.map(item => item.groupId).filter(Boolean));
+  let groupId = null;
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const candidate = createId();
+    if (typeof candidate === 'string' && GROUP_ID_PATTERN.test(candidate) && !existingGroupIds.has(candidate)) {
+      groupId = candidate;
+      break;
+    }
+  }
+  if (!groupId) throw new Error('A unique slide object group identity could not be created.');
+  const previousGroups = new Set(members.map(item => item.groupId).filter(Boolean));
+  for (const item of slide.objects) {
+    if (item.groupId && previousGroups.has(item.groupId)) delete item.groupId;
+  }
+  for (const item of members) item.groupId = groupId;
+  return groupId;
+}
+
+function ungroupSlideObjects(slide, objectIds) {
+  assertSlide(slide);
+  if (!Array.isArray(objectIds) || objectIds.length === 0) return 0;
+  const selected = objectIds.map(id => slide.objects.find(item => item.id === id));
+  if (selected.some(item => !item)) throw new Error('A selected slide object could not be found.');
+  const groupIds = new Set(selected.map(item => item.groupId).filter(Boolean));
+  if (!groupIds.size) return 0;
+  let changed = 0;
+  for (const item of slide.objects) {
+    if (item.groupId && groupIds.has(item.groupId)) {
+      delete item.groupId;
+      changed += 1;
+    }
+  }
+  return changed;
+}
+
+function moveSlideObjectGroup(slide, id, dx, dy) {
+  assertSlide(slide);
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) {
+    throw new Error('The group movement must use finite slide coordinates.');
+  }
+  const selected = slide.objects.find(item => item.id === id);
+  if (!selected) throw new Error('The selected slide object could not be found.');
+  const members = selected.groupId
+    ? slide.objects.filter(item => item.groupId === selected.groupId)
+    : [selected];
+  const candidates = members.map(item => {
+    const patch = item.type === 'connector'
+      ? { startX: item.startX + dx, startY: item.startY + dy, endX: item.endX + dx, endY: item.endY + dy }
+      : { x: item.x + dx, y: item.y + dy };
+    const candidate = { ...item, ...patch };
+    validateSlideObject(candidate);
+    return { item, patch };
+  });
+  candidates.forEach(({ item, patch }) => Object.assign(item, patch));
+  return members;
+}
+
 function moveSlideObject(slide, id, direction) {
   assertSlide(slide);
   const index = slide.objects.findIndex(shape => shape.id === id);
@@ -207,8 +357,13 @@ function moveSlideObject(slide, id, direction) {
 function deleteSlideObject(slide, id) {
   assertSlide(slide);
   const index = slide.objects.findIndex(shape => shape.id === id);
-  if (index < 0) throw new Error('The selected slide shape could not be found.');
-  return slide.objects.splice(index, 1)[0];
+  if (index < 0) throw new Error('The selected slide object could not be found.');
+  const [removed] = slide.objects.splice(index, 1);
+  if (removed.groupId) {
+    const remaining = slide.objects.filter(item => item.groupId === removed.groupId);
+    if (remaining.length < 2) remaining.forEach(item => { delete item.groupId; });
+  }
+  return removed;
 }
 
 return {
@@ -216,7 +371,12 @@ return {
   MAX_SLIDE_HEIGHT,
   MAX_SLIDE_OBJECTS,
   SLIDE_SHAPE_TYPES,
+  SLIDE_OBJECT_TYPES,
   createSlideObject,
+  createSlideConnector,
+  groupSlideObjects,
+  ungroupSlideObjects,
+  moveSlideObjectGroup,
   normalizeSlideObjects,
   updateSlideObject,
   moveSlideObject,
