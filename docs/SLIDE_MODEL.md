@@ -1,4 +1,4 @@
-# Brightdesk Decks slide model v3
+# Brightdesk Decks slide model v4
 
 ## Purpose
 
@@ -8,7 +8,7 @@ The slide model gives each slide a stable identity independent of its position i
 
 A Brightdesk Decks document stores:
 
-- `modelVersion`: the slide model version (currently `3`).
+- `modelVersion`: the slide model version (currently `4`).
 - `slides`: an ordered array of slide objects.
 - `current`: the zero-based index of the selected slide.
 
@@ -20,6 +20,7 @@ Older presentations without `modelVersion` or slide IDs are migrated in memory w
 
 - Missing and malformed IDs are generated.
 - Legacy model v2 slides migrate to model v3 with an empty `objects` array while preserving slide IDs, title, body, notes and layout.
+- Legacy model v3 shapes migrate to model v4 with a zero-degree `rotation` value; existing geometry, colours, labels, layout, notes and slide identities remain unchanged.
 - Legacy slides without a layout are migrated to `title-and-content`; existing title, body, notes, fonts and slide identities remain unchanged.
 - Unsupported layout identifiers are rejected rather than silently interpreted.
 - Duplicate IDs are repaired while preserving slide order and content.
@@ -74,14 +75,14 @@ The Home ribbon contains an accessible Slide layout selector. The current suppor
 The selected value is stored on the slide, stays with it during reorder/duplicate operations, appears in the thumbnail and is carried to Presenter View and the audience display. PPTX export uses the corresponding text-box geometry. This is an initial, text-only layout foundation: it does not claim native PowerPoint placeholder inheritance, slide masters, multiple content columns, or perfect layout recognition on PPTX import.
 
 
-## Editable slide objects v3
+## Editable slide objects v4
 
 Each slide stores an `objects` array for product-owned shape objects. Legacy v1 and v2 slides are migrated to an empty array without changing slide title, body, notes, layout or identity.
 
-The initial shape tools support rectangles, ellipses, regular polygons and stars. Each slide is limited to 100 objects on a 1280 × 720 coordinate plane. Shape properties include stable local IDs, bounded position and size, fill and outline colours, outline width, and an accessible label. Polygon and star variants use bounded geometry.
+The initial shape tools support rectangles, ellipses, regular polygons and stars. Each slide is limited to 100 objects on a 1280 × 720 coordinate plane. Shape properties include stable local IDs, bounded position and size, rotation from -180 to 180 degrees, fill and outline colours, outline width, and an accessible label. Polygon and star variants use bounded geometry.
 
-Use the Insert ribbon to add a rectangle, ellipse, triangle or star. Select a shape using the pointer or keyboard, then adjust position, size, fill and outline in the Shape formatting panel. Shapes can be moved forward/backward in stacking order and deleted. Generated SVG paths are rendered using DOM-created SVG elements; slide text is never interpreted as markup.
+Use the Insert ribbon to add a rectangle, ellipse, triangle or star. Select a shape using the pointer or keyboard. Drag the shape to move it, use its eight side/corner handles to resize it, and drag the round handle above it to rotate it. Keyboard users can move shapes with the arrow keys and resize through focused handles; the Shape formatting panel also provides exact position, size and rotation values plus fill and outline controls. Shapes can be moved forward/backward in stacking order and deleted. Generated SVG paths are rendered using DOM-created SVG elements; slide text is never interpreted as markup.
 
-The same shape geometry is carried into Presenter View and the audience display. Audience snapshots omit speaker notes, slide IDs, shape IDs and editor-only labels.
+Rotation is stored with the shape, carried into Presenter View and the audience display, and preserved in PowerPoint export. Audience snapshots omit speaker notes, slide IDs, shape IDs and editor-only labels.
 
 PPTX export writes standard rectangles, ellipses, triangles, common polygons and the default five-point star as native editable PowerPoint shapes. Rounded/custom polygon and star variants are embedded as SVG pictures to preserve appearance. PPTX import still extracts slide text and notes; it does not yet reconstruct PowerPoint shape objects, groups or transforms. This is not full shape round-trip support.
