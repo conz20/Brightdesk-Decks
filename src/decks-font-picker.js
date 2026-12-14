@@ -116,8 +116,6 @@
         collection,
         initialValue: options.initialValue || {},
         onChange: options.onChange,
-        onDownload: options.onDownload,
-        onRefresh: options.onRefresh,
         onOpenSource: options.onOpenSource,
         connectionMode: options.connectionMode === 'offline' ? 'offline' : 'online'
       });
