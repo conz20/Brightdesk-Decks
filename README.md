@@ -68,12 +68,12 @@ These are configured build targets, not confirmation that a package has passed i
 ## Current first-use workflows
 
 - Create a presentation and edit slide titles and body text. Choose a font family for each slide from the Home ribbon; the choice is saved with that slide and used in presentation mode and PPTX export. Aptos is a local-system reference only and is never bundled by Brightdesk.
-- Add, duplicate and delete slides.
+- Add, duplicate and delete slides. Select slides from the left-hand thumbnail navigator and move them earlier or later with accessible controls; slide identities remain stable as the deck is rearranged.
 - Choose from the included basic slide themes.
 - Start presentation mode from the current deck.
 - Import and export supported PowerPoint files; unsupported advanced objects and formatting may not be preserved.
 
-**Known boundaries:** Decks is an early slide-editor foundation. Advanced layouts, transitions, embedded media, animation and full PowerPoint round-trip fidelity are not promised.
+**Known boundaries:** The current navigator provides slide selection and accessible step-by-step reordering, not drag-and-drop. Decks remains an early slide-editor foundation: advanced layouts, transitions, embedded media, animation and full PowerPoint round-trip fidelity are not promised.
 ## Desktop installers
 
 | Platform | Installer |
