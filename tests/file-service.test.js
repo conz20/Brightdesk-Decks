@@ -67,6 +67,61 @@ test('Brightdesk project validation rejects malformed document collections and u
   assert.throws(() => validateProject({ title: 'Bad', docs: { unknown: { title: 'Unknown' } } }), /unsupported app module/);
 });
 
+test('legacy Brightdesk Decks projects receive stable slide IDs during validation', () => {
+  const project = {
+    docs: {
+      slides: {
+        title: 'Quarterly review',
+        slides: [{ title: 'Opening', body: 'Welcome' }, { title: 'Results', body: 'Growth' }],
+        current: 1
+      }
+    }
+  };
+
+  validateProject(project);
+
+  const deck = project.docs.slides;
+  assert.equal(deck.modelVersion, 1);
+  assert.deepEqual(deck.slides.map(slide => slide.title), ['Opening', 'Results']);
+  assert.equal(new Set(deck.slides.map(slide => slide.id)).size, 2);
+  assert.ok(deck.slides.every(slide => /^slide-[a-z0-9][a-z0-9_-]{7,95}$/i.test(slide.id)));
+  assert.equal(deck.current, 1);
+});
+
+test('Brightdesk Decks project save and reopen preserves stable slide identities', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-decks-id-roundtrip-'));
+  const filePath = path.join(directory, 'deck.bdesk');
+  const project = {
+    docs: {
+      slides: {
+        title: 'Project update',
+        slides: [{ title: 'Opening', body: 'Welcome' }, { title: 'Plan', body: 'Next steps' }],
+        current: 0
+      }
+    }
+  };
+
+  try {
+    validateProject(project);
+    const expectedIds = project.docs.slides.slides.map(slide => slide.id);
+    await exportOfficeFile({ project }, filePath);
+    const reopened = await openOfficeFile(filePath);
+    assert.deepEqual(reopened.docs.slides.slides.map(slide => slide.id), expectedIds);
+    assert.equal(reopened.docs.slides.modelVersion, 1);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('Brightdesk Decks rejects projects created with a future slide-model version', () => {
+  assert.throws(
+    () => validateProject({
+      docs: { slides: { modelVersion: 2, slides: [{ title: 'Future' }], current: 0 } }
+    }),
+    /newer presentation model/
+  );
+});
+
 test('Brightdesk project validation enforces core document size and shape limits', () => {
   assert.throws(() => validateProject({ docs: { pages: { html: 'x'.repeat(10 * 1024 * 1024 + 1) } } }), /10 MB limit/);
   assert.throws(() => validateProject({ docs: { sheets: { cells: [['=SUM(A1:A2)', { bad: true }]] } } }), /unsupported cell value/);
