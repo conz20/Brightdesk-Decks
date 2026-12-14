@@ -393,7 +393,7 @@ test('PowerPoint export keeps built-in shapes editable and preserves custom shap
           { id: id('ellipse'), type: 'ellipse', x: 400, y: 120, width: 160, height: 160, fill: '#A7D7C5', stroke: '#39366E', strokeWidth: 2, label: 'Ellipse' },
           { id: id('triangle'), type: 'polygon', sides: 3, x: 620, y: 120, width: 160, height: 160, fill: '#C8B9F3', stroke: '#39366E', strokeWidth: 2, label: 'Triangle' },
           { id: id('star'), type: 'star', points: 5, depth: 0.45, x: 840, y: 120, width: 160, height: 160, fill: '#F3A5B5', stroke: '#39366E', strokeWidth: 2, label: 'Star' },
-          { id: id('polygon'), type: 'polygon', sides: 7, x: 1040, y: 120, width: 160, height: 160, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 2, label: 'Seven-sided polygon' }
+          { id: id('polygon'), type: 'polygon', sides: 7, x: 1040, y: 120, width: 160, height: 160, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 2, rotation: 30, label: 'Seven-sided polygon' }
         ]
       }]
     }, filePath);
@@ -408,6 +408,7 @@ test('PowerPoint export keeps built-in shapes editable and preserves custom shap
     assert.match(xml, /prst="star5"/);
     assert.match(xml, /<p:pic>/);
     assert.ok(Object.keys(archive.files).some(name => name.startsWith('ppt/media/') && name.endsWith('.svg')));
+    assert.match(xml, /rot="1800000"/);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
