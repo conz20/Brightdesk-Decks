@@ -54,7 +54,7 @@ Each slide may contain a `notes` string. The notes are separate from the on-slid
 - Notes remain in the local Brightdesk project file.
 - PowerPoint import resolves the notes-slide part through the slide's own internal OOXML relationship. External relationships are ignored.
 - PowerPoint export uses the declared PptxGenJS `slide.addNotes(string)` API to create speaker notes for slides with non-empty notes.
-- Each slide's notes and the presentation's combined notes are bounded to 10 MB.
+- Each slide's notes and the presentation's combined notes are bounded to 1 MB so the local-first editor can safely retain notes with its other on-device state.
 - Notes are not inserted into the audience slide canvas or the normal slide title/body fields.
 
 This is the first notes implementation. A dedicated Presenter View that displays speaker notes during a show and full fidelity for rich PowerPoint notes formatting remain future work.
