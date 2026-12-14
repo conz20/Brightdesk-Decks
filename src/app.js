@@ -9,6 +9,18 @@ if (!decksFontAvailability) throw new Error('Brightdesk Decks font availability 
 let decksSystemFontCollection = null;
 let decksInstalledAptosFamilies = [];
 let decksSystemFontStatus = 'checking';
+let activeDecksFontPicker = null;
+
+function decksFontConnectionMode() {
+  return window.navigator && window.navigator.onLine === false ? 'offline' : 'online';
+}
+
+function refreshDecksFontConnectionMode() {
+  if (activeDecksFontPicker) activeDecksFontPicker.setConnectionMode(decksFontConnectionMode());
+}
+
+window.addEventListener('online', refreshDecksFontConnectionMode);
+window.addEventListener('offline', refreshDecksFontConnectionMode);
 const defaults = {
   pages: { title: 'Untitled document', html: '' },
   sheets: { title: 'Untitled spreadsheet', cells: Array.from({ length: 20 }, () => Array(12).fill('')) },
@@ -213,8 +225,20 @@ async function refreshDecksSystemFontAvailability() {
     decksSystemFontStatus = 'unavailable';
     console.warn('Brightdesk could not confirm locally installed Aptos fonts.', error);
   }
+  try {
+    const installedFamilies = decksSystemFontCollection?.families || [];
+    slideTypography.setInstalledSystemFontFamilies(installedFamilies.map(family => family.familyName));
+    decksFontPicker.setSystemFonts(decksSystemFontCollection);
+  } catch (error) {
+    decksSystemFontCollection = null;
+    decksSystemFontStatus = 'unavailable';
+    decksInstalledAptosFamilies = [];
+    slideTypography.setInstalledSystemFontFamilies([]);
+    decksFontPicker.setSystemFonts(null);
+    console.warn('Brightdesk could not validate the discovered font families; unconfirmed fonts stay unavailable.', error);
+  }
   decksInstalledAptosFamilies = decksFontAvailability.getInstalledAptosFamilies(decksSystemFontCollection);
-  updateSlideFontFamilyControl();
+  renderToolbar();
 }
 
 function addSlideFontFamilySelect(container) {
@@ -254,8 +278,11 @@ function addSlideFontFamilySelect(container) {
 function getDecksFontPickerInitialValue(slide, target) {
   const current = slideTypography.getSlideTextTypography(slide, target);
   const families = decksFontPicker.collection.families;
-  const family = families.find(item => item.familyName === current.fontFamily)
-    || families.find(item => item.familyName === 'Inter')
+  const family = families.find(item => item.familyName === current.fontFamily
+    && item.availability !== 'publisher-source-required'
+    && Array.isArray(item.faces) && item.faces.length > 0)
+    || families.find(item => item.familyName === 'Inter' && item.faces.length > 0)
+    || families.find(item => Array.isArray(item.faces) && item.faces.length > 0)
     || families[0];
   const wantsItalic = current.fontStyle !== 'normal';
   const face = family.faces.find(item => wantsItalic && /italic/i.test(item.faceName))
@@ -289,8 +316,12 @@ function applyDecksTextTypography(slide, target, value) {
   if (!slide || !value || typeof value !== 'object') return false;
   const family = decksFontPicker.collection.families.find(item => item.familyName === value.familyName);
   const face = family?.faces.find(item => item.faceName === value.faceName);
+  if (family && family.availability === 'publisher-source-required') {
+    setStatus('This font is not installed. Use Open official source in the font browser and follow Microsoft’s installation instructions.');
+    return false;
+  }
   if (!family || !face || family.availability === 'download-required') {
-    setStatus('Choose one of the eight locally bundled font families and an available face.');
+    setStatus('Choose a locally bundled or installed system font with an available face.');
     return false;
   }
 
@@ -376,7 +407,7 @@ function addSlideAdvancedTypography(container) {
   }
   const note = document.createElement('p');
   note.className = 'decks-shared-font-picker__note';
-  note.textContent = 'Set the title and body separately. Choose from the eight bundled offline fonts. Aptos remains an OS-installed-only option in the simple font menu. Brightdesk projects retain variable axes; PPTX exports standard family, size, bold and italic only.';
+  note.textContent = 'Set the title and body separately. Browse the eight bundled fonts and fonts installed on this computer. Aptos is selectable only when local discovery confirms it; otherwise use Open official source to visit Microsoft. Brightdesk does not host Aptos files. Browsing works offline; signed font downloads and catalogue refresh are not connected in this product yet. Brightdesk projects retain variable axes; PPTX exports standard family, size, bold and italic only.';
   const pickerHost = document.createElement('div');
   let picker;
   const renderPicker = () => {
@@ -384,8 +415,16 @@ function addSlideAdvancedTypography(container) {
     if (!currentSlide) return;
     picker = decksFontPicker.create({
       document,
-      initialValue: getDecksFontPickerInitialValue(currentSlide, target.value)
+      initialValue: getDecksFontPickerInitialValue(currentSlide, target.value),
+      connectionMode: decksFontConnectionMode(),
+      onOpenSource: request => {
+        if (!window.brightdesk || typeof window.brightdesk.openOfficialFontSource !== 'function') {
+          throw new Error('The official publisher source is not available in this Brightdesk build.');
+        }
+        return window.brightdesk.openOfficialFontSource(request.publisherSourceId);
+      }
     });
+    activeDecksFontPicker = picker;
     pickerHost.replaceChildren(picker.element);
   };
   target.value = 'title';
