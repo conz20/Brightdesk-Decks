@@ -511,8 +511,20 @@ function renderSlides() {
   notesEditor.placeholder = t('slides.speakerNotesPlaceholder');
   notesEditor.setAttribute('aria-label', t('slides.speakerNotes'));
   notesEditor.lang = state.proofingLanguage;
+  let lastValidNotes = slide.notes || '';
   notesEditor.addEventListener('input', () => {
-    slide.notes = notesEditor.value;
+    const candidate = notesEditor.value;
+    slide.notes = lastValidNotes;
+    const previousBytes = slideService.speakerNotesByteLength(doc.slides);
+    slide.notes = candidate;
+    const candidateBytes = slideService.speakerNotesByteLength(doc.slides);
+    if (candidateBytes > slideService.MAX_SPEAKER_NOTES_BYTES && candidateBytes > previousBytes) {
+      slide.notes = lastValidNotes;
+      notesEditor.value = lastValidNotes;
+      setStatus('Speaker notes have reached the 1 MB local limit.');
+      return;
+    }
+    lastValidNotes = candidate;
     persist();
   });
   notesPanel.append(notesHeader, notesEditor);
