@@ -285,10 +285,16 @@ function groupSlideObjects(slide, objectIds, options = {}) {
   if (members.some(item => !item)) throw new Error('A selected slide object could not be found.');
   members.forEach(validateSlideObject);
   const createId = typeof options.createId === 'function' ? options.createId : createGroupId;
-  const groupId = createId();
-  if (typeof groupId !== 'string' || !GROUP_ID_PATTERN.test(groupId)) {
-    throw new Error('A valid slide object group identity could not be created.');
+  const existingGroupIds = new Set(slide.objects.map(item => item.groupId).filter(Boolean));
+  let groupId = null;
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const candidate = createId();
+    if (typeof candidate === 'string' && GROUP_ID_PATTERN.test(candidate) && !existingGroupIds.has(candidate)) {
+      groupId = candidate;
+      break;
+    }
   }
+  if (!groupId) throw new Error('A unique slide object group identity could not be created.');
   const previousGroups = new Set(members.map(item => item.groupId).filter(Boolean));
   for (const item of slide.objects) {
     if (item.groupId && previousGroups.has(item.groupId)) delete item.groupId;
