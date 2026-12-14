@@ -21,7 +21,7 @@ This product follows the [Brightdesk visual and interaction standard](https://gi
 
 ### Live interaction motion
 
-The shared motion stylesheet now animates the entry of the document and product workspaces, the Get apps and Languages views, and native disclosure-panel content. Product buttons use the shared timing and easing scale while preserving the existing horizontal navigation hover treatment. Update checks and downloads show a decorative loading spinner beside the live status text; presentation mode uses the shared open/close overlay and closes immediately when reduced motion is requested.
+The shared motion stylesheet now animates the entry of the document and product workspaces, the Get apps and Languages views, and native disclosure-panel content. Product buttons use the shared timing and easing scale while preserving the existing horizontal navigation hover treatment. Update checks and downloads show a decorative loading spinner beside the live status text; presentation mode opens separate local Presenter View and audience windows with synchronised slide navigation.
 
 ## Slide animation groundwork
 
@@ -70,10 +70,10 @@ These are configured build targets, not confirmation that a package has passed i
 - Create a presentation and edit slide titles and body text. Choose a font family for each slide from the Home ribbon; the choice is saved with that slide and used in presentation mode and PPTX export. Aptos is a local-system reference only and is never bundled by Brightdesk.
 - Add, duplicate and delete slides. Select slides from the left-hand thumbnail navigator and move them earlier or later with accessible controls; slide identities remain stable as the deck is rearranged. Add per-slide speaker notes below the canvas; notes stay with their slide and are preserved in Brightdesk projects and supported PowerPoint files.
 - Choose from the included basic slide themes.
-- Start presentation mode from the current deck.
+- Start Presenter View from the Slide Show ribbon. Presenter View shows the current and next slide plus private speaker notes; the separate audience window shows only the current slide. Use the arrow keys or navigation buttons to move through the deck and Esc to end the show.
 - Import and export supported PowerPoint files; unsupported advanced objects and formatting may not be preserved.
 
-**Known boundaries:** The current navigator provides slide selection and accessible step-by-step reordering, not drag-and-drop. Speaker notes are plain text at this stage; rich note formatting and a dedicated Presenter View are not yet included.  Decks remains an early slide-editor foundation: advanced layouts, transitions, embedded media, animation and full PowerPoint round-trip fidelity are not promised.
+**Known boundaries:** The current navigator provides slide selection and accessible step-by-step reordering, not drag-and-drop. Speaker notes are plain text at this stage; rich note formatting and presenter annotations are not yet included.  Decks remains an early slide-editor foundation: advanced layouts, transitions, embedded media, animation and full PowerPoint round-trip fidelity are not promised.
 ## Desktop installers
 
 | Platform | Installer |
