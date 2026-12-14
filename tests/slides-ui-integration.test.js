@@ -200,3 +200,10 @@ test('connector arrow setting is editable and grouped deletion does not leave a 
   assert.match(renderer, /shape\.endArrow/);
   assert.match(service, /remaining\.length < 2/);
 });
+
+
+test('PowerPoint import warnings are surfaced after the imported deck is opened', () => {
+  const app = read('src/app.js');
+  assert.match(app, /return Array\.isArray\(data\.warnings\) \? data\.warnings : \[\]/);
+  assert.match(app, /File opened with \$\{warnings\.length\} import warning/);
+});
