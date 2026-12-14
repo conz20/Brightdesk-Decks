@@ -91,7 +91,7 @@
     }
     group.append(path);
 
-    if (!selected || options.interactive !== true) return;
+    if (!selected) return;
 
     const selection = createElement('rect', {
       x: 0, y: 0, width: shape.width, height: shape.height,
@@ -100,6 +100,7 @@
     });
     selection.classList.add('slide-shape-selection');
     group.append(selection);
+    if (options.interactive !== true) return;
 
     const line = createElement('line', {
       x1: shape.width / 2, y1: 0, x2: shape.width / 2, y2: -34,
