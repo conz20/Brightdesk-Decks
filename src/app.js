@@ -1,5 +1,9 @@
 const $ = (id) => document.getElementById(id);
 const t = (key) => window.BrightdeskI18n.t(key);
+const slideTypography = window.BrightdeskSlideTypography;
+if (!slideTypography) throw new Error('Brightdesk slide typography helper was not loaded.');
+const slideService = window.BrightdeskSlidesService;
+if (!slideService) throw new Error('Brightdesk slide model service was not loaded.');
 const defaults = {
   pages: { title: 'Untitled document', html: '' },
   sheets: { title: 'Untitled spreadsheet', cells: Array.from({ length: 20 }, () => Array(12).fill('')) },
@@ -123,6 +127,47 @@ function renderRibbonTabs() {
     button.addEventListener('click', () => { state.ribbonTab = tabKey; renderToolbar(); }); tabs.append(button);
   });
 }
+function addSlideFontFamilySelect(container) {
+  const doc = activeDoc();
+  const slide = doc.slides?.[doc.current];
+  if (!slide) return null;
+
+  const wrapper = document.createElement('label');
+  wrapper.className = 'slide-font-setting';
+  wrapper.textContent = 'Font family';
+  const select = document.createElement('select');
+  select.className = 'slide-font-family-select';
+  select.setAttribute('aria-label', 'Slide font family');
+
+  const themeDefault = document.createElement('option');
+  themeDefault.value = '';
+  themeDefault.textContent = 'Theme default (Inter)';
+  select.append(themeDefault);
+
+  slideTypography.FONT_FAMILIES.forEach(family => {
+    const option = document.createElement('option');
+    option.value = family;
+    option.textContent = ['Aptos', 'Aptos Display', 'Aptos Mono', 'Aptos Narrow', 'Aptos Serif'].includes(family)
+      ? family + ' (local system only)'
+      : family;
+    select.append(option);
+  });
+
+  select.value = slideTypography.getSlideFontFamily(slide) || '';
+  select.addEventListener('change', () => {
+    const currentDoc = activeDoc();
+    const currentIndex = currentDoc.current;
+    const currentSlide = currentDoc.slides[currentIndex];
+    currentDoc.slides[currentIndex] = slideTypography.setSlideFontFamily(currentSlide, select.value);
+    persist();
+    renderSlides();
+    setStatus(select.value ? select.value + ' selected for this slide' : 'Theme font restored for this slide');
+  });
+  wrapper.append(select);
+  container.append(wrapper);
+  return select;
+}
+
 function renderToolbar() {
   const toolbar = $('toolbar'); toolbar.innerHTML = ''; renderRibbonTabs();
   const label = (key) => t(`common.${key}`);
@@ -198,6 +243,7 @@ function renderToolbar() {
   } else if (app === 'slides') {
     if (tab === 'home') {
       const slides = group('slides'); addButton(slides, label('newSlide'), addSlide); addButton(slides, label('duplicate'), duplicateSlide); addButton(slides, label('delete'), deleteSlide);
+      addSlideFontFamilySelect(group('text'));
     } else if (tab === 'insert') {
       const insert = group('slideContent'); addButton(insert, label('titleSlide'), () => addSlideWithContent('Title', 'Add a subtitle')); addButton(insert, label('textSlide'), () => addSlideWithContent('New section', 'Add your points here'));
     } else if (tab === 'design') {
@@ -261,7 +307,20 @@ function applyEditorZoom() { editor.style.fontSize = `${14 * state.editorZoom / 
 function changeSheetZoom(delta) { state.sheetZoom = Math.max(70, Math.min(160, state.sheetZoom + delta)); applySheetZoom(); }
 function applySheetZoom() { sheetWrap.style.zoom = `${state.sheetZoom}%`; setStatus(`Sheet zoom ${state.sheetZoom}%`); }
 function insertNoteText(value) { const input = $('notes-editor'); const start = input.selectionStart, end = input.selectionEnd; input.setRangeText(value, start, end, 'end'); activeDoc().text = input.value; persist(); input.focus(); }
-function addSlideWithContent(title, body) { activeDoc().slides.push({ title, body }); activeDoc().current = activeDoc().slides.length - 1; renderSlides(); renderToolbar(); persist(); }
+function addSlideWithContent(title, body) {
+  const doc = activeDoc();
+  slideService.normalizePresentation(doc);
+  if (doc.slides.length >= slideService.MAX_SLIDES) {
+    setStatus(`A presentation can contain up to ${slideService.MAX_SLIDES.toLocaleString()} slides.`);
+    return;
+  }
+  const nextIndex = doc.current + 1;
+  doc.slides.splice(nextIndex, 0, slideService.createSlide({ title, body }));
+  doc.current = nextIndex;
+  renderSlides();
+  renderToolbar();
+  persist();
+}
 function setSlideTheme(theme) { state.slideTheme = theme; renderSlides(); setStatus(`${theme[0].toUpperCase()}${theme.slice(1)} theme selected`); }
 function setCell(row,col,value) { while (activeDoc().cells.length <= row) activeDoc().cells.push([]); while (activeDoc().cells[row].length <= col) activeDoc().cells[row].push(''); activeDoc().cells[row][col]=value; persist(); }
 function refreshSheetValues() {
@@ -289,92 +348,276 @@ function renderSheet() {
   }); table.append(tbody); sheetWrap.innerHTML=''; sheetWrap.append(table);
 }
 function renderSlides() {
-  const doc=activeDoc(); if(!Array.isArray(doc.slides)||!doc.slides.length)doc.slides=[{title:t('common.newSlide'),body:''}];
-  doc.current=Math.min(Math.max(0,doc.current||0),doc.slides.length-1); const slide=doc.slides[doc.current];
-  slideWrap.innerHTML='';
-  const stage=document.createElement('div');stage.className=`slide-stage theme-${state.slideTheme}`;
-  const title=document.createElement('textarea');title.className='slide-title';title.value=slide.title||'';title.setAttribute('aria-label','Slide title');title.lang=state.proofingLanguage;
-  const body=document.createElement('textarea');body.className='slide-body';body.value=slide.body||'';body.setAttribute('aria-label','Slide text');body.lang=state.proofingLanguage;
-  title.addEventListener('input',()=>{slide.title=title.value;persist();});body.addEventListener('input',()=>{slide.body=body.value;persist();});
-  stage.append(title,body);
-  const controls=document.createElement('div');controls.className='slide-controls';
-  const prev=document.createElement('button');prev.textContent='← Previous';prev.disabled=doc.current===0;prev.onclick=()=>{doc.current--;renderSlides();renderToolbar();};
-  const count=document.createElement('span');count.textContent=`Slide ${doc.current+1} of ${doc.slides.length}`;
-  const next=document.createElement('button');next.textContent='Next →';next.disabled=doc.current===doc.slides.length-1;next.onclick=()=>{doc.current++;renderSlides();renderToolbar();};
-  controls.append(prev,count,next);slideWrap.append(stage,controls);
-}
-function addSlide(){activeDoc().slides.push({title:`Slide ${activeDoc().slides.length+1}`,body:''});activeDoc().current=activeDoc().slides.length-1;renderSlides();renderToolbar();persist();}
-function duplicateSlide(){const d=activeDoc(),copy=clone(d.slides[d.current]);d.slides.splice(d.current+1,0,copy);d.current++;renderSlides();renderToolbar();persist();}
-function deleteSlide(){const d=activeDoc();if(d.slides.length===1){alert('A presentation needs at least one slide.');return;}d.slides.splice(d.current,1);d.current=Math.max(0,d.current-1);renderSlides();renderToolbar();persist();}
-function presentSlides() {
-  const d = activeDoc();
-  let i = d.current;
-  const overlay = document.createElement('div');
-  overlay.className = 'presentation-overlay bd-motion-overlay';
-  overlay.dataset.state = 'closed';
+  const doc = activeDoc();
+  if (slideService.normalizePresentation(doc)) persist();
+  const slide = doc.slides[doc.current];
+  slideWrap.replaceChildren();
 
-  const slide = document.createElement('div');
-  slide.className = 'presentation-slide';
-  const title = document.createElement('h1');
-  const body = document.createElement('p');
-  const footer = document.createElement('div');
-  footer.className = 'presentation-footer';
-  footer.textContent = 'Click or press an arrow key to move · Esc to exit';
-  slide.append(title, body, footer);
-  overlay.append(slide);
-  document.body.append(overlay);
+  const workspace = document.createElement('div');
+  workspace.className = 'slide-workspace';
 
-  const draw = () => {
-    title.textContent = d.slides[i].title;
-    body.textContent = d.slides[i].body;
+  const navigator = document.createElement('nav');
+  navigator.className = 'slide-navigator';
+  navigator.setAttribute('aria-label', 'Slide navigation');
+
+  const navigatorHeader = document.createElement('div');
+  navigatorHeader.className = 'slide-navigator-header';
+  const navigatorTitle = document.createElement('h2');
+  navigatorTitle.textContent = t('slides.navigatorTitle');
+  const slideCount = document.createElement('span');
+  slideCount.className = 'slide-navigator-count';
+  slideCount.textContent = String(doc.slides.length);
+  navigatorHeader.append(navigatorTitle, slideCount);
+
+  const addButton = document.createElement('button');
+  addButton.type = 'button';
+  addButton.className = 'slide-navigator-add';
+  addButton.textContent = '+ ' + t('slides.addSlide');
+  addButton.addEventListener('click', addSlide);
+
+  const thumbnailList = document.createElement('ol');
+  thumbnailList.className = 'slide-thumbnail-list';
+  thumbnailList.setAttribute('aria-label', 'Presentation slides');
+
+  doc.slides.forEach((item, index) => {
+    const listItem = document.createElement('li');
+    listItem.className = 'slide-thumbnail-item';
+
+    const selectButton = document.createElement('button');
+    selectButton.type = 'button';
+    selectButton.className = 'slide-thumbnail';
+    selectButton.setAttribute('aria-label', t('slides.selectSlide').replace('{number}', String(index + 1)).replace('{title}', item.title || 'Untitled slide'));
+    if (index === doc.current) selectButton.setAttribute('aria-current', 'true');
+
+    const preview = document.createElement('span');
+    preview.className = 'slide-thumbnail-preview';
+    const previewTitle = document.createElement('span');
+    previewTitle.className = 'slide-thumbnail-preview-title';
+    previewTitle.textContent = item.title || `Slide ${index + 1}`;
+    const previewBody = document.createElement('span');
+    previewBody.className = 'slide-thumbnail-preview-body';
+    previewBody.textContent = item.body || '';
+    preview.append(previewTitle, previewBody);
+
+    const caption = document.createElement('span');
+    caption.className = 'slide-thumbnail-caption';
+    caption.textContent = t('slides.slideNumber').replace('{number}', String(index + 1));
+    selectButton.append(preview, caption);
+    selectButton.addEventListener('click', () => {
+      if (doc.current === index) return;
+      doc.current = index;
+      renderSlides();
+      renderToolbar();
+    });
+
+    const reorder = document.createElement('div');
+    reorder.className = 'slide-thumbnail-reorder';
+    const moveUp = document.createElement('button');
+    moveUp.type = 'button';
+    moveUp.className = 'slide-reorder-button';
+    moveUp.textContent = '↑';
+    moveUp.title = t('slides.moveUp').replace('{number}', String(index + 1));
+    moveUp.setAttribute('aria-label', moveUp.title);
+    moveUp.disabled = index === 0;
+    moveUp.addEventListener('click', () => reorderSlide(index, index - 1));
+
+    const moveDown = document.createElement('button');
+    moveDown.type = 'button';
+    moveDown.className = 'slide-reorder-button';
+    moveDown.textContent = '↓';
+    moveDown.title = t('slides.moveDown').replace('{number}', String(index + 1));
+    moveDown.setAttribute('aria-label', moveDown.title);
+    moveDown.disabled = index === doc.slides.length - 1;
+    moveDown.addEventListener('click', () => reorderSlide(index, index + 1));
+
+    reorder.append(moveUp, moveDown);
+    listItem.append(selectButton, reorder);
+    thumbnailList.append(listItem);
+  });
+
+  navigator.append(navigatorHeader, addButton, thumbnailList);
+
+  const main = document.createElement('section');
+  main.className = 'slide-main';
+  main.setAttribute('aria-label', t('slides.slideEditor'));
+
+  const stage = document.createElement('div');
+  stage.className = `slide-stage theme-${state.slideTheme}`;
+  stage.style.fontFamily = slideTypography.fontFamilyStack(slide.fontFamily);
+
+  const title = document.createElement('textarea');
+  title.className = 'slide-title';
+  title.value = slide.title || '';
+  title.setAttribute('aria-label', 'Slide title');
+  title.lang = state.proofingLanguage;
+
+  const body = document.createElement('textarea');
+  body.className = 'slide-body';
+  body.value = slide.body || '';
+  body.setAttribute('aria-label', 'Slide text');
+  body.lang = state.proofingLanguage;
+
+  title.addEventListener('input', () => {
+    slide.title = title.value;
+    persist();
+    updateSlideThumbnail(doc.current, slide);
+  });
+  body.addEventListener('input', () => {
+    slide.body = body.value;
+    persist();
+    updateSlideThumbnail(doc.current, slide);
+  });
+  stage.append(title, body);
+
+  const controls = document.createElement('div');
+  controls.className = 'slide-controls';
+  const previous = document.createElement('button');
+  previous.type = 'button';
+  previous.textContent = '← Previous';
+  previous.disabled = doc.current === 0;
+  previous.onclick = () => {
+    doc.current -= 1;
+    renderSlides();
+    renderToolbar();
   };
+  const count = document.createElement('span');
+  count.setAttribute('aria-live', 'polite');
+  count.textContent = `Slide ${doc.current + 1} of ${doc.slides.length}`;
+  const next = document.createElement('button');
+  next.type = 'button';
+  next.textContent = 'Next →';
+  next.disabled = doc.current === doc.slides.length - 1;
+  next.onclick = () => {
+    doc.current += 1;
+    renderSlides();
+    renderToolbar();
+  };
+  const notesPanel = document.createElement('section');
+  notesPanel.className = 'slide-notes';
+  notesPanel.setAttribute('aria-label', t('slides.speakerNotes'));
 
-  let closing = false;
-  const close = () => {
-    if (closing) return;
-    closing = true;
-    overlay.dataset.state = 'closed';
-    document.removeEventListener('keydown', key);
+  const notesHeader = document.createElement('div');
+  notesHeader.className = 'slide-notes-header';
+  const notesTitle = document.createElement('h2');
+  notesTitle.textContent = t('slides.speakerNotes');
+  const notesHint = document.createElement('p');
+  notesHint.textContent = t('slides.speakerNotesHint');
+  notesHeader.append(notesTitle, notesHint);
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      overlay.remove();
+  const notesEditor = document.createElement('textarea');
+  notesEditor.className = 'slide-notes-editor';
+  notesEditor.rows = 4;
+  notesEditor.value = slide.notes || '';
+  notesEditor.placeholder = t('slides.speakerNotesPlaceholder');
+  notesEditor.setAttribute('aria-label', t('slides.speakerNotes'));
+  notesEditor.lang = state.proofingLanguage;
+  let lastValidNotes = slide.notes || '';
+  notesEditor.addEventListener('input', () => {
+    const candidate = notesEditor.value;
+    slide.notes = lastValidNotes;
+    const previousBytes = slideService.speakerNotesByteLength(doc.slides);
+    slide.notes = candidate;
+    const candidateBytes = slideService.speakerNotesByteLength(doc.slides);
+    if (candidateBytes > slideService.MAX_SPEAKER_NOTES_BYTES && candidateBytes > previousBytes) {
+      slide.notes = lastValidNotes;
+      notesEditor.value = lastValidNotes;
+      setStatus('Speaker notes have reached the 1 MB local limit.');
       return;
     }
-
-    const finish = event => {
-      if (event.target !== overlay || event.propertyName !== 'opacity') return;
-      overlay.removeEventListener('transitionend', finish);
-      overlay.remove();
-    };
-    overlay.addEventListener('transitionend', finish);
-    window.setTimeout(() => {
-      overlay.removeEventListener('transitionend', finish);
-      overlay.remove();
-    }, 240);
-  };
-
-  const key = event => {
-    if (event.key === 'Escape') {
-      close();
-    } else if (event.key === 'ArrowRight') {
-      i = Math.min(d.slides.length - 1, i + 1);
-      draw();
-    } else if (event.key === 'ArrowLeft') {
-      i = Math.max(0, i - 1);
-      draw();
-    }
-  };
-
-  requestAnimationFrame(() => {
-    if (!closing && overlay.isConnected) overlay.dataset.state = 'open';
+    lastValidNotes = candidate;
+    persist();
   });
-  overlay.addEventListener('click', () => {
-    if (closing || overlay.dataset.state !== 'open') return;
-    i = Math.min(d.slides.length - 1, i + 1);
-    draw();
-  });
-  document.addEventListener('keydown', key);
-  draw();
+  notesPanel.append(notesHeader, notesEditor);
+
+  controls.append(previous, count, next);
+  main.append(stage, notesPanel, controls);
+  workspace.append(navigator, main);
+  slideWrap.append(workspace);
+}
+
+function updateSlideThumbnail(index, slide) {
+  const button = slideWrap.querySelectorAll('.slide-thumbnail')[index];
+  if (!button) return;
+  const title = button.querySelector('.slide-thumbnail-preview-title');
+  const body = button.querySelector('.slide-thumbnail-preview-body');
+  if (title) title.textContent = slide.title || `Slide ${index + 1}`;
+  if (body) body.textContent = slide.body || '';
+  button.setAttribute('aria-label', t('slides.selectSlide').replace('{number}', String(index + 1)).replace('{title}', slide.title || 'Untitled slide'));
+}
+
+function reorderSlide(fromIndex, toIndex) {
+  const doc = activeDoc();
+  try {
+    doc.slides = slideService.moveSlide(doc.slides, fromIndex, toIndex);
+    doc.current = toIndex;
+    persist();
+    renderSlides();
+    renderToolbar();
+  } catch (error) {
+    setStatus(error.message || 'The slide could not be moved.');
+  }
+}
+
+function addSlide() {
+  const doc = activeDoc();
+  slideService.normalizePresentation(doc);
+  if (doc.slides.length >= slideService.MAX_SLIDES) {
+    setStatus(`A presentation can contain up to ${slideService.MAX_SLIDES.toLocaleString()} slides.`);
+    return;
+  }
+  const nextIndex = doc.current + 1;
+  doc.slides.splice(nextIndex, 0, slideService.createSlide({
+    title: `Slide ${doc.slides.length + 1}`,
+    body: ''
+  }));
+  doc.current = nextIndex;
+  renderSlides();
+  renderToolbar();
+  persist();
+}
+
+function duplicateSlide() {
+  const doc = activeDoc();
+  slideService.normalizePresentation(doc);
+  if (doc.slides.length >= slideService.MAX_SLIDES) {
+    setStatus(`A presentation can contain up to ${slideService.MAX_SLIDES.toLocaleString()} slides.`);
+    return;
+  }
+  const nextIndex = doc.current + 1;
+  doc.slides.splice(nextIndex, 0, slideService.duplicateSlide(doc.slides[doc.current]));
+  doc.current = nextIndex;
+  renderSlides();
+  renderToolbar();
+  persist();
+}
+
+function deleteSlide() {
+  const doc = activeDoc();
+  slideService.normalizePresentation(doc);
+  try {
+    doc.slides = slideService.deleteSlide(doc.slides, doc.current);
+    doc.current = Math.min(doc.current, doc.slides.length - 1);
+    renderSlides();
+    renderToolbar();
+    persist();
+  } catch (error) {
+    alert(error.message || 'A presentation needs at least one slide.');
+  }
+}
+async function presentSlides() {
+  const doc = activeDoc();
+  try {
+    const result = await window.brightdesk.startPresentation({
+      title: doc.title || 'Untitled presentation',
+      current: doc.current,
+      theme: state.slideTheme,
+      language: state.displayLanguage,
+      slides: doc.slides || []
+    });
+    if (!result?.ok) setStatus('The presentation could not be started.');
+  } catch (error) {
+    alert(`Could not start Presenter View: ${error.message}`);
+  }
 }
 function todoTasks() { return Array.isArray(activeDoc().tasks) ? activeDoc().tasks : (activeDoc().tasks = []); }
 function saveTodoTasks() { persist(); $('todo-status').textContent = 'Saved on this device'; }
@@ -916,6 +1159,19 @@ function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&a
 async function openFile(){try{const data=await window.brightdesk.openFile();if(!data)return;importProject(data);persist();render();setStatus('File opened');}catch(error){alert(`Could not open file: ${error.message}`);}}
 async function saveProject(){try{const result=await window.brightdesk.saveProject({title:$('doc-title').value,docs:state.docs});if(!result?.canceled)setStatus('Project saved');}catch(error){alert(`Could not save project: ${error.message}`);}}
 function setApp(app){if((launchAppId && app !== launchAppId) || !(configs[app] || genericConfigs[app]) || !installedApp(app))return;state.app=app;state.view='workspace';state.ribbonTab='home';render();persist();}
+
+window.brightdesk.onPresentationEnded(({ current } = {}) => {
+  const doc = state.docs.slides;
+  if (doc && Array.isArray(doc.slides) && doc.slides.length) {
+    if (Number.isInteger(current) && current >= 0 && current < doc.slides.length) doc.current = current;
+    persist();
+    if (state.app === 'slides') {
+      renderSlides();
+      renderToolbar();
+    }
+  }
+  setStatus('Presentation ended');
+});
 
 document.querySelectorAll('.nav[data-app]').forEach(btn=>btn.addEventListener('click',()=>setApp(btn.dataset.app)));
 $('manage-apps').addEventListener('click',()=>{if (launchAppId) return; state.view='manager';render();});

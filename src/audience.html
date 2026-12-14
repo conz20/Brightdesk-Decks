@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Brightdesk Decks — Slide Show</title>
+  <link rel="icon" type="image/svg+xml" href="branding/mark.svg">
+  <link rel="stylesheet" href="audience.css">
+</head>
+<body>
+  <main id="audience-stage" class="audience-stage" data-theme="lavender" aria-live="off">
+    <div class="slide-content">
+      <h1 id="audience-title"></h1>
+      <p id="audience-body"></p>
+    </div>
+    <div class="audience-counter" id="audience-counter" aria-live="polite">1 / 1</div>
+  </main>
+  <script src="audience.js"></script>
+</body>
+</html>

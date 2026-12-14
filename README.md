@@ -21,7 +21,27 @@ This product follows the [Brightdesk visual and interaction standard](https://gi
 
 ### Live interaction motion
 
-The shared motion stylesheet now animates the entry of the document and product workspaces, the Get apps and Languages views, and native disclosure-panel content. Product buttons use the shared timing and easing scale while preserving the existing horizontal navigation hover treatment. Update checks and downloads show a decorative loading spinner beside the live status text; presentation mode uses the shared open/close overlay and closes immediately when reduced motion is requested.
+The shared motion stylesheet now animates the entry of the document and product workspaces, the Get apps and Languages views, and native disclosure-panel content. Product buttons use the shared timing and easing scale while preserving the existing horizontal navigation hover treatment. Update checks and downloads show a decorative loading spinner beside the live status text; presentation mode opens separate local Presenter View and audience windows with synchronised slide navigation.
+
+## Slide animation groundwork
+
+A renderer-independent scalar curve helper is available in [Brightdesk Common-Libs](https://github.com/conz20/Brightdesk-Common-Libs/blob/main/docs/MOTION_CURVES_API.md). It provides step, linear and cubic-Bezier interpolation for numeric properties. This is shared mathematical infrastructure for scalar interpolation, exact cubic-Bezier subdivision and normalized curve-handle data conversion only. A small, local DeckCraft-derived PowerPoint-style easing helper is also loaded for future animation work; it provides bounded acceleration, deceleration and bounce interpolation, but is not yet connected to slide playback. Decks does **not** yet implement slide-object keyframes, an animation timeline, animation controls, animated playback or animated export. See [the motion curves integration note](docs/MOTION_CURVES_INTEGRATION.md) and [the DeckCraft source integration record](docs/DECKCRAFT_SOURCE_INTEGRATION.md).
+
+## Shape geometry foundation
+
+Brightdesk Common-Libs provides UI-independent SVG paths for rectangles, ellipses, regular polygons and stars. Decks still owns shape insertion, editing, fill/stroke, selection, undo/redo and export. See [the shape geometry integration note](docs/SHAPE_GEOMETRY_INTEGRATION.md).
+
+## CSS gradient parsing groundwork
+
+Common-Libs provides a local-only parser and serializer for CSS linear, radial and conic gradients. This is AST/data support only; Decks still owns gradient fill controls, rendering, colour policies and slide persistence. See [the gradient integration note](docs/CSS_GRADIENT_INTEGRATION.md).
+
+## Shared pixel aspect-ratio helper
+
+Brightdesk Common-Libs provides a pixel-dimension ratio formatter for media metadata. It only formats the ratio and does not resize or crop media. See [the aspect-ratio API](https://github.com/conz20/Brightdesk-Common-Libs/blob/main/docs/ASPECT_RATIO_API.md).
+
+## Local audio waveform groundwork
+
+Brightdesk Common-Libs now has a local-only waveform geometry helper for already-decoded audio peak data. This is a reusable rendering primitive only; Decks does not yet claim audio file import, audio playback, an audio timeline or presentation audio export. See [the local waveform integration note](docs/AUDIO_WAVEFORM_INTEGRATION.md).
 
 ## Shared motion foundation
 
@@ -47,13 +67,13 @@ These are configured build targets, not confirmation that a package has passed i
 
 ## Current first-use workflows
 
-- Create a presentation and edit slide titles and body text.
-- Add, duplicate and delete slides.
+- Create a presentation and edit slide titles and body text. Choose a font family for each slide from the Home ribbon; the choice is saved with that slide and used in presentation mode and PPTX export. Aptos is a local-system reference only and is never bundled by Brightdesk.
+- Add, duplicate and delete slides. Select slides from the left-hand thumbnail navigator and move them earlier or later with accessible controls; slide identities remain stable as the deck is rearranged. Add per-slide speaker notes below the canvas; notes stay with their slide and are preserved in Brightdesk projects and supported PowerPoint files.
 - Choose from the included basic slide themes.
-- Start presentation mode from the current deck.
+- Start Presenter View from the Slide Show ribbon. Presenter View shows the current and next slide plus private speaker notes; the separate audience window shows only the current slide. Use the arrow keys or navigation buttons to move through the deck and Esc to end the show.
 - Import and export supported PowerPoint files; unsupported advanced objects and formatting may not be preserved.
 
-**Known boundaries:** Decks is an early slide-editor foundation. Advanced layouts, transitions, embedded media, animation and full PowerPoint round-trip fidelity are not promised.
+**Known boundaries:** The current navigator provides slide selection and accessible step-by-step reordering, not drag-and-drop. Speaker notes are plain text at this stage; rich note formatting and presenter annotations are not yet included.  Decks remains an early slide-editor foundation: advanced layouts, transitions, embedded media, animation and full PowerPoint round-trip fidelity are not promised.
 ## Desktop installers
 
 | Platform | Installer |
@@ -153,6 +173,21 @@ The [DeckCraft reference audit and implementation plan](docs/DECKCRAFT_PARITY_AU
 Installer builds are disabled by default. A build can be started only by the repository owner through an explicit GitHub Actions request from `main`. Publishing a customer release requires the separate release approval option and successful Windows, macOS and Linux build and verification jobs. Pull requests, ordinary pushes and scheduled checks cannot start builds or publish releases through this workflow.
 
 The test and build jobs use read-only checkout credentials. The release job receives `contents: write` only after the owner-approved release conditions are satisfied.
+
+
+
+## Imported Microsoft source code
+
+This repository preserves selected original source files from Microsoft's MIT-licensed Fluent UI Web Components library under `src/vendor/microsoft/fluentui-web-components/`. They are being held for engineering review and are not yet loaded by the Brightdesk runtime. Before use, the complete FAST and Fluent UI dependency set must be bundled locally, Brightdesk styling and accessibility reviewed, and product tests passed. See [the Microsoft source import map](docs/MICROSOFT_SOURCE_IMPORT_MAP.md).
+
+For Decks, selected C# package classes from Microsoft's MIT-licensed Open XML SDK are also preserved under `src/vendor/microsoft/open-xml-sdk/` with the upstream `LICENSE` and `NOTICE`. These are not compiled or integrated into the Electron runtime; the full upstream SDK and its .NET dependencies are larger than the selected source files.
+
+Brightdesk is an independent product; these source imports do not imply Microsoft affiliation.
+
+
+## Offline font families
+
+Brightdesk Decks includes eight font families for offline typography: Inter, Roboto, Open Sans, IBM Plex Sans, Playfair Display, Carter One, Archivo and Geist Mono. Original font files and full OFL 1.1 notices are stored under `src/assets/fonts/` and `src/licenses/fonts/`. Shared `src/fonts.css` exposes local family variables and utility classes. Aptos is a local-system reference only; Brightdesk does not redistribute or bundle Aptos font files.
 
 ## Project #4 activity notifications
 
