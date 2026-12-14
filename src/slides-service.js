@@ -125,7 +125,11 @@ function normalizePresentation(presentation, options = {}) {
   } else if (!Number.isInteger(presentation.current)
     || presentation.current < 0
     || presentation.current >= presentation.slides.length) {
-    throw new Error('The Brightdesk Decks presentation has an invalid selected slide.');
+    if (options.strictSelection === true) {
+      throw new Error('The Brightdesk Decks presentation has an invalid selected slide.');
+    }
+    presentation.current = 0;
+    changed = true;
   }
 
   return changed;
