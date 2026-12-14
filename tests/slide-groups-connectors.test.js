@@ -27,7 +27,7 @@ test('creates validated straight connectors with two bounded editable endpoints'
   const slide = { objects: [] };
   const connector = createSlideConnector(slide, {
     startX: 100, startY: 120, endX: 620, endY: 360,
-    stroke: '#123456', strokeWidth: 4, label: 'Connect steps'
+    stroke: '#123456', strokeWidth: 4, label: 'Connect steps', endArrow: true
   }, { createId: ids('shape-connector-0001') });
 
   assert.equal(connector.type, 'connector');
@@ -35,6 +35,7 @@ test('creates validated straight connectors with two bounded editable endpoints'
   assert.equal(connector.endY, 360);
   assert.equal(connector.stroke, '#123456');
   assert.equal(connector.strokeWidth, 4);
+  assert.equal(connector.endArrow, true);
   assert.equal(slide.objects.length, 1);
   assert.throws(() => createSlideConnector(slide, { startX: -1 }), /inside the slide/);
   assert.throws(() => createSlideConnector(slide, { endX: 1281 }), /inside the slide/);
