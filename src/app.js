@@ -363,7 +363,7 @@ function renderSlides() {
   const navigatorHeader = document.createElement('div');
   navigatorHeader.className = 'slide-navigator-header';
   const navigatorTitle = document.createElement('h2');
-  navigatorTitle.textContent = 'Slides';
+  navigatorTitle.textContent = t('slides.navigatorTitle');
   const slideCount = document.createElement('span');
   slideCount.className = 'slide-navigator-count';
   slideCount.textContent = String(doc.slides.length);
@@ -372,7 +372,7 @@ function renderSlides() {
   const addButton = document.createElement('button');
   addButton.type = 'button';
   addButton.className = 'slide-navigator-add';
-  addButton.textContent = '+ Add slide';
+  addButton.textContent = '+ ' + t('slides.addSlide');
   addButton.addEventListener('click', addSlide);
 
   const thumbnailList = document.createElement('ol');
@@ -386,7 +386,7 @@ function renderSlides() {
     const selectButton = document.createElement('button');
     selectButton.type = 'button';
     selectButton.className = 'slide-thumbnail';
-    selectButton.setAttribute('aria-label', `Select slide ${index + 1}: ${item.title || 'Untitled slide'}`);
+    selectButton.setAttribute('aria-label', t('slides.selectSlide').replace('{number}', String(index + 1)).replace('{title}', item.title || 'Untitled slide'));
     if (index === doc.current) selectButton.setAttribute('aria-current', 'true');
 
     const preview = document.createElement('span');
@@ -401,7 +401,7 @@ function renderSlides() {
 
     const caption = document.createElement('span');
     caption.className = 'slide-thumbnail-caption';
-    caption.textContent = `Slide ${index + 1}`;
+    caption.textContent = t('slides.slideNumber').replace('{number}', String(index + 1));
     selectButton.append(preview, caption);
     selectButton.addEventListener('click', () => {
       if (doc.current === index) return;
@@ -416,7 +416,7 @@ function renderSlides() {
     moveUp.type = 'button';
     moveUp.className = 'slide-reorder-button';
     moveUp.textContent = '↑';
-    moveUp.title = `Move slide ${index + 1} up`;
+    moveUp.title = t('slides.moveUp').replace('{number}', String(index + 1));
     moveUp.setAttribute('aria-label', moveUp.title);
     moveUp.disabled = index === 0;
     moveUp.addEventListener('click', () => reorderSlide(index, index - 1));
@@ -425,7 +425,7 @@ function renderSlides() {
     moveDown.type = 'button';
     moveDown.className = 'slide-reorder-button';
     moveDown.textContent = '↓';
-    moveDown.title = `Move slide ${index + 1} down`;
+    moveDown.title = t('slides.moveDown').replace('{number}', String(index + 1));
     moveDown.setAttribute('aria-label', moveDown.title);
     moveDown.disabled = index === doc.slides.length - 1;
     moveDown.addEventListener('click', () => reorderSlide(index, index + 1));
@@ -439,7 +439,7 @@ function renderSlides() {
 
   const main = document.createElement('section');
   main.className = 'slide-main';
-  main.setAttribute('aria-label', 'Slide editor');
+  main.setAttribute('aria-label', t('slides.slideEditor'));
 
   const stage = document.createElement('div');
   stage.className = `slide-stage theme-${state.slideTheme}`;
@@ -505,7 +505,7 @@ function updateSlideThumbnail(index, slide) {
   const body = button.querySelector('.slide-thumbnail-preview-body');
   if (title) title.textContent = slide.title || `Slide ${index + 1}`;
   if (body) body.textContent = slide.body || '';
-  button.setAttribute('aria-label', `Select slide ${index + 1}: ${slide.title || 'Untitled slide'}`);
+  button.setAttribute('aria-label', t('slides.selectSlide').replace('{number}', String(index + 1)).replace('{title}', slide.title || 'Untitled slide'));
 }
 
 function reorderSlide(fromIndex, toIndex) {
