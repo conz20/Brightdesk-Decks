@@ -96,10 +96,40 @@ function validateProject(project) {
     }
     if (appId === 'slides' && doc.slides !== undefined) {
       if (!Array.isArray(doc.slides) || doc.slides.length > MAX_SLIDES) throw new Error('The Brightdesk Decks presentation has an invalid slide collection.');
+      const assertSlideTypography = value => {
+        if (!isPlainObject(value)) throw new Error('The Brightdesk Decks presentation contains invalid slide typography.');
+        const allowed = new Set(['fontFamily', 'fontSizePt', 'fontWeight', 'fontStyle', 'fontAxes']);
+        if (Object.keys(value).some(key => !allowed.has(key))) {
+          throw new Error('The Brightdesk Decks presentation contains invalid slide typography.');
+        }
+        if (value.fontFamily !== undefined && value.fontFamily !== null &&
+            slideTypography.normalizeFontFamily(value.fontFamily) !== value.fontFamily) {
+          throw new Error('The Brightdesk Decks presentation contains invalid slide typography.');
+        }
+        if (value.fontSizePt !== undefined &&
+            (!Number.isInteger(value.fontSizePt) || value.fontSizePt < 8 || value.fontSizePt > 96)) {
+          throw new Error('The Brightdesk Decks presentation contains invalid slide typography.');
+        }
+        if (value.fontWeight !== undefined &&
+            (typeof value.fontWeight !== 'number' || !Number.isFinite(value.fontWeight) || value.fontWeight < 1 || value.fontWeight > 1000)) {
+          throw new Error('The Brightdesk Decks presentation contains invalid slide typography.');
+        }
+        if (value.fontStyle !== undefined && !['normal', 'italic', 'oblique'].includes(value.fontStyle)) {
+          throw new Error('The Brightdesk Decks presentation contains invalid slide typography.');
+        }
+        if (value.fontAxes !== undefined &&
+            (!isPlainObject(value.fontAxes) || Object.keys(value.fontAxes).length > 5 ||
+             Object.keys(value.fontAxes).some(tag => !/^(opsz|wdth|slnt|ital|GRAD)$/.test(tag)) ||
+             Object.values(value.fontAxes).some(axis => typeof axis !== 'number' || !Number.isFinite(axis) || Math.abs(axis) > 1000))) {
+          throw new Error('The Brightdesk Decks presentation contains invalid slide typography.');
+        }
+      };
       for (const slide of doc.slides) {
         if (!isPlainObject(slide) || (slide.title !== undefined && typeof slide.title !== 'string') || (slide.body !== undefined && typeof slide.body !== 'string')) {
           throw new Error('The Brightdesk Decks presentation contains an invalid slide.');
         }
+        if (slide.titleTypography !== undefined) assertSlideTypography(slide.titleTypography);
+        if (slide.bodyTypography !== undefined) assertSlideTypography(slide.bodyTypography);
       }
       if (doc.current !== undefined && (!Number.isInteger(doc.current) || doc.current < 0 || (doc.slides.length && doc.current >= doc.slides.length))) {
         throw new Error('The Brightdesk Decks presentation has an invalid selected slide.');
@@ -313,9 +343,10 @@ async function exportOfficeFile(payload, filePath) {
     const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE'; pptx.author = 'Brightdesk'; pptx.subject = 'Brightdesk presentation';
     for (const data of (payload.slides || [])) {
       const slide = pptx.addSlide(); slide.background = { color: 'F6F5FF' };
-      const slideFontFamily = slideTypography.getExportFontFamily(data);
-      slide.addText(data.title || '', { x: 0.8, y: 1.1, w: 11, h: 1.2, fontFace: slideFontFamily, fontSize: 30, bold: true, color: '38356F' });
-      slide.addText(data.body || '', { x: 0.85, y: 2.65, w: 10.8, h: 3.7, fontFace: slideFontFamily, fontSize: 20, color: '55566B', breakLine: false, valign: 'top' });
+      const titleTypography = slideTypography.getExportTextTypography(data, 'title');
+      const bodyTypography = slideTypography.getExportTextTypography(data, 'body');
+      slide.addText(data.title || '', { x: 0.8, y: 1.1, w: 11, h: 1.2, ...titleTypography, color: '38356F' });
+      slide.addText(data.body || '', { x: 0.85, y: 2.65, w: 10.8, h: 3.7, ...bodyTypography, color: '55566B', breakLine: false, valign: 'top' });
     }
     await pptx.writeFile({ fileName: filePath }); return;
   }

@@ -1,0 +1,85 @@
+/* Brightdesk Decks' local integration of the shared typography picker. */
+.decks-shared-font-picker {
+  display: block;
+  width: min(100%, 430px);
+  min-width: min(100%, 300px);
+  margin-top: 7px;
+  color: #45485c;
+  font-size: 12px;
+}
+
+.decks-shared-font-picker > summary {
+  width: fit-content;
+  padding: 5px 2px;
+  color: #282b40;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.decks-shared-font-picker > summary:focus-visible,
+.decks-shared-font-picker__target:focus-visible {
+  outline: 2px solid #7771e6;
+  outline-offset: 3px;
+}
+
+.decks-shared-font-picker__body {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 440px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid #e5e6ee;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.decks-shared-font-picker__target {
+  width: min(100%, 220px);
+  min-height: 34px;
+  border: 1px solid #e5e6ee;
+  border-radius: 6px;
+  padding: 6px 9px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+}
+
+.decks-shared-font-picker__note,
+.decks-shared-font-picker__status {
+  margin: 0;
+  color: #85899b;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.decks-shared-font-picker__apply {
+  justify-self: start;
+  min-height: 36px;
+  padding: 7px 12px;
+}
+
+@media (max-width: 720px) {
+  .decks-shared-font-picker {
+    width: 340px;
+    min-width: 300px;
+  }
+
+  .decks-shared-font-picker__body {
+    max-width: 340px;
+    padding: 9px;
+  }
+}
+
+ 
+.slide-font-availability {
+  max-width: 240px;
+  color: #85899b;
+  font-size: 10px;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.slide-font-family-select option:disabled {
+  color: #85899b;
+}

@@ -21,6 +21,7 @@
     'Aptos Serif'
   ]);
   const ALLOWED_FAMILIES = new Set(FONT_FAMILIES);
+  const ALLOWED_AXES = new Set(['opsz', 'wdth', 'slnt', 'ital', 'GRAD']);
 
   function normalizeFontFamily(value) {
     return typeof value === 'string' && ALLOWED_FAMILIES.has(value) ? value : null;
@@ -49,12 +50,67 @@
     return getSlideFontFamily(slide) || 'Inter';
   }
 
+  function normalizeTextTypography(value, fallbackFamily = null, defaults = {}) {
+    const source = isRecord(value) ? value : {};
+    const fontFamily = normalizeFontFamily(source.fontFamily) || normalizeFontFamily(fallbackFamily);
+    const defaultSize = Number.isInteger(defaults.fontSizePt) ? defaults.fontSizePt : 20;
+    const defaultWeight = Number.isFinite(defaults.fontWeight) ? defaults.fontWeight : 400;
+    const defaultStyle = ['normal', 'italic', 'oblique'].includes(defaults.fontStyle) ? defaults.fontStyle : 'normal';
+    const fontSizePt = Number.isInteger(source.fontSizePt) && source.fontSizePt >= 8 && source.fontSizePt <= 96
+      ? source.fontSizePt : defaultSize;
+    const fontWeight = typeof source.fontWeight === 'number' && Number.isFinite(source.fontWeight)
+      && source.fontWeight >= 1 && source.fontWeight <= 1000 ? source.fontWeight : defaultWeight;
+    const fontStyle = ['normal', 'italic', 'oblique'].includes(source.fontStyle) ? source.fontStyle : defaultStyle;
+    const fontAxes = {};
+    if (isRecord(source.fontAxes)) {
+      for (const [tag, rawValue] of Object.entries(source.fontAxes).slice(0, 5)) {
+        if (!ALLOWED_AXES.has(tag) || typeof rawValue !== 'number' || !Number.isFinite(rawValue) || Math.abs(rawValue) > 1000) continue;
+        fontAxes[tag] = rawValue;
+      }
+    }
+    return { fontFamily, fontSizePt, fontWeight, fontStyle, fontAxes };
+  }
+
+  function setSlideTextTypography(slide, target, value) {
+    if (!isRecord(slide)) throw new TypeError('A slide object is required.');
+    if (target !== 'title' && target !== 'body') throw new TypeError('A slide typography target must be title or body.');
+    const property = target === 'title' ? 'titleTypography' : 'bodyTypography';
+    const fallback = normalizeFontFamily(value?.fontFamily) || getSlideFontFamily(slide);
+    return { ...slide, [property]: normalizeTextTypography(value, fallback, {
+      fontSizePt: target === 'title' ? 30 : 20,
+      fontWeight: target === 'title' ? 700 : 400
+    }) };
+  }
+
+  function getSlideTextTypography(slide, target) {
+    if (target !== 'title' && target !== 'body') throw new TypeError('A slide typography target must be title or body.');
+    const property = target === 'title' ? 'titleTypography' : 'bodyTypography';
+    return normalizeTextTypography(slide?.[property], getSlideFontFamily(slide), {
+      fontSizePt: target === 'title' ? 30 : 20,
+      fontWeight: target === 'title' ? 700 : 400
+    });
+  }
+
+  function getExportTextTypography(slide, target) {
+    const style = getSlideTextTypography(slide, target);
+    return {
+      fontFace: style.fontFamily || getExportFontFamily(slide),
+      fontSize: style.fontSizePt,
+      bold: style.fontWeight >= 600,
+      italic: style.fontStyle !== 'normal'
+    };
+  }
+
   return Object.freeze({
     FONT_FAMILIES,
     normalizeFontFamily,
     fontFamilyStack,
     setSlideFontFamily,
     getSlideFontFamily,
-    getExportFontFamily
+    getExportFontFamily,
+    normalizeTextTypography,
+    setSlideTextTypography,
+    getSlideTextTypography,
+    getExportTextTypography
   });
 });

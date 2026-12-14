@@ -188,3 +188,114 @@ test('PPTX export records each slide font-family name without embedding font bin
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('Brightdesk project validation accepts bounded title and body typography and rejects unsafe values', () => {
+  const valid = {
+    docs: { slides: {
+      slides: [{
+        title: 'Heading',
+        body: 'Body copy',
+        titleTypography: { fontFamily: 'IBM Plex Sans', fontSizePt: 32, fontWeight: 700, fontStyle: 'italic', fontAxes: { opsz: 32 } },
+        bodyTypography: { fontFamily: 'Roboto', fontSizePt: 18, fontWeight: 400, fontStyle: 'normal', fontAxes: { wdth: 92 } }
+      }]
+    } }
+  };
+  assert.equal(validateProject(valid), valid);
+  const invalid = value => ({ docs: { slides: { slides: [{ title: 'Heading', titleTypography: value }] } } });
+  assert.throws(() => validateProject(invalid({ fontSizePt: 97 })), /invalid slide typography/i);
+  assert.throws(() => validateProject(invalid({ fontWeight: 1001 })), /invalid slide typography/i);
+  assert.throws(() => validateProject(invalid({ fontStyle: 'url(x)' })), /invalid slide typography/i);
+  assert.throws(() => validateProject(invalid({ fontAxes: { wght: 700 } })), /invalid slide typography/i);
+  assert.throws(() => validateProject(invalid({ fontAxes: { opsz: 1001 } })), /invalid slide typography/i);
+});
+
+test('PPTX export writes separate title and body font styling without embedding font files', async () => {
+  const JSZip = require('jszip');
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-slide-advanced-fonts-'));
+  const filePath = path.join(directory, 'advanced-fonts.pptx');
+  try {
+    await exportOfficeFile({
+      kind: 'slides',
+      slides: [{
+        title: 'Brand heading',
+        body: 'Supporting copy',
+        titleTypography: { fontFamily: 'IBM Plex Sans', fontSizePt: 32, fontWeight: 700, fontStyle: 'italic', fontAxes: { opsz: 32 } },
+        bodyTypography: { fontFamily: 'Roboto', fontSizePt: 18, fontWeight: 400, fontStyle: 'normal', fontAxes: { wdth: 92 } }
+      }]
+    }, filePath);
+    const archive = await JSZip.loadAsync(await fs.readFile(filePath));
+    const xml = await archive.file('ppt/slides/slide1.xml').async('string');
+    assert.match(xml, /typeface="IBM Plex Sans"/);
+    assert.match(xml, /typeface="Roboto"/);
+    assert.match(xml, /sz="3200"/);
+    assert.match(xml, /sz="1800"/);
+    assert.equal(Object.keys(archive.files).some(name => /\.(?:ttf|otf|woff2?)$/i.test(name)), false);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test('Brightdesk project round trip preserves separate title and body typography metadata', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-slide-typography-project-'));
+  const filePath = path.join(directory, 'typography.bdesk');
+  const titleTypography = {
+    fontFamily: 'IBM Plex Sans',
+    fontSizePt: 34,
+    fontWeight: 700,
+    fontStyle: 'italic',
+    fontAxes: { opsz: 34, wdth: 92 }
+  };
+  const bodyTypography = {
+    fontFamily: 'Roboto',
+    fontSizePt: 18,
+    fontWeight: 400,
+    fontStyle: 'normal',
+    fontAxes: { wdth: 95 }
+  };
+  const project = {
+    title: 'Quarterly results',
+    docs: {
+      slides: {
+        title: 'Quarterly results',
+        current: 0,
+        slides: [{
+          title: 'Performance',
+          body: 'Revenue increased.',
+          titleTypography,
+          bodyTypography
+        }]
+      }
+    }
+  };
+  try {
+    await exportOfficeFile({ project }, filePath);
+    const reopened = await openOfficeFile(filePath);
+    assert.deepEqual(reopened.docs.slides.slides[0].titleTypography, titleTypography);
+    assert.deepEqual(reopened.docs.slides.slides[0].bodyTypography, bodyTypography);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test('Brightdesk project validation accepts bounded title and body typography and rejects unsafe values', () => {
+  const valid = {
+    docs: { slides: {
+      slides: [{
+        title: 'Heading',
+        body: 'Body copy',
+        titleTypography: { fontFamily: 'IBM Plex Sans', fontSizePt: 32, fontWeight: 700, fontStyle: 'italic', fontAxes: { opsz: 32 } },
+        bodyTypography: { fontFamily: 'Roboto', fontSizePt: 18, fontWeight: 400, fontStyle: 'normal', fontAxes: { wdth: 92 } }
+      }]
+    } }
+  };
+  assert.equal(validateProject(valid), valid);
+  const invalid = value => ({ docs: { slides: { slides: [{ title: 'Heading', titleTypography: value }] } } });
+  assert.throws(() => validateProject(invalid({ fontSizePt: 97 })), /invalid slide typography/i);
+  assert.throws(() => validateProject(invalid({ fontWeight: 1001 })), /invalid slide typography/i);
+  assert.throws(() => validateProject(invalid({ fontStyle: 'url(x)' })), /invalid slide typography/i);
+  assert.throws(() => validateProject(invalid({ fontAxes: { wght: 700 } })), /invalid slide typography/i);
+  assert.throws(() => validateProject(invalid({ fontAxes: { opsz: 1001 } })), /invalid slide typography/i);
+});
