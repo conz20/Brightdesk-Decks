@@ -25,12 +25,16 @@
   let installedSystemFamilies = new Set();
 
   function isSafeSystemFamilyName(value) {
-    return typeof value === 'string'
-      && value.length > 0
-      && value.length <= 120
-      && value.trim() === value
-      && !/[\\u0000-\\u001f\\u007f;{}]/.test(value)
-      && !/\\burl\\s*\\(/i.test(value);
+    if (typeof value !== 'string' || value.length === 0 || value.length > 120 || value.trim() !== value) {
+      return false;
+    }
+    if (value.toLowerCase().includes('url(') || value.includes(';') || value.includes('{') || value.includes('}')) {
+      return false;
+    }
+    return ![...value].some(character => {
+      const code = character.codePointAt(0);
+      return code === 0 || code < 0x20 || code === 0x7f;
+    });
   }
 
   function setInstalledSystemFontFamilies(families) {
@@ -56,9 +60,9 @@
   function cssQuotedFamily(value) {
     return '"' + [...value].map(character => {
       const code = character.codePointAt(0);
-      if (character === '"' || character === '\\\\') return '\\\\' + character;
-      if (code === 0) return '\\\\fffd ';
-      if (code < 0x20 || code === 0x7f) return '\\\\' + code.toString(16) + ' ';
+      if (character === '"' || character === '\\') return '\\' + character;
+      if (code === 0) return '\\fffd ';
+      if (code < 0x20 || code === 0x7f) return '\\' + code.toString(16) + ' ';
       return character;
     }).join('') + '"';
   }
