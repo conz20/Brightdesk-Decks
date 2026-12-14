@@ -148,8 +148,11 @@ test('normalisation rejects unsupported future model versions and malformed slid
     () => normalizePresentation({ slides: [{ title: 12 }] }),
     /invalid slide/
   );
+  const legacySelection = { current: 99, slides: [{ title: 'Only' }] };
+  assert.equal(normalizePresentation(legacySelection), true);
+  assert.equal(legacySelection.current, 0);
   assert.throws(
-    () => normalizePresentation({ current: 99, slides: [{ title: 'Only' }] }),
+    () => normalizePresentation({ current: 99, slides: [{ title: 'Only' }] }, { strictSelection: true }),
     /invalid selected slide/
   );
 });
