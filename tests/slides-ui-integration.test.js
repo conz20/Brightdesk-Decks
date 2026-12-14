@@ -74,5 +74,5 @@ test('Presenter View and the audience display receive layout metadata without ex
   assert.match(session, /layout: slide\.layout \|\| DEFAULT_SLIDE_LAYOUT/);
   assert.match(presenter, /currentStage\.dataset\.layout = current\.layout/);
   assert.match(audience, /stage\.dataset\.layout = slide\.layout/);
-  assert.match(session, /notes: slide\.notes/);
+  assert.match(session, /const notes = slide\.notes \|\| ''/);
 });
