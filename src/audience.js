@@ -12,6 +12,7 @@ function render(data) {
   const slide = data.slides[data.current];
   audienceTitle.textContent = slide.title || '';
   audienceBody.textContent = slide.body || '';
+  stage.dataset.layout = slide.layout || 'title-and-content';
   stage.dataset.theme = ['lavender', 'midnight', 'paper'].includes(data.theme) ? data.theme : 'lavender';
   stage.style.fontFamily = typeof slide.fontFamily === 'string' && slide.fontFamily
     ? '"' + slide.fontFamily.replace(/["\\]/g, '') + '", Inter, system-ui, sans-serif'
