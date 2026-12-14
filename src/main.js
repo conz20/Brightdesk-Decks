@@ -14,6 +14,7 @@ let agreementWindow;
 let presenterWindow;
 let audienceWindow;
 let presentationState = null;
+let presentationSessionId = 0;
 let closingPresentation = false;
 let termsAccepted = false;
 let autoUpdater;
@@ -68,6 +69,7 @@ function endPresentation() {
   closingPresentation = true;
   const finalIndex = presentationState.current;
   presentationState = null;
+  presentationSessionId += 1;
   const presenter = presenterWindow;
   const audience = audienceWindow;
   presenterWindow = null;
@@ -83,17 +85,17 @@ function endPresentation() {
   }
 }
 
-function attachPresentationWindowLifecycle(window) {
+function attachPresentationWindowLifecycle(window, sessionId) {
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', event => event.preventDefault());
   window.on('closed', () => {
     if (presenterWindow === window) presenterWindow = null;
     if (audienceWindow === window) audienceWindow = null;
-    if (!closingPresentation && presentationState) endPresentation();
+    if (presentationSessionId === sessionId && !closingPresentation && presentationState) endPresentation();
   });
 }
 
-async function createPresentationWindows(snapshot) {
+async function createPresentationWindows(snapshot, sessionId) {
   const primary = screen.getPrimaryDisplay();
   const displays = screen.getAllDisplays();
   const audienceDisplay = displays.find(display => display.id !== primary.id) || null;
@@ -148,8 +150,8 @@ async function createPresentationWindows(snapshot) {
 
   const presenter = presenterWindow;
   const audience = audienceWindow;
-  attachPresentationWindowLifecycle(presenter);
-  attachPresentationWindowLifecycle(audience);
+  attachPresentationWindowLifecycle(presenter, sessionId);
+  attachPresentationWindowLifecycle(audience, sessionId);
   await Promise.all([
     presenter.loadFile(path.join(__dirname, 'presenter.html')),
     audience.loadFile(path.join(__dirname, 'audience.html'))
@@ -171,13 +173,16 @@ async function createPresentationWindows(snapshot) {
 ipcMain.handle('presentation:start', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const snapshot = preparePresentation(payload);
-  if (presentationState) endPresentation();
+  if (presentationState) {
+    return { ok: true, alreadyRunning: true, displayMode: audienceWindow && audienceWindow.isFullScreen() ? 'extended-display' : 'side-by-side' };
+  }
   closingPresentation = false;
+  const sessionId = ++presentationSessionId;
   presentationState = snapshot;
   try {
-    return await createPresentationWindows(snapshot);
+    return await createPresentationWindows(snapshot, sessionId);
   } catch (error) {
-    endPresentation();
+    if (presentationSessionId === sessionId) endPresentation();
     throw error;
   }
 });
