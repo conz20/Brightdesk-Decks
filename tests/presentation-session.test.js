@@ -121,7 +121,7 @@ test('audience snapshot contains slide content but never private speaker notes o
     current: 0,
     theme: 'paper',
     slides: [
-      { title: 'Current', body: 'Audience text', layout: 'title-slide', objects: [{ type: 'rectangle', x: 100, y: 90, width: 220, height: 140, fill: '#F4C25D', stroke: '#39396E', strokeWidth: 3 }], fontFamily: '' },
+      { title: 'Current', body: 'Audience text', layout: 'title-slide', objects: [{ type: 'rectangle', x: 100, y: 90, width: 220, height: 140, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3 }], fontFamily: '' },
       { title: 'Next', body: 'Next audience text', layout: 'section-header', objects: [], fontFamily: '' }
     ]
   });
