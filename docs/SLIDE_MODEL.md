@@ -57,4 +57,4 @@ Each slide may contain a `notes` string. The notes are separate from the on-slid
 - Each slide's notes and the presentation's combined notes are bounded to 1 MB so the local-first editor can safely retain notes with its other on-device state.
 - Notes are not inserted into the audience slide canvas or the normal slide title/body fields.
 
-This is the first notes implementation. A dedicated Presenter View that displays speaker notes during a show and full fidelity for rich PowerPoint notes formatting remain future work.
+Presenter View is implemented as a separate, isolated local window with current-slide and next-slide previews, private speaker notes, accessible controls and synchronised navigation to the audience display. Full fidelity for rich PowerPoint notes formatting and presenter annotations remain future work.
