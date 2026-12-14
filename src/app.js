@@ -4,6 +4,11 @@ const slideTypography = window.BrightdeskSlideTypography;
 if (!slideTypography) throw new Error('Brightdesk slide typography helper was not loaded.');
 const decksFontPicker = window.BrightdeskDecksFontPicker;
 if (!decksFontPicker) throw new Error('Brightdesk Decks shared font picker was not loaded.');
+const decksFontAvailability = window.BrightdeskDecksFontAvailability;
+if (!decksFontAvailability) throw new Error('Brightdesk Decks font availability helper was not loaded.');
+let decksSystemFontCollection = null;
+let decksInstalledAptosFamilies = [];
+let decksSystemFontStatus = 'checking';
 const defaults = {
   pages: { title: 'Untitled document', html: '' },
   sheets: { title: 'Untitled spreadsheet', cells: Array.from({ length: 20 }, () => Array(12).fill('')) },
@@ -127,6 +132,91 @@ function renderRibbonTabs() {
     button.addEventListener('click', () => { state.ribbonTab = tabKey; renderToolbar(); }); tabs.append(button);
   });
 }
+function slideFontAvailabilityMessage() {
+  if (decksSystemFontStatus === 'checking') return 'Checking installed Aptos families…';
+  if (decksSystemFontStatus !== 'available') return 'Aptos choices hidden because local font detection is unavailable.';
+  if (!decksInstalledAptosFamilies.length) return 'No Aptos family detected on this device. Existing slide formatting uses the Inter fallback.';
+  return 'Detected locally: ' + decksInstalledAptosFamilies.join(', ');
+}
+
+function populateSlideFontFamilySelect(select, slide) {
+  const selectedFamily = slideTypography.getSlideFontFamily(slide) || '';
+  select.replaceChildren();
+  const themeDefault = document.createElement('option');
+  themeDefault.value = '';
+  themeDefault.textContent = 'Theme default (Inter)';
+  select.append(themeDefault);
+
+  const availableFamilies = slideTypography.FONT_FAMILIES.filter(family => (
+    !decksFontAvailability.APTOS_FONT_FAMILIES.includes(family)
+    || decksInstalledAptosFamilies.includes(family)
+  ));
+  if (
+    selectedFamily &&
+    decksFontAvailability.APTOS_FONT_FAMILIES.includes(selectedFamily) &&
+    !availableFamilies.includes(selectedFamily)
+  ) availableFamilies.push(selectedFamily);
+
+  for (const family of availableFamilies) {
+    const option = document.createElement('option');
+    const unavailableSavedChoice =
+      decksFontAvailability.APTOS_FONT_FAMILIES.includes(family)
+      && !decksInstalledAptosFamilies.includes(family);
+    option.value = family;
+    option.textContent = unavailableSavedChoice
+      ? family + ' (not detected; Inter fallback active)'
+      : decksFontAvailability.APTOS_FONT_FAMILIES.includes(family)
+        ? family + ' (local system)'
+        : family;
+    option.disabled = unavailableSavedChoice;
+    select.append(option);
+  }
+  select.value = selectedFamily;
+}
+
+function updateSlideFontFamilyControl() {
+  const select = $('toolbar')?.querySelector('.slide-font-family-select');
+  const doc = activeDoc();
+  const slide = doc?.slides?.[doc.current];
+  if (!select || !slide) return;
+  populateSlideFontFamilySelect(select, slide);
+  const status = $('toolbar').querySelector('.slide-font-availability');
+  if (status) status.textContent = slideFontAvailabilityMessage();
+}
+
+async function refreshDecksSystemFontAvailability() {
+  try {
+    if (typeof window.brightdesk?.discoverSystemFonts !== 'function') {
+      throw new Error('The local system-font discovery bridge is unavailable.');
+    }
+    const result = await window.brightdesk.discoverSystemFonts();
+    const expectedPlatform = {
+      win32: 'windows',
+      darwin: 'macos',
+      linux: 'linux'
+    }[window.brightdesk.platform];
+    if (
+      !result ||
+      result.available !== true ||
+      result.status !== 'available' ||
+      result.source !== 'system' ||
+      result.platform !== expectedPlatform
+    ) {
+      decksSystemFontCollection = null;
+      decksSystemFontStatus = 'unavailable';
+    } else {
+      decksSystemFontCollection = result;
+      decksSystemFontStatus = 'available';
+    }
+  } catch (error) {
+    decksSystemFontCollection = null;
+    decksSystemFontStatus = 'unavailable';
+    console.warn('Brightdesk could not confirm locally installed Aptos fonts.', error);
+  }
+  decksInstalledAptosFamilies = decksFontAvailability.getInstalledAptosFamilies(decksSystemFontCollection);
+  updateSlideFontFamilyControl();
+}
+
 function addSlideFontFamilySelect(container) {
   const doc = activeDoc();
   const slide = doc.slides?.[doc.current];
@@ -138,22 +228,8 @@ function addSlideFontFamilySelect(container) {
   const select = document.createElement('select');
   select.className = 'slide-font-family-select';
   select.setAttribute('aria-label', 'Slide font family');
+  populateSlideFontFamilySelect(select, slide);
 
-  const themeDefault = document.createElement('option');
-  themeDefault.value = '';
-  themeDefault.textContent = 'Theme default (Inter)';
-  select.append(themeDefault);
-
-  slideTypography.FONT_FAMILIES.forEach(family => {
-    const option = document.createElement('option');
-    option.value = family;
-    option.textContent = ['Aptos', 'Aptos Display', 'Aptos Mono', 'Aptos Narrow', 'Aptos Serif'].includes(family)
-      ? family + ' (local system only)'
-      : family;
-    select.append(option);
-  });
-
-  select.value = slideTypography.getSlideFontFamily(slide) || '';
   select.addEventListener('change', () => {
     const currentDoc = activeDoc();
     const currentIndex = currentDoc.current;
@@ -165,6 +241,13 @@ function addSlideFontFamilySelect(container) {
   });
   wrapper.append(select);
   container.append(wrapper);
+
+  const status = document.createElement('span');
+  status.className = 'slide-font-availability';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.textContent = slideFontAvailabilityMessage();
+  container.append(status);
   return select;
 }
 
@@ -1243,4 +1326,5 @@ loadLocal();$('platform').textContent=`Brightdesk desktop · ${window.brightdesk
   try { await refreshLanguageData(); } catch(error) { console.error('Language packs could not be loaded.',error); }
   try { await refreshDictionaries(); } catch(error) { console.error('Spelling dictionaries could not be loaded.',error); }
   render();
+  void refreshDecksSystemFontAvailability();
 })();
