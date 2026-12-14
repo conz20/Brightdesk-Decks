@@ -464,3 +464,12 @@
 .slide-object-fields input{width:100%;min-width:0;min-height:32px;border:1px solid #deddEB;border-radius:6px;padding:4px 7px;background:#fff;color:#33364a;font:inherit}
 .slide-object-fields input[type="color"]{padding:3px}
 .slide-object-fields input:focus-visible,.slide-object-select:focus-visible,.slide-object-action:focus-visible{outline:2px solid #6255a5;outline-offset:2px}
+
+
+/* Direct manipulation handles for selected slide shapes. */
+.slide-shapes-layer{touch-action:none}
+.slide-shapes-layer .slide-shape-handle,.slide-shapes-layer .slide-shape-rotate-handle{pointer-events:all;cursor:grab}
+.slide-shapes-layer .slide-shape-handle:focus-visible,.slide-shapes-layer .slide-shape-rotate-handle:focus-visible{outline:none;filter:drop-shadow(0 0 5px #4c48a4);stroke:#27215e;stroke-width:5}
+.slide-shapes-layer .slide-shape-rotate-handle{cursor:crosshair}
+.slide-shapes-layer .slide-shape-path{cursor:move}
+.slide-object-fields input[type="number"]{font-variant-numeric:tabular-nums}
