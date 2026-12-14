@@ -235,3 +235,46 @@ test('PPTX export writes separate title and body font styling without embedding 
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('Brightdesk project round trip preserves separate title and body typography metadata', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-slide-typography-project-'));
+  const filePath = path.join(directory, 'typography.bdesk');
+  const titleTypography = {
+    fontFamily: 'IBM Plex Sans',
+    fontSizePt: 34,
+    fontWeight: 700,
+    fontStyle: 'italic',
+    fontAxes: { opsz: 34, wdth: 92 }
+  };
+  const bodyTypography = {
+    fontFamily: 'Roboto',
+    fontSizePt: 18,
+    fontWeight: 400,
+    fontStyle: 'normal',
+    fontAxes: { wdth: 95 }
+  };
+  const project = {
+    title: 'Quarterly results',
+    docs: {
+      slides: {
+        title: 'Quarterly results',
+        current: 0,
+        slides: [{
+          title: 'Performance',
+          body: 'Revenue increased.',
+          titleTypography,
+          bodyTypography
+        }]
+      }
+    }
+  };
+  try {
+    await exportOfficeFile({ project }, filePath);
+    const reopened = await openOfficeFile(filePath);
+    assert.deepEqual(reopened.docs.slides.slides[0].titleTypography, titleTypography);
+    assert.deepEqual(reopened.docs.slides.slides[0].bodyTypography, bodyTypography);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
