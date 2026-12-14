@@ -63,7 +63,7 @@ test('Presenter View renders current and next slide plus notes using safe text p
   assert.match(js, /currentTitle\.textContent/);
   assert.match(js, /nextTitle\.textContent/);
   assert.match(js, /notes\.textContent/);
-  assert.match(js, /slide\.notes/);
+  assert.match(js, /current\.notes/);
   assert.match(js, /previous-slide/);
   assert.match(js, /next-slide/);
 });
