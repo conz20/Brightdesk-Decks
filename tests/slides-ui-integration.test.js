@@ -1,0 +1,42 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+const read = path => fs.readFileSync(path, 'utf8');
+
+test('Decks loads the versioned slide model before the application renderer', () => {
+  const html = read('src/index.html');
+  const service = html.indexOf('slides-service.js');
+  const app = html.indexOf('app.js');
+  assert.ok(service >= 0 && app >= 0 && service < app);
+});
+
+test('Decks renders a labelled thumbnail navigator with a single current-slide marker', () => {
+  const app = read('src/app.js');
+  assert.match(app, /createElement\('nav'\)[\s\S]*?className = 'slide-navigator'/);
+  assert.match(app, /setAttribute\('aria-label', 'Presentation slides'\)/);
+  assert.match(app, /setAttribute\('aria-current', 'true'\)/);
+  assert.match(app, /selectButton\.addEventListener\('click'/);
+  assert.match(app, /previewTitle\.textContent = item\.title/);
+  assert.doesNotMatch(app, /slide-thumbnail[^\n]*innerHTML/);
+});
+
+test('slide navigation exposes add, duplicate, delete and accessible reorder actions', () => {
+  const app = read('src/app.js');
+  assert.match(app, /addButton\.addEventListener\('click', addSlide\)/);
+  assert.match(app, /slideService\.duplicateSlide\(/);
+  assert.match(app, /slideService\.deleteSlide\(/);
+  assert.match(app, /slideService\.moveSlide\(/);
+  assert.match(app, /setAttribute\('aria-label', moveUp\.title\)/);
+  assert.match(app, /setAttribute\('aria-label', moveDown\.title\)/);
+});
+
+test('slide navigator layout adapts for narrow desktop and mobile workspaces', () => {
+  const css = read('src/styles.css');
+  assert.match(css, /\.slide-workspace\s*\{[^}]*grid-template-columns:\s*196px minmax\(0,1fr\)/s);
+  assert.match(css, /@media\(max-width:720px\)\s*\{\s*\.slide-workspace\s*\{[^}]*grid-template-columns:\s*124px minmax\(0,1fr\)/s);
+  assert.match(css, /\.slide-thumbnail\[aria-current="true"\]/);
+  assert.match(css, /\.slide-thumbnail:focus-visible/);
+});
