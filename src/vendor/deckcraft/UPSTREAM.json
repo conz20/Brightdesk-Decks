@@ -1,0 +1,14 @@
+{
+  "upstreamRepository": "storytold/deckcraft",
+  "upstreamVersion": "0.20.0",
+  "upstreamCommit": "720c81d951b5e74f4c3d547334a27fc89d952405",
+  "upstreamPath": "crates/anim/src/easing.rs",
+  "upstreamGitBlobSha": "b31066abb1228079a2c481b08eb0b3d853006884",
+  "copyright": "Copyright (c) 2026 ArtCraft Team and the DeckCraft contributors",
+  "licenseChoice": "MIT",
+  "licenseFile": "LICENSE-MIT.txt",
+  "brightdeskPath": "src/vendor/deckcraft/easing.js",
+  "adaptation": "Ports the upstream ease and bounce_hops routines to JavaScript and keeps the Brightdesk runtime API separate from DeckCraft internals.",
+  "omittedUpstreamFunctions": ["bounce_out", "smooth"],
+  "runtimeStatus": "Loaded locally before app.js as a math foundation; not yet connected to slide transition playback or an animation timeline."
+}
