@@ -735,8 +735,9 @@ function renderSlides() {
   notesPanel.append(notesHeader, notesEditor);
 
   controls.append(previous, count, next);
+  main.append(stage);
   renderSlideObjectControls(slide, main);
-  main.append(stage, notesPanel, controls);
+  main.append(notesPanel, controls);
   workspace.append(navigator, main);
   slideWrap.append(workspace);
 }
