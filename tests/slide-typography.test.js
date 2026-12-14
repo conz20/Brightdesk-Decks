@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {
   FONT_FAMILIES,
+  setInstalledSystemFontFamilies,
   normalizeFontFamily,
   fontFamilyStack,
   setSlideFontFamily,
@@ -28,6 +29,27 @@ test('accepts all eight bundled font families and the five Aptos system-only fam
     assert.equal(normalizeFontFamily(family), family);
     assert.ok(FONT_FAMILIES.includes(family));
   }
+});
+
+test('only locally discovered system fonts are accepted as additional font families', () => {
+  assert.deepEqual(setInstalledSystemFontFamilies(['Segoe UI', 'Noto Sans']), ['Segoe UI', 'Noto Sans']);
+  assert.equal(normalizeFontFamily('Segoe UI'), 'Segoe UI');
+  assert.equal(normalizeFontFamily('Noto Sans'), 'Noto Sans');
+  assert.equal(fontFamilyStack('Segoe UI'), '"Segoe UI", "Inter", system-ui, sans-serif');
+  assert.equal(normalizeFontFamily('Uninstalled System Font'), null);
+  assert.equal(normalizeFontFamily('url(javascript:alert(1))'), null);
+  assert.throws(() => setInstalledSystemFontFamilies(['Broken; color:red']), /invalid/i);
+  assert.deepEqual(setInstalledSystemFontFamilies([]), []);
+  assert.equal(normalizeFontFamily('Segoe UI'), null);
+});
+
+test('safely quotes discovered system font names before building a CSS family stack', () => {
+  setInstalledSystemFontFamilies(['Demo "Local" Font']);
+  assert.equal(
+    fontFamilyStack('Demo "Local" Font'),
+    '"Demo \\"Local\\" Font", "Inter", system-ui, sans-serif'
+  );
+  setInstalledSystemFontFamilies([]);
 });
 
 test('rejects unapproved font-family values rather than accepting arbitrary CSS', () => {
