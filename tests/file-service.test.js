@@ -123,7 +123,7 @@ test('Brightdesk Decks rejects projects created with a future slide-model versio
 });
 
 test('Brightdesk project validation enforces core document size and shape limits', () => {
-  assert.throws(() => validateProject({ docs: { pages: { html: 'x'.repeat(1024 * 1024 + 1) } } }), /10 MB limit/);
+  assert.throws(() => validateProject({ docs: { pages: { html: 'x'.repeat(10 * 1024 * 1024 + 1) } } }), /10 MB limit/);
   assert.throws(() => validateProject({ docs: { sheets: { cells: [['=SUM(A1:A2)', { bad: true }]] } } }), /unsupported cell value/);
   assert.throws(() => validateProject({ docs: { slides: { slides: [{ title: 'Slide' }], current: 3 } } }), /invalid selected slide/);
 });
