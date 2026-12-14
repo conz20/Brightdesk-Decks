@@ -22,15 +22,51 @@
   ]);
   const ALLOWED_FAMILIES = new Set(FONT_FAMILIES);
   const ALLOWED_AXES = new Set(['opsz', 'wdth', 'slnt', 'ital', 'GRAD']);
+  let installedSystemFamilies = new Set();
+
+  function isSafeSystemFamilyName(value) {
+    return typeof value === 'string'
+      && value.length > 0
+      && value.length <= 120
+      && value.trim() === value
+      && !/[\\u0000-\\u001f\\u007f;{}]/.test(value)
+      && !/\\burl\\s*\\(/i.test(value);
+  }
+
+  function setInstalledSystemFontFamilies(families) {
+    if (!Array.isArray(families) || families.length > 10000) {
+      throw new TypeError('Installed system font families must be a bounded array.');
+    }
+    const next = new Set();
+    for (const family of families) {
+      if (!isSafeSystemFamilyName(family)) {
+        throw new TypeError('An installed system font family name is invalid.');
+      }
+      next.add(family);
+    }
+    installedSystemFamilies = next;
+    return [...installedSystemFamilies];
+  }
 
   function normalizeFontFamily(value) {
-    return typeof value === 'string' && ALLOWED_FAMILIES.has(value) ? value : null;
+    return typeof value === 'string' && (ALLOWED_FAMILIES.has(value) || installedSystemFamilies.has(value))
+      ? value : null;
+  }
+
+  function cssQuotedFamily(value) {
+    return '"' + [...value].map(character => {
+      const code = character.codePointAt(0);
+      if (character === '"' || character === '\\\\') return '\\\\' + character;
+      if (code === 0) return '\\\\fffd ';
+      if (code < 0x20 || code === 0x7f) return '\\\\' + code.toString(16) + ' ';
+      return character;
+    }).join('') + '"';
   }
 
   function fontFamilyStack(value) {
     const family = normalizeFontFamily(value);
     if (!family || family === 'Inter') return '"Inter", system-ui, sans-serif';
-    return '"' + family + '", "Inter", system-ui, sans-serif';
+    return cssQuotedFamily(family) + ', "Inter", system-ui, sans-serif';
   }
 
   function isRecord(value) {
@@ -103,6 +139,7 @@
 
   return Object.freeze({
     FONT_FAMILIES,
+    setInstalledSystemFontFamilies,
     normalizeFontFamily,
     fontFamilyStack,
     setSlideFontFamily,
