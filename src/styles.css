@@ -417,3 +417,27 @@
   .slide-notes-header p{font-size:9px}
   .slide-notes-editor{min-height:76px}
 }
+
+
+/* Brightdesk slide layouts: editor canvas and thumbnail previews. */
+.slide-stage[data-layout="title-slide"]{justify-content:center;align-items:center}
+.slide-stage[data-layout="title-slide"] .slide-title{font-size:clamp(30px,4.4vw,54px);text-align:center}
+.slide-stage[data-layout="title-slide"] .slide-body{font-size:clamp(17px,2.5vw,27px);text-align:center;margin-top:12px}
+.slide-stage[data-layout="title-and-content"]{justify-content:flex-start;align-items:stretch}
+.slide-stage[data-layout="title-and-content"] .slide-title{text-align:left;margin-bottom:4%}
+.slide-stage[data-layout="title-and-content"] .slide-body{text-align:left;margin-top:0}
+.slide-stage[data-layout="section-header"]{justify-content:center;align-items:stretch}
+.slide-stage[data-layout="section-header"] .slide-title{font-size:clamp(29px,4vw,48px);text-align:left;margin-bottom:3%}
+.slide-stage[data-layout="section-header"] .slide-body{text-align:left;margin-top:0}
+.slide-thumbnail-preview[data-layout="title-slide"]{justify-content:center;align-items:center}
+.slide-thumbnail-preview[data-layout="title-slide"] .slide-thumbnail-preview-title,
+.slide-thumbnail-preview[data-layout="title-slide"] .slide-thumbnail-preview-body{text-align:center}
+.slide-thumbnail-preview[data-layout="title-and-content"]{justify-content:flex-start;align-items:stretch;padding-top:10%}
+.slide-thumbnail-preview[data-layout="title-and-content"] .slide-thumbnail-preview-title,
+.slide-thumbnail-preview[data-layout="title-and-content"] .slide-thumbnail-preview-body{text-align:left}
+.slide-thumbnail-preview[data-layout="section-header"]{justify-content:center;align-items:stretch}
+.slide-thumbnail-preview[data-layout="section-header"] .slide-thumbnail-preview-title,
+.slide-thumbnail-preview[data-layout="section-header"] .slide-thumbnail-preview-body{text-align:left}
+.slide-layout-setting{display:flex;align-items:center;gap:7px;font-size:11px;color:#74778a}
+.slide-layout-select{max-width:172px;min-height:30px;border:1px solid #e2e4ec;border-radius:6px;background:#fff;color:#33364a;padding:4px 7px;font:inherit}
+.slide-layout-select:focus-visible{outline:2px solid #c47a2d;outline-offset:2px}
