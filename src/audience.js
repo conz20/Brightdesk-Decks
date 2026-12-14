@@ -1,8 +1,8 @@
 'use strict';
 
 const stage = document.getElementById('audience-stage');
-const title = document.getElementById('audience-title');
-const body = document.getElementById('audience-body');
+const audienceTitle = document.getElementById('audience-title');
+const audienceBody = document.getElementById('audience-body');
 const counter = document.getElementById('audience-counter');
 let snapshot = null;
 
@@ -10,8 +10,8 @@ function render(data) {
   if (!data || !Array.isArray(data.slides) || !data.slides.length) return;
   snapshot = data;
   const slide = data.slides[data.current];
-  title.textContent = slide.title || '';
-  body.textContent = slide.body || '';
+  audienceTitle.textContent = slide.title || '';
+  audienceBody.textContent = slide.body || '';
   stage.dataset.theme = ['lavender', 'midnight', 'paper'].includes(data.theme) ? data.theme : 'lavender';
   stage.style.fontFamily = typeof slide.fontFamily === 'string' && slide.fontFamily
     ? '"' + slide.fontFamily.replace(/["\\]/g, '') + '", Inter, system-ui, sans-serif'
