@@ -13,7 +13,7 @@ Brightdesk Decks uses the pure shape geometry helpers from Brightdesk Common-Lib
 
 ## Limits
 
-PPTX import continues to extract slide title/body text and speaker notes. It does not yet rebuild PowerPoint shapes, groups, transforms or arbitrary freeform paths. Drag handles, rotation, grouping, connectors, image objects, theme-aware shape styles and full shape round-trip remain separate work. This geometry helper is not a complete drawing engine.
+PPTX import reconstructs supported preset shapes and straight connectors as Brightdesk objects, including supported rotation, fill/line colour and line width. Pictures, grouped shape trees, custom freeforms and unsupported presets are skipped with import warnings. Text inside shapes remains in extracted slide text rather than being rebuilt inside editable shape objects. PowerPoint group membership, images, text-in-shapes, complex effects and complete shape round-trip remain separate work. This geometry helper is not a complete drawing engine.
 
 ## Source and licence
 
