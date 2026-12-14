@@ -311,13 +311,13 @@ function powerPointColour(fill, fallback) {
   if (fill['a:noFill'] !== undefined) return fallback;
   const srgb = fill['a:srgbClr'];
   const rgb = xmlAttribute(srgb, 'val');
-  if (typeof rgb === 'string' && /^[0-9a-f]{6}$/i.test(rgb)) return \`#\${rgb.toUpperCase()}\`;
+  if (typeof rgb === 'string' && /^[0-9a-f]{6}$/i.test(rgb)) return '#' + rgb.toUpperCase();
   const scheme = fill['a:schemeClr'];
   const schemeName = xmlAttribute(scheme, 'val');
   if (typeof schemeName === 'string' && POWERPOINT_THEME_COLOURS[schemeName]) return POWERPOINT_THEME_COLOURS[schemeName];
   const system = fill['a:sysClr'];
   const systemRgb = xmlAttribute(system, 'lastClr');
-  if (typeof systemRgb === 'string' && /^[0-9a-f]{6}$/i.test(systemRgb)) return \`#\${systemRgb.toUpperCase()}\`;
+  if (typeof systemRgb === 'string' && /^[0-9a-f]{6}$/i.test(systemRgb)) return '#' + systemRgb.toUpperCase();
   return fallback;
 }
 
