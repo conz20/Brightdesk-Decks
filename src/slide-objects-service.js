@@ -144,7 +144,7 @@ function normalizeSlideObjects(slide, options = {}) {
 
 function createSlideObject(slide, type, geometry = {}, options = {}) {
   if (!isPlainObject(slide) || !SLIDE_SHAPE_TYPES.includes(type)) {
-    throw new Error('The requested slide shape is unsupported.');
+    throw new Error('The requested unsupported slide shape type was selected.');
   }
   if (!isPlainObject(geometry)) throw new Error('Slide shape geometry must be an object.');
   assertSlide(slide);
