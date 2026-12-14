@@ -8,10 +8,10 @@ const path = require('node:path');
 const { verifySystemFontHelperPackaging } = require('../scripts/verify-system-font-helper-packaging');
 
 function createResources(t, platform) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-notes-font-helper-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-decks-font-helper-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const app = platform === 'mac'
-    ? path.join(root, 'mac-universal', 'Brightdesk Notes.app', 'Contents', 'Resources')
+    ? path.join(root, 'mac-universal', 'Brightdesk Decks.app', 'Contents', 'Resources')
     : path.join(root, platform === 'win' ? 'win-unpacked' : 'linux-unpacked', 'resources');
   const name = platform === 'mac'
     ? 'brightdesk-font-discovery'
@@ -26,14 +26,14 @@ function createResources(t, platform) {
   return { root, helper, app };
 }
 
-test('verifies the native helper in a Windows standalone app resource directory', t => {
+test('verifies the native helper in a Windows standalone Decks app resource directory', t => {
   const { root, helper, app } = createResources(t, 'win');
   const result = verifySystemFontHelperPackaging({ platform: 'win', releaseRoot: root, expectedBundles: 1 });
   assert.equal(result.verifiedHelpers[0].helperPath, helper);
   assert.equal(result.resourcesDirectories[0], app);
 });
 
-test('verifies an executable Linux Fontconfig helper in the standalone app', t => {
+test('verifies an executable Linux Fontconfig helper in the standalone Decks app', t => {
   const { root, helper } = createResources(t, 'linux');
   const result = verifySystemFontHelperPackaging({ platform: 'linux', releaseRoot: root, expectedBundles: 1 });
   assert.equal(result.verifiedHelpers[0].helperPath, helper);
