@@ -64,6 +64,7 @@ test('rejects empty, malformed and invalidly selected presentations', () => {
   assert.throws(() => preparePresentation({ slides: [{ title: 42 }] }), /invalid slide/);
   assert.throws(() => preparePresentation({ slides: [{ title: 'One', layout: 'remote-layout' }] }), /invalid slide/);
   assert.throws(() => preparePresentation({ slides: [{ title: 'One', objects: [{ type: 'script' }] }] }), /invalid slide/);
+  assert.throws(() => preparePresentation({ slides: [{ title: 'One', objects: [{ id: 'shape-bad-rotation-001', type: 'rectangle', x: 10, y: 10, width: 20, height: 20, fill: '#FFFFFF', stroke: '#000000', strokeWidth: 2, label: 'Bad', rotation: 181 }] }] }), /invalid slide/);
   assert.throws(() => preparePresentation({ slides: [{ title: 'One' }], current: 2 }), /invalid selected slide/);
 });
 
@@ -111,7 +112,7 @@ test('audience snapshot contains slide content but never private speaker notes o
     current: 0,
     theme: 'paper',
     slides: [
-      { id: 'slide-private-0001', title: 'Current', body: 'Audience text', layout: 'title-slide', objects: [{ id: 'shape-private-0001', type: 'rectangle', x: 100, y: 90, width: 220, height: 140, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3, label: 'Private shape label' }], notes: 'Confidential presenter note.' },
+      { id: 'slide-private-0001', title: 'Current', body: 'Audience text', layout: 'title-slide', objects: [{ id: 'shape-private-0001', type: 'rectangle', x: 100, y: 90, width: 220, height: 140, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3, rotation: 45, label: 'Private shape label' }], notes: 'Confidential presenter note.' },
       { id: 'slide-next-00002', title: 'Next', body: 'Next audience text', layout: 'section-header', notes: 'Another private note.' }
     ]
   });
@@ -121,7 +122,7 @@ test('audience snapshot contains slide content but never private speaker notes o
     current: 0,
     theme: 'paper',
     slides: [
-      { title: 'Current', body: 'Audience text', layout: 'title-slide', objects: [{ type: 'rectangle', x: 100, y: 90, width: 220, height: 140, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3 }], fontFamily: '' },
+      { title: 'Current', body: 'Audience text', layout: 'title-slide', objects: [{ type: 'rectangle', x: 100, y: 90, width: 220, height: 140, fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3, rotation: 45 }], fontFamily: '' },
       { title: 'Next', body: 'Next audience text', layout: 'section-header', objects: [], fontFamily: '' }
     ]
   });
