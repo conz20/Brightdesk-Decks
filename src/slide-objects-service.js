@@ -1,5 +1,9 @@
-'use strict';
-
+(function attachBrightdeskSlideObjects(root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module !== null && module.exports) module.exports = api;
+  if (root && typeof root.document === 'object') root.BrightdeskSlideObjectsService = Object.freeze(api);
+})(typeof globalThis === 'object' ? globalThis : this, function buildBrightdeskSlideObjectsService() {
+  'use strict';
 const MAX_SLIDE_WIDTH = 1280;
 const MAX_SLIDE_HEIGHT = 720;
 const MAX_SLIDE_OBJECTS = 100;
@@ -198,7 +202,7 @@ function deleteSlideObject(slide, id) {
   return slide.objects.splice(index, 1)[0];
 }
 
-module.exports = {
+return {
   MAX_SLIDE_WIDTH,
   MAX_SLIDE_HEIGHT,
   MAX_SLIDE_OBJECTS,
@@ -210,3 +214,4 @@ module.exports = {
   deleteSlideObject,
   validateSlideObject
 };
+});
