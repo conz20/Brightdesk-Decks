@@ -70,3 +70,16 @@
     padding: 9px;
   }
 }
+
+ 
+.slide-font-availability {
+  max-width: 240px;
+  color: #85899b;
+  font-size: 10px;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.slide-font-family-select option:disabled {
+  color: #85899b;
+}
