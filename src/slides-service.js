@@ -179,7 +179,7 @@ function setSlideLayout(slide, layout) {
 
 function getSlideLayoutDefinition(layout = DEFAULT_SLIDE_LAYOUT) {
   if (!SLIDE_LAYOUTS.includes(layout)) {
-    throw new Error('The requested slide layout is unsupported.');
+    throw new Error('The requested unsupported slide layout was selected.');
   }
   return SLIDE_LAYOUT_DEFINITIONS[layout];
 }
