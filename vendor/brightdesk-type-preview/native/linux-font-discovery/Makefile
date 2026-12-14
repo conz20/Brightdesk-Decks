@@ -17,7 +17,7 @@ build:
 	mkdir -p $@
 
 test: $(TARGET)
-	node --test test/collector.test.mjs
+	node --test acceptance/collector.acceptance.mjs
 
 clean:
 	rm -rf build
