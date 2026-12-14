@@ -93,15 +93,15 @@ jobs:
 
       - name: Run live Linux Fontconfig acceptance tests
         if: matrix.platform == 'linux'
-        run: node --test vendor/brightdesk-type-preview/native/linux-font-discovery/test/collector.test.mjs
+        run: node --test vendor/brightdesk-type-preview/native/linux-font-discovery/acceptance/collector.acceptance.mjs
 
       - name: Run live macOS Core Text acceptance tests
         if: matrix.platform == 'macos'
-        run: node --test vendor/brightdesk-type-preview/native/macos-font-discovery/test/collector.test.mjs
+        run: node --test vendor/brightdesk-type-preview/native/macos-font-discovery/acceptance/collector.acceptance.mjs
 
       - name: Run live Windows DirectWrite acceptance tests
         if: matrix.platform == 'windows'
-        run: node --test vendor/brightdesk-type-preview/native/windows-font-discovery/test/collector.test.mjs
+        run: node --test vendor/brightdesk-type-preview/native/windows-font-discovery/acceptance/collector.acceptance.mjs
 
       - name: Upload the tested platform helper for downstream verification
         if: success()
