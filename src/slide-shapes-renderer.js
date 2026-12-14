@@ -40,7 +40,6 @@
     svg.classList.add('slide-shapes-layer');
     svg.setAttribute('viewBox', `0 0 ${WIDTH} ${HEIGHT}`);
     svg.setAttribute('preserveAspectRatio', 'none');
-    svg.setAttribute('focusable', 'false');
     if (options.decorative === true) svg.setAttribute('aria-hidden', 'true');
     else {
       svg.setAttribute('role', 'group');
