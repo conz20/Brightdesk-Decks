@@ -125,8 +125,8 @@ test('deleting a slide preserves all remaining slide identities and order', () =
   ]);
 });
 
-test('normalisation creates one slide for an empty deck and corrects an invalid selection', () => {
-  const presentation = { current: 99, slides: [] };
+test('normalisation creates one slide for an empty legacy deck and defaults its selection', () => {
+  const presentation = { slides: [] };
 
   normalizePresentation(presentation, { createId: ids('slide-empty-0001') });
 
@@ -147,6 +147,10 @@ test('normalisation rejects unsupported future model versions and malformed slid
   assert.throws(
     () => normalizePresentation({ slides: [{ title: 12 }] }),
     /invalid slide/
+  );
+  assert.throws(
+    () => normalizePresentation({ current: 99, slides: [{ title: 'Only' }] }),
+    /invalid selected slide/
   );
 });
 
