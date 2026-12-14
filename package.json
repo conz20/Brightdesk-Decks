@@ -82,7 +82,9 @@
     "dist:product:linux": "node scripts/build-app.js slides linux",
     "verify:product:linux": "node scripts/verify-standalone-apps.js linux release/apps slides",
     "native:build": "node scripts/build-system-font-discovery.js",
-    "verify:font-helper": "node scripts/verify-system-font-helper-packaging.js"
+    "verify:font-helper": "node scripts/verify-system-font-helper-packaging.js",
+    "build:font-picker-browser": "node scripts/build-font-picker-browser.js",
+    "check:font-picker-browser": "node scripts/build-font-picker-browser.js --check"
   },
   "dependencies": {
     "docx": "9.16.2",
