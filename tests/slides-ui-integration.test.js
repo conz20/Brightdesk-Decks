@@ -146,13 +146,13 @@ test('slide transform service provides bounded pointer, resize and rotation calc
   assert.match(transforms, /MIN_SHAPE_SIZE = 12/);
 });
 
-test('slide rotation is stored in v4 and carried to Presenter View and the audience display', () => {
+test('slide rotation is stored in v5 and carried to Presenter View and the audience display', () => {
   const slides = read('src/slides-service.js');
   const objects = read('src/slide-objects-service.js');
   const session = read('src/presentation-session.js');
   const presenter = read('src/presenter.js');
   const audience = read('src/audience.js');
-  assert.match(slides, /MODEL_VERSION = 4/);
+  assert.match(slides, /MODEL_VERSION = 5/);
   assert.match(objects, /rotation/);
   assert.match(session, /rotation: shape\.rotation === undefined \? 0 : shape\.rotation/);
   assert.match(presenter, /renderSlideShapes\(currentStage/);
