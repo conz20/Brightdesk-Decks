@@ -323,8 +323,8 @@ test('PowerPoint import ignores an external speaker-notes relationship', async (
     const relationshipPath = 'ppt/slides/_rels/slide1.xml.rels';
     const relationships = await archive.file(relationshipPath).async('string');
     const updated = relationships.replace(
-      /(<Relationship\\b(?=[^>]*\\bType="[^"]*\\/notesSlide")(?=[^>]*\\bTarget=")[^>]*)(\\/>)/,
-      (match, opening, closing) => opening.replace(/\\sTarget="[^"]*"/, ' TargetMode="External" Target="https://example.invalid/notes.xml"') + closing
+      /(<Relationship\b(?=[^>]*\bType="[^"]*\/notesSlide")(?=[^>]*\bTarget=")[^>]*)(\/>)/,
+      (match, opening, closing) => opening.replace(/\sTarget="[^"]*"/, ' TargetMode="External" Target="https://example.invalid/notes.xml"') + closing
     );
     assert.notEqual(updated, relationships, 'the generated notes relationship should be found');
     archive.file(relationshipPath, updated);
