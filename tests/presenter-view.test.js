@@ -85,3 +85,28 @@ test('Decks starts its separate Presenter View through the protected desktop bri
   assert.match(preload, /startPresentation: \(payload\) => ipcRenderer\.invoke\('presentation:start', payload\)/);
   assert.match(preload, /onPresentationEnded/);
 });
+
+
+test('Presenter View supports the four locally bundled display languages', () => {
+  const js = read('src/presenter.js');
+  for (const code of ['en-AU', 'de-DE', 'es-ES', 'fr-FR']) {
+    assert.match(js, new RegExp("'" + code + "'"));
+  }
+  assert.match(js, /applyLanguage\(data\.language\)/);
+  assert.match(js, /words\.slideCounter/);
+});
+
+test('closing the presenter or audience window restores the editor and invalidates old session callbacks', () => {
+  const main = read('src/main.js');
+  assert.match(main, /if \(presentationSessionId === sessionId && !closingPresentation && presentationState\) endPresentation\(\)/);
+  assert.match(main, /mainWindow\.show\(\)/);
+  assert.match(main, /mainWindow\.webContents\.send\('presentation:ended'/);
+  assert.match(main, /presentationSessionId \+= 1/);
+});
+
+test('the main editor restores the last slide after presentation mode ends', () => {
+  const app = read('src/app.js');
+  assert.match(app, /onPresentationEnded\(\(\{ current \} = \{\}\)/);
+  assert.match(app, /doc\.current = current/);
+  assert.match(app, /renderSlides\(\)/);
+});
