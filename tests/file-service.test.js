@@ -260,7 +260,7 @@ test('Brightdesk project validation accepts notes and enforces per-slide speaker
     /invalid speaker notes/
   );
   assert.throws(
-    () => validateProject({ docs: { slides: { slides: [{ title: 'Too long', notes: 'x'.repeat(10 * 1024 * 1024 + 1) }], current: 0 } } }),
+    () => validateProject({ docs: { slides: { slides: [{ title: 'Too long', notes: 'x'.repeat(1024 * 1024 + 1) }], current: 0 } } }),
     /speaker notes.*1 MB/
   );
 });
