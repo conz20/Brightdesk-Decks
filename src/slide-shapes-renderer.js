@@ -97,6 +97,19 @@
         });
       }
       group.append(line);
+      if (shape.endArrow) {
+        const angle = Math.atan2(shape.endY - shape.startY, shape.endX - shape.startX);
+        const backX = shape.endX - 18 * Math.cos(angle);
+        const backY = shape.endY - 18 * Math.sin(angle);
+        const sideX = 8 * Math.sin(angle);
+        const sideY = 8 * Math.cos(angle);
+        const arrow = createElement('path', {
+          d: `M ${shape.endX} ${shape.endY} L ${backX + sideX} ${backY - sideY} L ${backX - sideX} ${backY + sideY} Z`,
+          fill: shape.stroke, stroke: shape.stroke, 'stroke-width': 1, 'pointer-events': 'none'
+        });
+        arrow.classList.add('slide-connector-arrow');
+        group.append(arrow);
+      }
       if (!selected) return;
       const selection = createElement('line', {
         x1: shape.startX, y1: shape.startY, x2: shape.endX, y2: shape.endY,
