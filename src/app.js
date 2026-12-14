@@ -465,6 +465,14 @@ function renderSlideObjectControls(slide, container) {
       addField('endY', 'slides.connectorEndY', 'number', 0, 720);
       addField('stroke', 'slides.connectorColour', 'color');
       addField('strokeWidth', 'slides.connectorWidth', 'number', 0, 24);
+      const arrowLabel = document.createElement('label');
+      arrowLabel.className = 'slide-connector-arrow-setting';
+      const arrowInput = document.createElement('input');
+      arrowInput.type = 'checkbox';
+      arrowInput.checked = selected.endArrow === true;
+      arrowInput.addEventListener('change', () => updateSelectedSlideShape(selected.id, { endArrow: arrowInput.checked }));
+      arrowLabel.append(arrowInput, document.createTextNode(t('slides.connectorArrow')));
+      fields.append(arrowLabel);
     } else {
       addField('x', 'slides.shapeX', 'number', 0, 1280 - selected.width);
       addField('y', 'slides.shapeY', 'number', 0, 720 - selected.height);
