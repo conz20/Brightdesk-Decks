@@ -39,7 +39,8 @@ function nextUniqueId(createId, usedIds) {
 function validateSlide(slide) {
   if (!isPlainObject(slide)
     || (slide.title !== undefined && typeof slide.title !== 'string')
-    || (slide.body !== undefined && typeof slide.body !== 'string')) {
+    || (slide.body !== undefined && typeof slide.body !== 'string')
+    || (slide.notes !== undefined && typeof slide.notes !== 'string')) {
     throw new Error('The Brightdesk Decks presentation contains an invalid slide.');
   }
 }
@@ -52,6 +53,7 @@ function createSlide(input = {}, options = {}) {
     ...input,
     title: input.title === undefined ? 'Untitled slide' : input.title,
     body: input.body === undefined ? '' : input.body,
+    notes: input.notes === undefined ? '' : input.notes,
     id: nextUniqueId(createId, new Set())
   };
 }
@@ -110,6 +112,10 @@ function normalizePresentation(presentation, options = {}) {
   const usedIds = new Set();
   for (const slide of presentation.slides) {
     validateSlide(slide);
+    if (slide.notes === undefined) {
+      slide.notes = '';
+      changed = true;
+    }
     if (typeof slide.id === 'string' && SLIDE_ID_PATTERN.test(slide.id) && !usedIds.has(slide.id)) {
       usedIds.add(slide.id);
       continue;
