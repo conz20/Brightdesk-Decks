@@ -27,6 +27,35 @@ cleanup() {
 }
 trap cleanup EXIT
 
+if [ "$target" = "win" ]; then
+  if [ -z "${GITHUB_SHA:-}" ] || [ -z "${GH_TOKEN:-}" ]; then
+    echo "A commit SHA and read-only GH_TOKEN with actions:read are required to retrieve the tested Windows font helper." >&2
+    exit 1
+  fi
+  command -v gh >/dev/null 2>&1 || {
+    echo "GitHub CLI (gh) is required to download the tested Windows DirectWrite helper." >&2
+    exit 1
+  }
+
+  artifact_name="brightdesk-decks-system-font-helper-windows-$GITHUB_SHA"
+  helper_dir="$RUNNER_TEMP/brightdesk-font-helper-$GITHUB_RUN_ID"
+  mkdir -p "$helper_dir"
+  run_id="$(gh run list --workflow .github/workflows/native-system-font-discovery.yml --branch main --commit "$GITHUB_SHA" --status success --limit 10 --json databaseId,headSha --jq ".[] | select(.headSha == \\\"$GITHUB_SHA\\\") | .databaseId" | head -n 1)"
+  if [ -z "$run_id" ]; then
+    echo "No successful three-platform native font build exists for commit $GITHUB_SHA. Run the native system-font discovery workflow successfully before the Windows cross-build." >&2
+    exit 1
+  fi
+
+  gh run download "$run_id" --name "$artifact_name" --dir "$helper_dir"
+  helper_source="$helper_dir/brightdesk-directwrite-discovery.exe"
+  if [ ! -s "$helper_source" ]; then
+    echo "The successful native workflow did not contain the expected Windows DirectWrite helper: $artifact_name" >&2
+    exit 1
+  fi
+  mkdir -p "$GITHUB_WORKSPACE/native/system-font-discovery"
+  install -m 0755 "$helper_source" "$GITHUB_WORKSPACE/native/system-font-discovery/brightdesk-directwrite-discovery.exe"
+fi
+
 docker run --rm --platform linux/amd64 \
   --user "$(id -u):$(id -g)" \
   --env HOME=/home/brightdesk \
