@@ -71,6 +71,21 @@ function preparePresentation(payload) {
   };
 }
 
+function prepareAudiencePresentation(snapshot) {
+  if (!isPlainObject(snapshot) || !Array.isArray(snapshot.slides)) {
+    throw new Error('The audience presentation snapshot is invalid.');
+  }
+  return {
+    current: snapshot.current,
+    theme: snapshot.theme,
+    slides: snapshot.slides.map(slide => ({
+      title: slide.title || '',
+      body: slide.body || '',
+      fontFamily: slide.fontFamily || ''
+    }))
+  };
+}
+
 function applyPresentationControl(current, slideCount, control) {
   if (!Number.isInteger(slideCount) || slideCount < 1) {
     throw new Error('The presentation has no slides.');
@@ -97,5 +112,6 @@ module.exports = {
   MAX_PRESENTATION_SLIDES,
   MAX_PRESENTATION_NOTES_BYTES,
   preparePresentation,
+  prepareAudiencePresentation,
   applyPresentationControl
 };
