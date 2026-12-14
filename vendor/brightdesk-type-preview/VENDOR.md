@@ -19,7 +19,7 @@ The local `src/index.mjs` is a deliberately narrow Suite entry point. It exports
 
 ### Documented local adapter adjustment
 
-The unmodified upstream `src/native-system-fonts.mjs` at commit `911557657bdfc10f034877851a0f90c1bab1c6e2` has blob SHA-1 `205f190045956e16c328813ee96565a89ca7f153`. The Notes copy is a documented, hash-pinned local adjustment (blob SHA-1 shown in the source table) that uses a platform-specific bounded execution timeout: **45 seconds on Windows** and **15 seconds on macOS/Linux**. This matches the already-tested Windows DirectWrite adjustment in [Brightdesk Pages PR #308](https://github.com/conz20/Brightdesk-Pages/pull/308), where hosted-runner DirectWrite enumeration exceeded the original 15-second window. The command remains shell-free, has no arguments, uses a minimal environment, and keeps the existing 16 MiB output cap and trusted-resource path checks. The resulting vendored file's Git blob SHA-1 is recorded above; do not silently revert or widen these limits.
+The unmodified upstream `src/native-system-fonts.mjs` at commit `911557657bdfc10f034877851a0f90c1bab1c6e2` has blob SHA-1 `205f190045956e16c328813ee96565a89ca7f153`. The Decks copy is a documented, hash-pinned local adjustment (blob SHA-1 shown in the source table) that uses a platform-specific bounded execution timeout: **45 seconds on Windows** and **15 seconds on macOS/Linux**. This matches the already-tested Windows DirectWrite adjustment in [Brightdesk Pages PR #308](https://github.com/conz20/Brightdesk-Pages/pull/308), where hosted-runner DirectWrite enumeration exceeded the original 15-second window. The command remains shell-free, has no arguments, uses a minimal environment, and keeps the existing 16 MiB output cap and trusted-resource path checks. The resulting vendored file's Git blob SHA-1 is recorded above; do not silently revert or widen these limits.
 
 ## Native collector source
 
@@ -28,19 +28,25 @@ The original native collector build and acceptance sources are pinned to Type Pr
 
 | Platform | Vendored file | Upstream Git blob SHA-1 |
 |---|---|---|
-| Linux Fontconfig | `native/linux-font-discovery/Makefile` | `26d61c9b55b62e385a068a4caab3679102a8e27e` |
+| Linux Fontconfig | `native/linux-font-discovery/Makefile` (local acceptance path adjustment) | `42aa1eb5689a0043340640cfe78ed506784788ea` |
 | Linux Fontconfig | `native/linux-font-discovery/README.md` | `2e93e9ed234ec47f047af7da5daa77fe5e17dfa3` |
 | Linux Fontconfig | `native/linux-font-discovery/src/main.c` | `92751bb36c406d2baa407c4f087a9e57a19c4ea8` |
-| Linux Fontconfig | `native/linux-font-discovery/test/collector.test.mjs` | `dea9b95300c9aed412b4cb83dccaa09db70eb082` |
+| Linux Fontconfig | `native/linux-font-discovery/acceptance/collector.acceptance.mjs` | `dea9b95300c9aed412b4cb83dccaa09db70eb082` |
 | macOS Core Text | `native/macos-font-discovery/Package.swift` | `b62c72b7ce42c5519d2a5fd4f53252ad1cd9535f` |
 | macOS Core Text | `native/macos-font-discovery/README.md` | `20640200930243afa945cd976810577a39bc8b01` |
 | macOS Core Text | `native/macos-font-discovery/Sources/BrightdeskFontDiscovery/main.swift` | `fa5837cb43fe5bed669c0a7263d35b880893d46a` |
 | macOS Core Text | `native/macos-font-discovery/Sources/BrightdeskFontDiscoveryCore/FontDiscovery.swift` | `a868ebe4d0caf8f6afb36711940c8d4273080c7b` |
-| macOS Core Text | `native/macos-font-discovery/test/collector.test.mjs` | `99c21665d30ad4d8799f815337ec2f7134701462` |
+| macOS Core Text | `native/macos-font-discovery/acceptance/collector.acceptance.mjs` | `99c21665d30ad4d8799f815337ec2f7134701462` |
 | Windows DirectWrite | `native/windows-font-discovery/CMakeLists.txt` | `4d2485e6d7f011c7621f11f789416eda68cf892e` |
 | Windows DirectWrite | `native/windows-font-discovery/README.md` | `9dda6d793be5a2f028448b0ed7e2fd875705f85e` |
 | Windows DirectWrite | `native/windows-font-discovery/src/main.cpp` | `056fc735b548edd046416b59eb74b8338d324e40` |
-| Windows DirectWrite | `native/windows-font-discovery/test/collector.test.mjs` | `1e6d1304e6da1a3705a94164688032b85ae7ed2b` |
+| Windows DirectWrite | `native/windows-font-discovery/acceptance/collector.acceptance.mjs` | `1e6d1304e6da1a3705a94164688032b85ae7ed2b` |
+
+
+
+### Native acceptance isolation
+
+The three Node.js collector acceptance files are stored under each platform's `acceptance/collector.acceptance.mjs` path rather than `test/` with a `.test.mjs` suffix. This keeps them out of Decks' repository-wide `node --test` automatic discovery, which runs on every OS and cannot launch the other two platforms' native helper binaries. The native GitHub Actions matrix compiles the matching platform helper first and invokes each acceptance file explicitly. Linux `Makefile`'s optional `make test` target points to the relocated acceptance file; ordinary app tests no longer attempt to execute unbuilt foreign-OS helpers.
 
 The public Suite PR adds a GitHub-hosted three-platform matrix using Node.js 26.14.0. Exact-head run [#49206747607](https://github.com/conz20/Brightdesk-suite/actions/runs/49206747607) passed Linux Fontconfig, Windows DirectWrite and universal macOS Core Text: each helper was built, staged, launched through the real trusted host adapter, and passed its live collector acceptance tests. The universal Mac helper was built for both `arm64` and `x86_64` and verified with `lipo`.
 
