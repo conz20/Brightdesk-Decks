@@ -12,11 +12,11 @@ const SLIDE_OBJECT_TYPES = Object.freeze([...SLIDE_SHAPE_TYPES, 'connector']);
 const GROUP_ID_PATTERN = /^group-[a-z0-9][a-z0-9_-]{7,95}$/i;
 const SHAPE_ID_PATTERN = /^shape-[a-z0-9][a-z0-9_-]{7,95}$/i;
 const SAFE_COLOUR_PATTERN = /^#[0-9a-f]{6}$/i;
-const SHAPE_FIELDS = new Set(['id', 'type', 'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth', 'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation', 'groupId', 'startX', 'startY', 'endX', 'endY']);
+const SHAPE_FIELDS = new Set(['id', 'type', 'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth', 'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation', 'groupId']);
 const CONNECTOR_FIELDS = new Set(['id', 'type', 'startX', 'startY', 'endX', 'endY', 'stroke', 'strokeWidth', 'label', 'endArrow', 'groupId']);
 const UPDATE_FIELDS = new Set([
   'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth',
-  'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation', 'startX', 'startY', 'endX', 'endY'
+  'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation', 'startX', 'startY', 'endX', 'endY', 'endArrow'
 ]);
 
 let fallbackIdCounter = 0;
