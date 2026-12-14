@@ -10,7 +10,7 @@ const MAX_SLIDE_OBJECTS = 100;
 const SLIDE_SHAPE_TYPES = Object.freeze(['rectangle', 'ellipse', 'polygon', 'star']);
 const SHAPE_ID_PATTERN = /^shape-[a-z0-9][a-z0-9_-]{7,95}$/i;
 const SAFE_COLOUR_PATTERN = /^#[0-9a-f]{6}$/i;
-const SHAPE_FIELDS = new Set(['id', 'type', 'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth', 'label', 'cornerRadius', 'sides', 'points', 'depth']);
+const SHAPE_FIELDS = new Set(['id', 'type', 'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth', 'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation', 'rotation']);
 const UPDATE_FIELDS = new Set([
   'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth',
   'label', 'cornerRadius', 'sides', 'points', 'depth'
@@ -87,6 +87,9 @@ function validateSlideObject(shape) {
       throw new Error('Star depth must be between 0.01 and 0.99.');
     }
   }
+  if (shape.rotation !== undefined && (typeof shape.rotation !== 'number' || !Number.isFinite(shape.rotation) || shape.rotation < -180 || shape.rotation > 180)) {
+    throw new Error('Shape rotation must be between -180 and 180 degrees.');
+  }
   if (shape.cornerRadius !== undefined && (typeof shape.cornerRadius !== 'number'
     || !Number.isFinite(shape.cornerRadius) || shape.cornerRadius < 0 || shape.cornerRadius > 50)) {
     throw new Error('Shape corner radius must be between 0 and 50.');
@@ -116,6 +119,7 @@ function normalizeSlideObjects(slide, options = {}) {
       fill: shape.fill === undefined ? '#F4C25D' : shape.fill,
       stroke: shape.stroke === undefined ? '#39366E' : shape.stroke,
       strokeWidth: shape.strokeWidth === undefined ? 3 : shape.strokeWidth,
+      rotation: shape.rotation === undefined ? 0 : shape.rotation,
       label: shape.label === undefined ? (shape.type === 'polygon' ? 'Polygon' : shape.type === 'star' ? 'Star' : shape.type === 'ellipse' ? 'Ellipse' : 'Rectangle') : shape.label
     };
     if (shape.type === 'polygon' && normalized.sides === undefined) normalized.sides = 5;
@@ -161,6 +165,7 @@ function createSlideObject(slide, type, geometry = {}, options = {}) {
     fill: geometry.fill === undefined ? '#F4C25D' : geometry.fill,
     stroke: geometry.stroke === undefined ? '#39366E' : geometry.stroke,
     strokeWidth: geometry.strokeWidth === undefined ? 3 : geometry.strokeWidth,
+    rotation: geometry.rotation === undefined ? 0 : geometry.rotation,
     label: geometry.label === undefined ? ({ rectangle: 'Rectangle', ellipse: 'Ellipse', polygon: 'Polygon', star: 'Star' }[type]) : geometry.label,
     ...(type === 'polygon' ? { sides: geometry.sides === undefined ? 5 : geometry.sides, cornerRadius: geometry.cornerRadius === undefined ? 0 : geometry.cornerRadius } : {}),
     ...(type === 'star' ? { points: geometry.points === undefined ? 5 : geometry.points, depth: geometry.depth === undefined ? 0.45 : geometry.depth } : {})
