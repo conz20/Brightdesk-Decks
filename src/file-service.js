@@ -353,7 +353,6 @@ function powerPointPreset(preset) {
     star8: { type: 'star', points: 8, depth: 0.45 },
     star10: { type: 'star', points: 10, depth: 0.45 },
     star12: { type: 'star', points: 12, depth: 0.45 },
-    star16: { type: 'star', points: 12, depth: 0.45 }
   };
   return map[preset] || null;
 }
