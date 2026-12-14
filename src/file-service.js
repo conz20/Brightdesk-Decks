@@ -360,7 +360,7 @@ async function openOfficeFile(filePath) {
       if (totalNotesBytes > MAX_PRESENTATION_NOTES_BYTES) {
         throw new Error('The imported presentation speaker notes exceed the 1 MB total limit.');
       }
-      slides.push({ title: texts[0] || ('Slide ' + (slides.length + 1)), body: texts.slice(1).join('\n'), notes });
+      slides.push({ title: texts[0] || ('Slide ' + (slides.length + 1)), body: texts.slice(1).join('\n'), notes, layout: slidesService.DEFAULT_SLIDE_LAYOUT });
     }
     return { kind: 'slides', title: path.basename(filePath, ext), slides: slides.length ? slides : [{ title: 'Imported presentation', body: '', notes: '' }] };
   }
@@ -424,8 +424,9 @@ async function exportOfficeFile(payload, filePath) {
     for (const data of (payload.slides || [])) {
       const slide = pptx.addSlide(); slide.background = { color: 'F6F5FF' };
       const slideFontFamily = slideTypography.getExportFontFamily(data);
-      slide.addText(data.title || '', { x: 0.8, y: 1.1, w: 11, h: 1.2, fontFace: slideFontFamily, fontSize: 30, bold: true, color: '38356F' });
-      slide.addText(data.body || '', { x: 0.85, y: 2.65, w: 10.8, h: 3.7, fontFace: slideFontFamily, fontSize: 20, color: '55566B', breakLine: false, valign: 'top' });
+      const layout = slidesService.getSlideLayoutDefinition(data.layout || slidesService.DEFAULT_SLIDE_LAYOUT);
+      slide.addText(data.title || '', { ...layout.title, fontFace: slideFontFamily, bold: true, color: '38356F' });
+      slide.addText(data.body || '', { ...layout.body, fontFace: slideFontFamily, color: '55566B', breakLine: false });
       const speakerNotes = data.notes === undefined ? '' : data.notes;
       if (typeof speakerNotes !== 'string') throw new Error('This slide contains invalid speaker notes.');
       if (speakerNotes.length) slide.addNotes(speakerNotes);
