@@ -41,7 +41,7 @@ if [ "$target" = "win" ]; then
   artifact_name="brightdesk-decks-system-font-helper-windows-$GITHUB_SHA"
   helper_dir="$RUNNER_TEMP/brightdesk-font-helper-$GITHUB_RUN_ID"
   mkdir -p "$helper_dir"
-  run_id="$(gh run list --workflow .github/workflows/native-system-font-discovery.yml --branch main --commit "$GITHUB_SHA" --status success --limit 10 --json databaseId --jq \'.[0].databaseId // empty\')"
+  run_id="$(gh run list --workflow .github/workflows/native-system-font-discovery.yml --branch main --commit "$GITHUB_SHA" --status success --limit 10 --json databaseId --jq '.[0].databaseId // empty')"
   if [ -z "$run_id" ]; then
     echo "No successful three-platform native font build exists for commit $GITHUB_SHA. Run the native system-font discovery workflow successfully before the Windows cross-build." >&2
     exit 1
