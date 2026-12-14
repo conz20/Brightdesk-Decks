@@ -98,3 +98,21 @@ test('shape geometry and renderer load locally in editor, Presenter View and aud
     assert.match(html, /slide-shapes-renderer\.js/);
   }
 });
+
+
+test('slide shape selection remains keyboard operable in the renderer', () => {
+  const renderer = read('src/slide-shapes-renderer.js');
+  assert.match(renderer, /path\.setAttribute\('tabindex', '0'\)/);
+  assert.match(renderer, /event\.key === 'Enter' \|\| event\.key === ' '/);
+  assert.doesNotMatch(renderer, /svg\.setAttribute\('focusable', 'false'\)/);
+});
+
+test('shape metadata is carried into both presentation windows through the sanitised audience snapshot', () => {
+  const session = read('src/presentation-session.js');
+  const presenter = read('src/presenter.js');
+  const audience = read('src/audience.js');
+  assert.match(session, /objects: safeObjects/);
+  assert.match(session, /objects: Array\.isArray\(slide\.objects\)/);
+  assert.match(presenter, /renderSlideShapes\(currentStage, current\.objects/);
+  assert.match(audience, /renderSlideShapes\(stage, slide\.objects/);
+});
