@@ -336,3 +336,42 @@ test('PowerPoint import ignores an external speaker-notes relationship', async (
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('PowerPoint export applies the selected Brightdesk slide layout geometry', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pptx-layouts-'));
+  const filePath = path.join(directory, 'layouts.pptx');
+  try {
+    await exportOfficeFile({
+      kind: 'slides',
+      slides: [
+        { title: 'Title layout', body: 'Subtitle', layout: 'title-slide' },
+        { title: 'Content layout', body: 'Details', layout: 'title-and-content' },
+        { title: 'Section layout', body: 'Summary', layout: 'section-header' }
+      ]
+    }, filePath);
+
+    const JSZip = require('jszip');
+    const archive = await JSZip.loadAsync(await fs.readFile(filePath));
+    const xml = await Promise.all([1, 2, 3].map(async index => archive.file(`ppt/slides/slide${index}.xml`).async('string')));
+    assert.match(xml[0], /<a:off x="731520" y="1417320"\/>/);
+    assert.match(xml[1], /<a:off x="731520" y="1005840"\/>/);
+    assert.match(xml[2], /<a:off x="731520" y="2103120"\/>/);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('PowerPoint import assigns the Brightdesk default layout while retaining extracted text', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pptx-layout-import-'));
+  const filePath = path.join(directory, 'legacy.pptx');
+  try {
+    await exportOfficeFile({ kind: 'slides', slides: [{ title: 'Legacy title', body: 'Legacy body' }] }, filePath);
+    const imported = await openOfficeFile(filePath);
+    assert.equal(imported.slides[0].layout, 'title-and-content');
+    assert.equal(imported.slides[0].title, 'Legacy title');
+    assert.equal(imported.slides[0].body, 'Legacy body');
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
