@@ -173,3 +173,39 @@ test('exports a safe PowerPoint-compatible font subset for slide title and body 
     fontFace: 'Roboto', fontSize: 18, bold: false, italic: false
   });
 });
+
+
+test('Decks loads the shared typography picker locally and applies separate title and body settings', () => {
+  const html = read('src/index.html');
+  const app = read('src/app.js');
+  const pickerCss = read('src/decks-font-picker.css');
+  const pickerBridge = read('src/decks-font-picker.js');
+  const catalogue = html.indexOf('vendor/brightdesk-fonts/catalogue-data.js');
+  const preview = html.indexOf('vendor/brightdesk-type-preview/type-preview.browser.js');
+  const picker = html.indexOf('vendor/brightdesk-design-system/font-picker.browser.js');
+  const bridge = html.indexOf('decks-font-picker.js');
+  const appScript = html.lastIndexOf('app.js');
+  assert.ok(catalogue > html.indexOf('slide-typography.js'));
+  assert.ok(preview > catalogue && picker > preview && bridge > picker && appScript > bridge);
+  assert.ok(html.includes('vendor/brightdesk-design-system/font-picker.css'));
+  assert.ok(html.includes('decks-font-picker.css'));
+  assert.ok(pickerCss.includes('.decks-shared-font-picker__body'));
+  assert.ok(pickerBridge.includes('installedPackageIds'));
+  assert.ok(!pickerBridge.includes('onDownload'));
+  assert.ok(app.includes('addSlideAdvancedTypography(textFormatting)'));
+  assert.ok(app.includes('setSlideTextTypography(slide, target, normalized)'));
+  assert.ok(app.includes("applyDecksTextElementStyle(title, slide, 'title')"));
+  assert.ok(app.includes("applyDecksTextElementStyle(body, slide, 'body')"));
+  assert.ok(app.includes("applyDecksTextElementStyle(title, currentSlide, 'title')"));
+  assert.ok(app.includes("applyDecksTextElementStyle(body, currentSlide, 'body')"));
+  assert.ok(html.includes("connect-src 'none'"));
+});
+
+test('Decks PPTX export uses independent title and body font helpers without embedding font binaries', () => {
+  const service = read('src/file-service.js');
+  assert.ok(service.includes("slideTypography.getExportTextTypography(data, 'title')"));
+  assert.ok(service.includes("slideTypography.getExportTextTypography(data, 'body')"));
+  assert.ok(service.includes('...titleTypography'));
+  assert.ok(service.includes('...bodyTypography'));
+  assert.ok(!service.includes('embedFont'));
+});
