@@ -36,6 +36,19 @@ function builderInvocation(appId, platform, { root = path.resolve(__dirname, '..
 module.exports = { builderInvocation, electronBuilderCli };
 
 if (require.main === module) {
+  if (process.argv[2] === 'slides') {
+    const nativeBuildResult = require('node:child_process').spawnSync(
+      process.execPath,
+      [require('node:path').join(__dirname, 'build-deckcraft-native.js')],
+      {
+        cwd: require('node:path').resolve(__dirname, '..'),
+        stdio: 'inherit',
+        windowsHide: true
+      }
+    );
+    if (nativeBuildResult.error) throw nativeBuildResult.error;
+    if (nativeBuildResult.status !== 0) process.exit(nativeBuildResult.status ?? 1);
+  }
   const invocation = builderInvocation(process.argv[2], process.argv[3]);
   if (!invocation) {
     console.error(usage);
