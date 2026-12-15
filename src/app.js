@@ -1500,6 +1500,21 @@ function importProject(data){
   if(kind==='pages')state.docs.pages={title:data.title||'Imported document',html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`};
   if(kind==='sheets')state.docs.sheets={title:data.title||'Imported spreadsheet',cells:(data.cells||[]).map(row=>row.map(v=>String(v??'')))};
   if(kind==='slides')state.docs.slides={title:data.title||'Imported presentation',slides:data.slides||clone(defaults.slides.slides),current:0};
+
+  if (typeof data.deckcraftModelJson === 'string') {
+    const deckcraftAdapter = require('./deckcraft-presentation-adapter');
+    if (Array.isArray(data.nativeSlideSummaries)) {
+      state.docs.slides.slides = deckcraftAdapter.mapNativeSlideSummaries(
+        data.nativeSlideSummaries,
+        Array.isArray(state.docs.slides.slides) ? state.docs.slides.slides : []
+      );
+    }
+    state.docs.slides.deckcraftModelJson = data.deckcraftModelJson;
+    state.docs.slides.deckcraftSourceSnapshot = deckcraftAdapter.createNativeSourceSnapshot(
+      state.docs.slides.slides || []
+    );
+  }
+
   if(kind==='notes')state.docs.notes={title:data.title||'Imported note',text:data.text||''};
   state.app=kind; state.ribbonTab='home';
   return Array.isArray(data.warnings) ? data.warnings : [];
