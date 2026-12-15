@@ -4,8 +4,10 @@
 
 - Imported 43 files from DeckCraft 0.20.0 at `720c81d951b5e74f4c3d547334a27fc89d952405`.
 - Included source and original manifests for animation, colour, geometry, presentation model and PPTX crates.
-- Preserved the upstream MIT licence.
+- Preserved the original MIT licence.
 - Verified the Git blob SHA of every imported upstream file against the exact upstream tree before upload.
+- Added an automated source-integrity test and dedicated GitHub Actions verification workflow.
+- Pinned the source area to Brightdesk's approved Rust 1.100.1 toolchain.
 - Excluded product branding, logos, artwork, upstream app shell, updater, CLI, MCP server and PDF crate.
 
 ## Still required before runtime use
@@ -17,4 +19,4 @@
 5. Run native tests and Windows/macOS/Linux builds. Add PowerPoint-generated PPTX fixtures and round-trip, malformed-file and resource-limit tests.
 6. Connect only verified capabilities to the Electron app and update installer packaging.
 
-No claim is made that the source is currently executable, built into installers or feature-complete.
+The source verification workflow checks provenance and the approved Rust toolchain. It does not claim that the five source crates have been compiled or linked into the Electron application.
