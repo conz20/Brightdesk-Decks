@@ -12,7 +12,7 @@ function run(command, args, options = {}) {
   return options.capture ? (result.stdout || '').trim() : '';
 }
 function ensureToolchain() { const actual = run('rustc', ['--version'], { capture: true }); if (!actual.startsWith('rustc ' + RUST_VERSION + ' ')) throw new Error('Decks native builds require Rust ' + RUST_VERSION + '; found ' + actual + '.'); }
-function buildTarget(target) { run('rustup', ['target', 'add', target]); run('cargo', ['build', '--release', '--manifest-path', MANIFEST, '--target', target], { cwd: ROOT }); }
+function buildTarget(target) { run('rustup', ['target', 'add', target]); run('cargo', ['build', '--release', '--manifest-path', MANIFEST, '--target', target], { cwd: NATIVE_ROOT }); }
 function binaryFor(target, extension, prefix = '') { return path.join(NATIVE_ROOT, 'target', target, 'release', prefix + 'brightdesk_deckcraft_native' + extension); }
 function build() {
   ensureToolchain(); fs.mkdirSync(path.dirname(OUTPUT), { recursive: true });
