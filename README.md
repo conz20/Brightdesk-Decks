@@ -169,6 +169,10 @@ The Brightdesk Decks development and release-check runtime is **Node.js 26.14.0 
 
 ## DeckCraft reference audit
 
+## DeckCraft native presentation adapter
+
+The isolated Rust/Node-API adapter under [`native/deckcraft-adapter/`](native/deckcraft-adapter/) provides local PPTX import and export through the pinned DeckCraft presentation model. It patches the unavailable historical Craft dependency revision to a verified `craft-libs` commit and excludes the upstream UI, updater, CLI, MCP and PDF crates. The adapter has its own cross-platform Rust qualification workflow; Brightdesk's JavaScript project-model mapping and customer-facing open/save wiring remain separate integration gates.
+
 The selected DeckCraft engine source crates are now preserved in [`vendor/deckcraft-source/`](vendor/deckcraft-source/), pinned to upstream commit `720c81d951b5e74f4c3d547334a27fc89d952405`. The import includes the presentation model, geometry, colour, animation and PPTX source with its MIT licence and a source-integrity test. It is a source snapshot only: the separate native build, dependency-closure review and Electron adapter must pass before these crates are used by the application.
 
 The [DeckCraft reference audit and implementation plan](docs/DECKCRAFT_PARITY_AUDIT.md) compares the public product guides with the current Brightdesk Decks baseline and defines a Brightdesk-native implementation order. It separates draft branch proposals from features actually present on `main`.
