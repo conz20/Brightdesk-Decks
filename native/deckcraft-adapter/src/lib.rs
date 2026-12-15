@@ -9,9 +9,17 @@ const MAX_PPTX_BYTES: usize = 50 * 1024 * 1024;
 const MAX_PRESENTATION_JSON_BYTES: usize = 50 * 1024 * 1024;
 
 #[napi(object)]
+pub struct PptxSlideSummary {
+    pub title: String,
+    pub body: String,
+    pub notes: String,
+}
+
+#[napi(object)]
 pub struct PptxImportResult {
     #[napi(js_name = "presentationJson")]
     pub presentation_json: String,
+    pub slides: Vec<PptxSlideSummary>,
     #[napi(js_name = "missingSlides")]
     pub missing_slides: Vec<String>,
     pub warnings: Vec<String>,
@@ -40,6 +48,36 @@ fn import_pptx_bytes(bytes: &[u8]) -> Result<PptxImportResult, String> {
     let (presentation, missing_slides, warnings) =
         deckcraft_pptx::import_report(bytes).map_err(|error| error.to_string())?;
 
+    let slides = presentation
+        .slides
+        .iter()
+        .map(|slide| {
+            let title = slide.title();
+            let mut title_shape_skipped = false;
+            let body = slide
+                .shapes
+                .iter()
+                .filter_map(|shape| shape.text.as_ref().map(|text| text.text()))
+                .filter_map(|text| {
+                    if text.trim().is_empty() {
+                        return None;
+                    }
+                    if !title.is_empty() && !title_shape_skipped && text.trim() == title.trim() {
+                        title_shape_skipped = true;
+                        return None;
+                    }
+                    Some(text)
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            PptxSlideSummary {
+                title,
+                body,
+                notes: slide.notes_text(),
+            }
+        })
+        .collect::<Vec<_>>();
+
     let presentation_json =
         serde_json::to_string(&presentation).map_err(|error| error.to_string())?;
     if presentation_json.len() > MAX_PRESENTATION_JSON_BYTES {
@@ -48,6 +86,7 @@ fn import_pptx_bytes(bytes: &[u8]) -> Result<PptxImportResult, String> {
 
     Ok(PptxImportResult {
         presentation_json,
+        slides,
         missing_slides,
         warnings,
     })
@@ -128,6 +167,7 @@ mod tests {
 
         assert_eq!(restored.slides.len(), original.slides.len());
         assert_eq!(restored.masters.len(), original.masters.len());
+        assert_eq!(imported.slides.len(), original.slides.len());
         assert!(imported.missing_slides.is_empty());
     }
 }
