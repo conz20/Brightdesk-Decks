@@ -637,6 +637,16 @@ async function openOfficeFile(filePath) {
   const stat = await fs.stat(filePath);
   if (stat.size > 50 * 1024 * 1024) throw new Error('This file is over the 50 MB import limit.');
   const buffer = await fs.readFile(filePath);
+
+  let deckcraftNativeImport = null;
+  let deckcraftNativeImportError = null;
+  if (path.extname(filePath).toLowerCase() === '.pptx') {
+    try {
+      deckcraftNativeImport = require('./deckcraft-native-service').importPptx(buffer);
+    } catch (error) {
+      deckcraftNativeImportError = error;
+    }
+  }
   if (ext === '.docx') {
     const mammoth = require('mammoth');
     const result = await mammoth.convertToHtml({ buffer });
@@ -714,7 +724,21 @@ async function openOfficeFile(filePath) {
   if (ext === '.txt' || ext === '.md' || ext === '.html') {
     assertDocumentTextLimit(buffer.byteLength);
     const text = decodeUtf8(buffer, 'This imported file is not valid UTF-8 text.');
-    return { kind: ext === '.txt' ? 'notes' : 'pages', title: path.basename(filePath, ext), text, html: ext === '.html' ? text : undefined };
+    
+if (deckcraftNativeImport?.warnings?.length) {
+  warnings.push(...deckcraftNativeImport.warnings.map(message => `DeckCraft: ${message}`));
+}
+if (deckcraftNativeImport?.missingSlides?.length) {
+  warnings.push(`DeckCraft could not fully reconstruct ${deckcraftNativeImport.missingSlides.length} slide part(s); the original native source is retained for unchanged export.`);
+}
+if (deckcraftNativeImportError) {
+  warnings.push(`DeckCraft native import was unavailable; the Brightdesk fallback importer was used: ${deckcraftNativeImportError.message}`);
+}
+return {
+    ...(deckcraftNativeImport ? {
+      nativeSlideSummaries: deckcraftNativeImport.slides,
+      deckcraftModelJson: deckcraftNativeImport.presentationJson
+    } : {}), kind: ext === '.txt' ? 'notes' : 'pages', title: path.basename(filePath, ext), text, html: ext === '.html' ? text : undefined };
   }
   if (ext === '.bdesk') {
     const jsonText = decodeUtf8(buffer, 'This Brightdesk project file is not valid UTF-8 JSON.');
@@ -766,6 +790,14 @@ async function exportOfficeFile(payload, filePath) {
     await fs.writeFile(filePath, '\uFEFF' + csv, 'utf8'); return;
   }
   if (kind === 'slides' && ext === '.pptx') {
+    const nativePresentation = require('./deckcraft-presentation-adapter').getUnchangedNativePresentation(payload);
+    if (nativePresentation) {
+      const nativeBytes = require('./deckcraft-native-service').exportPptx(nativePresentation);
+      if (nativeBytes) {
+        await fs.writeFile(filePath, nativeBytes);
+        return;
+      }
+    }
     const PptxGenJS = require('pptxgenjs');
     const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE'; pptx.author = 'Brightdesk'; pptx.subject = 'Brightdesk presentation';
     for (const data of (payload.slides || [])) {
