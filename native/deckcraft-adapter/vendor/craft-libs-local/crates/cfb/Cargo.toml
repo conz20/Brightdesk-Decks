@@ -1,0 +1,10 @@
+[package]
+name = "craft-cfb"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+description = "Clean-room Compound File Binary reader and writer"
+
+[lib]
+path = "src/lib.rs"

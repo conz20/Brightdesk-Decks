@@ -1,0 +1,14 @@
+[package]
+name = "craft-drawingml"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+description = "DrawingML units, transforms, colours, geometry and text"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+craft-xml = { path = "../xml", version = "0.1.0" }
+kurbo = { version = "0.13", features = ["serde"] }
+log = "0.4"
+serde = { version = "1", features = ["derive", "rc"] }

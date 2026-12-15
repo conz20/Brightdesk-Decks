@@ -21,9 +21,9 @@ serde_json = "1"
 napi-build = "=2.6.0"
 
 [patch."https://github.com/storytold/craft-libs"]
-craft-cfb = { path = "vendor/craft-libs/crates/cfb" }
-craft-drawingml = { path = "vendor/craft-libs/crates/drawingml" }
-craft-opc = { path = "vendor/craft-libs/crates/opc" }
-craft-pptx = { path = "vendor/craft-libs/crates/pptx" }
-craft-xml = { path = "vendor/craft-libs/crates/xml" }
-craft-zip = { path = "vendor/craft-libs/crates/zip" }
+craft-cfb = { path = "vendor/craft-libs-local/crates/cfb" }
+craft-drawingml = { path = "vendor/craft-libs-local/crates/drawingml" }
+craft-opc = { path = "vendor/craft-libs-local/crates/opc" }
+craft-pptx = { path = "vendor/craft-libs-local/crates/pptx" }
+craft-xml = { path = "vendor/craft-libs-local/crates/xml" }
+craft-zip = { path = "vendor/craft-libs-local/crates/zip" }
