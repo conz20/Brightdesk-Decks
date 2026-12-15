@@ -177,6 +177,8 @@ The selected DeckCraft engine source crates are now preserved in [`vendor/deckcr
 
 The [DeckCraft reference audit and implementation plan](docs/DECKCRAFT_PARITY_AUDIT.md) compares the public product guides with the current Brightdesk Decks baseline and defines a Brightdesk-native implementation order. It separates draft branch proposals from features actually present on `main`.
 
+The DeckCraft native presentation adapter is wired into local PowerPoint `.pptx` import and export. Imported slide titles, body text and speaker notes feed the Brightdesk editor; the complete native presentation model is retained in the local project. When the slide content is unchanged, Decks can re-export that native model for a higher-fidelity round trip. When slides are edited or newly created, Decks uses its existing Brightdesk exporter. The native module is built as part of the Decks installer workflow (including a universal macOS binary); development runs without the module continue to use the existing local JavaScript importer/exporter. No DeckCraft application branding or PDF functionality is included.
+
 ## Installer release approval
 
 Installer builds are disabled by default. A build can be started only by the repository owner through an explicit GitHub Actions request from `main`. Publishing a customer release requires the separate release approval option and successful Windows, macOS and Linux build and verification jobs. Pull requests, ordinary pushes and scheduled checks cannot start builds or publish releases through this workflow.
