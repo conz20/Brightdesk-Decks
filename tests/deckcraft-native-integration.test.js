@@ -12,8 +12,13 @@ test('Decks imports PPTX through the local native bridge and keeps a guarded sou
   const service = read('src/file-service.js');
   const nativeService = read('src/deckcraft-native-service.js');
   const adapter = read('src/deckcraft-presentation-adapter.js');
+  const app = read('src/app.js');
 
   assert.match(service, /deckcraft-native-service/);
+  assert.match(service, /nativeSlideSummaries/);
+  assert.match(service, /__deckcraftModelJson/);
+  assert.match(app, /deckcraftModelJson/);
+  assert.match(app, /nativeSlideSummaries/);
   assert.match(service, /getUnchangedNativePresentation/);
   assert.match(nativeService, /native[\\/]deckcraft[\\/]index\.node/);
   assert.match(adapter, /deckcraftSourceSnapshot/);
