@@ -35,7 +35,7 @@ test('Decks builds the native engine before packaging the standalone Decks produ
   assert.match(nativeBuild, /x86_64-apple-darwin/);
   assert.match(nativeBuild, /aarch64-apple-darwin/);
   assert.match(nativeBuild, /lipo/);
-  assert.match(nativeBuild, /cwd:\\s*NATIVE_ROOT/);
+  assert.match(nativeBuild, /cwd: NATIVE_ROOT/);
   assert.match(builder, /asarUnpack[\s\S]*src\/native\/deckcraft\/index\.node/);
 });
 
