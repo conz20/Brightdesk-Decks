@@ -734,6 +734,16 @@ if (deckcraftNativeImport?.missingSlides?.length) {
 if (deckcraftNativeImportError) {
   warnings.push(`DeckCraft native import was unavailable; the Brightdesk fallback importer was used: ${deckcraftNativeImportError.message}`);
 }
+
+if (deckcraftNativeImport && Array.isArray(deckcraftNativeImport.slides) && slides.length > 0) {
+  const deckcraftAdapter = require('./deckcraft-presentation-adapter');
+  const mappedSlides = deckcraftAdapter.mapNativeSlideSummaries(deckcraftNativeImport.slides, slides);
+  slides.splice(0, slides.length, ...mappedSlides);
+  if (slides[0]) {
+    slides[0].__deckcraftModelJson = deckcraftNativeImport.presentationJson;
+    slides[0].__deckcraftSourceSnapshot = deckcraftAdapter.createNativeSourceSnapshot(slides);
+  }
+}
 return {
     ...(deckcraftNativeImport ? {
       nativeSlideSummaries: deckcraftNativeImport.slides,
