@@ -40,6 +40,7 @@ module.exports = {
   productName: 'Brightdesk ' + appName,
   extraMetadata: { brightdeskAppId: appId, productName: 'Brightdesk ' + appName, desktopName: `org.brightdesk.${appId}.desktop` },
   asar: true,
+  asarUnpack: ['src/native/deckcraft/index.node'],
   files: ['src/**/*', 'package.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'TERMS_AND_CONDITIONS.txt'],
   directories: { output: path.join('release', 'apps', appId) },
   publish: [],
