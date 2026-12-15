@@ -21,9 +21,9 @@ serde_json = "1"
 napi-build = "=2.6.0"
 
 [patch."https://github.com/storytold/craft-libs"]
-craft-cfb = { git = "https://github.com/storytold/craft-libs", rev = "b8016a3ca7023cec1648e523267e96531e5eae01" }
-craft-drawingml = { git = "https://github.com/storytold/craft-libs", rev = "b8016a3ca7023cec1648e523267e96531e5eae01" }
-craft-opc = { git = "https://github.com/storytold/craft-libs", rev = "b8016a3ca7023cec1648e523267e96531e5eae01" }
-craft-pptx = { git = "https://github.com/storytold/craft-libs", rev = "b8016a3ca7023cec1648e523267e96531e5eae01" }
-craft-xml = { git = "https://github.com/storytold/craft-libs", rev = "b8016a3ca7023cec1648e523267e96531e5eae01" }
-craft-zip = { git = "https://github.com/storytold/craft-libs", rev = "b8016a3ca7023cec1648e523267e96531e5eae01" }
+craft-cfb = { path = "vendor/craft-libs/crates/cfb" }
+craft-drawingml = { path = "vendor/craft-libs/crates/drawingml" }
+craft-opc = { path = "vendor/craft-libs/crates/opc" }
+craft-pptx = { path = "vendor/craft-libs/crates/pptx" }
+craft-xml = { path = "vendor/craft-libs/crates/xml" }
+craft-zip = { path = "vendor/craft-libs/crates/zip" }

@@ -1,0 +1,3 @@
+[submodule "native/deckcraft-adapter/vendor/craft-libs"]
+	path = native/deckcraft-adapter/vendor/craft-libs
+	url = https://github.com/storytold/craft-libs.git
