@@ -33,6 +33,11 @@ jobs:
       - name: Check out Decks
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
+      - name: Install Node.js 26.14.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26.14.0
+
       - name: Install approved Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
         with:
@@ -45,8 +50,11 @@ jobs:
       - name: Run adapter and PPTX round-trip tests
         run: cargo test
 
-      - name: Build the local Node-API library
-        run: cargo build --release
+      - name: Build the local Node-API library for this platform
+        run: node ../../scripts/build-deckcraft-native.js
+
+      - name: Load and verify the built Node-API library
+        run: node ../../scripts/verify-deckcraft-native.js
 
       - name: Confirm the dependency graph excludes unrelated DeckCraft services
         if: runner.os == 'Linux'
