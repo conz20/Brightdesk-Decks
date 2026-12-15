@@ -1479,7 +1479,10 @@ function exportPayload(){
   const doc=activeDoc(),title=$('doc-title').value||'Brightdesk file';doc.title=title;
   if(state.app==='pages')return {kind:'pages',title,html:editor.innerHTML,blocks:collectDocxBlocks()};
   if(state.app==='sheets')return {kind:'sheets',title,rows:doc.cells||[]};
-  if(state.app==='slides')return {kind:'slides',title,slides:doc.slides||[]};
+  if(state.app==='slides')return {
+    kind:'slides', title, slides:doc.slides||[],
+    ...(typeof doc.deckcraftModelJson === 'string' ? { deckcraftModelJson: doc.deckcraftModelJson, deckcraftSourceSnapshot: doc.deckcraftSourceSnapshot } : {})
+  };
   return {kind:'notes',title,text:$('notes-editor').value||''};
 }
 async function exportCurrent(){try{const result=await window.brightdesk.exportFile(exportPayload());if(result?.canceled)return;setStatus('Exported successfully');}catch(error){alert(`Export failed: ${error.message}`);}}
@@ -1500,6 +1503,21 @@ function importProject(data){
   if(kind==='pages')state.docs.pages={title:data.title||'Imported document',html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`};
   if(kind==='sheets')state.docs.sheets={title:data.title||'Imported spreadsheet',cells:(data.cells||[]).map(row=>row.map(v=>String(v??'')))};
   if(kind==='slides')state.docs.slides={title:data.title||'Imported presentation',slides:data.slides||clone(defaults.slides.slides),current:0};
+
+  if (typeof data.deckcraftModelJson === 'string') {
+    const deckcraftAdapter = window.BrightdeskDeckCraftAdapter;
+    if (!deckcraftAdapter) throw new Error('The Brightdesk DeckCraft presentation mapper was not loaded.');
+    if (Array.isArray(data.nativeSlideSummaries)) {
+      state.docs.slides.slides = deckcraftAdapter.mapNativeSlideSummaries(
+        data.nativeSlideSummaries,
+        Array.isArray(state.docs.slides.slides) ? state.docs.slides.slides : []
+      );
+    }
+    state.docs.slides.deckcraftModelJson = data.deckcraftModelJson;
+    state.docs.slides.deckcraftSourceSnapshot = data.deckcraftSourceSnapshot
+      || deckcraftAdapter.createNativeSourceSnapshot(state.docs.slides.slides || []);
+  }
+
   if(kind==='notes')state.docs.notes={title:data.title||'Imported note',text:data.text||''};
   state.app=kind; state.ribbonTab='home';
   return Array.isArray(data.warnings) ? data.warnings : [];

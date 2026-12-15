@@ -637,6 +637,16 @@ async function openOfficeFile(filePath) {
   const stat = await fs.stat(filePath);
   if (stat.size > 50 * 1024 * 1024) throw new Error('This file is over the 50 MB import limit.');
   const buffer = await fs.readFile(filePath);
+
+  let deckcraftNativeImport = null;
+  let deckcraftNativeImportError = null;
+  if (path.extname(filePath).toLowerCase() === '.pptx') {
+    try {
+      deckcraftNativeImport = require('./deckcraft-native-service').importPptx(buffer);
+    } catch (error) {
+      deckcraftNativeImportError = error;
+    }
+  }
   if (ext === '.docx') {
     const mammoth = require('mammoth');
     const result = await mammoth.convertToHtml({ buffer });
@@ -674,42 +684,41 @@ async function openOfficeFile(filePath) {
     if (totalSlideBytes > 50 * 1024 * 1024) throw new Error('The presentation contains too much uncompressed slide XML to import safely.');
     const names = Object.keys(zip.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b) => Number(a.match(/slide(\d+)/)[1]) - Number(b.match(/slide(\d+)/)[1]));
     assertPresentationSlideLimit(names.length);
-    const parser = new XMLParser({
-      ignoreAttributes: false,
-      attributeNamePrefix: '@_',
-      removeNSPrefix: false
-    });
+    const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_', removeNSPrefix: false });
     const slideSize = await readPowerPointSlideSize(zip, parser);
-    const slides = [];
+    const fallbackSlides = [];
     const warnings = [];
     let totalNotesBytes = 0;
     for (const name of names) {
-      const xml = await zip.files[name].async('string');
-      const parsed = parser.parse(xml);
+      const parsed = parser.parse(await zip.files[name].async('string'));
       const texts = collectXmlText(parsed).filter(Boolean);
       const importedObjects = extractPowerPointSlideObjects(parsed, slideSize);
-      if (importedObjects.skipped > 0) {
-        warnings.push(`Slide ${slides.length + 1}: ${importedObjects.skipped} unsupported PowerPoint visual object(s) were skipped. Common preset shapes and straight connectors are imported; pictures, groups, freeforms and other custom geometry are not yet reconstructed.`);
-      }
+      if (importedObjects.skipped > 0) warnings.push('Slide ' + (fallbackSlides.length + 1) + ': ' + importedObjects.skipped + ' unsupported PowerPoint visual object(s) were skipped.');
       const notes = await readPowerPointSpeakerNotes(zip, name);
       totalNotesBytes += Buffer.byteLength(notes, 'utf8');
-      if (totalNotesBytes > MAX_PRESENTATION_NOTES_BYTES) {
-        throw new Error('The imported presentation speaker notes exceed the 1 MB total limit.');
-      }
-      slides.push({
-        title: texts[0] || ('Slide ' + (slides.length + 1)),
-        body: texts.slice(1).join('\n'),
-        notes,
-        layout: slidesService.DEFAULT_SLIDE_LAYOUT,
-        objects: importedObjects.objects
-      });
+      if (totalNotesBytes > MAX_PRESENTATION_NOTES_BYTES) throw new Error('The imported presentation speaker notes exceed the 1 MB total limit.');
+      fallbackSlides.push({ title: texts[0] || ('Slide ' + (fallbackSlides.length + 1)), body: texts.slice(1).join('\n'), notes, layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: importedObjects.objects });
     }
-    return {
-      kind: 'slides',
-      title: path.basename(filePath, ext),
-      slides: slides.length ? slides : [{ title: 'Imported presentation', body: '', notes: '', layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: [] }],
-      warnings
-    };
+    let slides = fallbackSlides.length ? fallbackSlides : [{ title: 'Imported presentation', body: '', notes: '', layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: [] }];
+    let nativePayload = {};
+    if (deckcraftNativeImport && Array.isArray(deckcraftNativeImport.slides) && typeof deckcraftNativeImport.presentationJson === 'string') {
+      try {
+        const adapter = require('./deckcraft-presentation-adapter');
+        slides = adapter.mapNativeSlideSummaries(deckcraftNativeImport.slides, slides);
+        if (adapter.isCompleteNativeImport(deckcraftNativeImport) && deckcraftNativeImport.slides.length === slides.length) {
+          nativePayload = { nativeSlideSummaries: deckcraftNativeImport.slides, deckcraftModelJson: deckcraftNativeImport.presentationJson, deckcraftSourceSnapshot: adapter.createNativeSourceSnapshot(slides) };
+        } else {
+          warnings.push('DeckCraft reported an incomplete or limited import. Brightdesk will use its editable compatibility exporter rather than re-exporting a partial native model.');
+        }
+      } catch (error) {
+        warnings.push('DeckCraft model mapping failed; the Brightdesk fallback importer was used: ' + error.message);
+        deckcraftNativeImport = null;
+      }
+    }
+    if (deckcraftNativeImport?.warnings?.length) warnings.push(...deckcraftNativeImport.warnings.map(message => 'DeckCraft: ' + message));
+    if (deckcraftNativeImport?.missingSlides?.length) warnings.push('DeckCraft reported ' + deckcraftNativeImport.missingSlides.length + ' slide part(s) it could not fully reconstruct; the original source model is retained for unchanged export.');
+    if (deckcraftNativeImportError) warnings.push('DeckCraft native import failed; the Brightdesk compatibility importer was used: ' + deckcraftNativeImportError.message);
+    return { ...nativePayload, kind: 'slides', title: path.basename(filePath, ext), slides, warnings };
   }
   if (ext === '.txt' || ext === '.md' || ext === '.html') {
     assertDocumentTextLimit(buffer.byteLength);
@@ -766,6 +775,14 @@ async function exportOfficeFile(payload, filePath) {
     await fs.writeFile(filePath, '\uFEFF' + csv, 'utf8'); return;
   }
   if (kind === 'slides' && ext === '.pptx') {
+    const nativePresentation = require('./deckcraft-presentation-adapter').getUnchangedNativePresentation(payload);
+    if (nativePresentation) {
+      const nativeBytes = require('./deckcraft-native-service').exportPptx(nativePresentation);
+      if (nativeBytes) {
+        await fs.writeFile(filePath, nativeBytes);
+        return;
+      }
+    }
     const PptxGenJS = require('pptxgenjs');
     const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE'; pptx.author = 'Brightdesk'; pptx.subject = 'Brightdesk presentation';
     for (const data of (payload.slides || [])) {

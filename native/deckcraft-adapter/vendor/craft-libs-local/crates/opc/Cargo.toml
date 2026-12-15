@@ -1,0 +1,16 @@
+[package]
+name = "craft-opc"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+description = "Open Packaging Conventions ZIP package reader and writer"
+
+[features]
+test-support = ["craft-zip/test-support"]
+
+[dependencies]
+craft-xml = { path = "../xml", version = "0.1.0" }
+craft-zip = { path = "../zip", version = "0.1.0" }
+log = "0.4"
+thiserror = "2"

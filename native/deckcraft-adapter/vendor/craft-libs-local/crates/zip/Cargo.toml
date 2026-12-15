@@ -1,0 +1,21 @@
+[package]
+name = "craft-zip"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+description = "Bounded ZIP archive reader and deterministic writer"
+
+[features]
+test-support = []
+# Optional inspector features are intentionally not enabled by the Decks adapter.
+lenient = []
+lenient-bzip2 = ["lenient"]
+lenient-lzma = ["lenient"]
+lenient-zstd = ["lenient"]
+serde = []
+
+[dependencies]
+thiserror = "2"
+zip = { version = "9.8.2", default-features = false, features = ["deflate-flate2"] }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }

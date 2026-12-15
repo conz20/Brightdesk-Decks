@@ -169,9 +169,15 @@ The Brightdesk Decks development and release-check runtime is **Node.js 26.14.0 
 
 ## DeckCraft reference audit
 
+## DeckCraft native presentation adapter
+
+The isolated Rust/Node-API adapter under [`native/deckcraft-adapter/`](native/deckcraft-adapter/) provides local PPTX import and export through the pinned DeckCraft presentation model. It uses a hash-verified local copy of the six required Craft support crates, pinned to `craft-libs` commit `82ae5969349f2f70175011e01983eea32e4ae905`. The upstream UI, updater, CLI, MCP and PDF crates are excluded. The adapter has its own cross-platform Rust qualification workflow; The JavaScript bridge is now connected to Decks' local PPTX import/export flow. Only complete, warning-free imported decks retain DeckCraft's structured model for native export; partial imports or edited decks use Brightdesk's existing editable PPTX exporter with import warnings surfaced. The integration remains on PR #94 until its JavaScript suite, native builds and installer checks all pass.
+
 The selected DeckCraft engine source crates are now preserved in [`vendor/deckcraft-source/`](vendor/deckcraft-source/), pinned to upstream commit `720c81d951b5e74f4c3d547334a27fc89d952405`. The import includes the presentation model, geometry, colour, animation and PPTX source with its MIT licence and a source-integrity test. It is a source snapshot only: the separate native build, dependency-closure review and Electron adapter must pass before these crates are used by the application.
 
 The [DeckCraft reference audit and implementation plan](docs/DECKCRAFT_PARITY_AUDIT.md) compares the public product guides with the current Brightdesk Decks baseline and defines a Brightdesk-native implementation order. It separates draft branch proposals from features actually present on `main`.
+
+The DeckCraft native presentation adapter is wired into local PowerPoint `.pptx` import and export. Imported slide titles, body text and speaker notes feed the Brightdesk editor; the complete native presentation model is retained in the local project. When the slide content is unchanged, Decks can re-export that native model for a higher-fidelity round trip. When slides are edited or newly created, Decks uses its existing Brightdesk exporter. The native module is built as part of the Decks installer workflow (including a universal macOS binary); development runs without the module continue to use the existing local JavaScript importer/exporter. No DeckCraft application branding or PDF functionality is included.
 
 ## Installer release approval
 

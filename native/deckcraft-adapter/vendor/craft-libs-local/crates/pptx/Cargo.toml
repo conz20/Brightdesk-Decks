@@ -1,0 +1,17 @@
+[package]
+name = "craft-pptx"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+description = "PresentationML reader and writer"
+
+[dependencies]
+craft-drawingml = { path = "../drawingml", version = "0.1.0" }
+kurbo = { version = "0.13", features = ["serde"] }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+craft-opc = { path = "../opc", version = "0.1.0" }
+craft-xml = { path = "../xml", version = "0.1.0" }
+log = "0.4"
+thiserror = "2"
