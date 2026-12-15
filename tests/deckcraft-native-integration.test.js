@@ -23,6 +23,8 @@ test('Decks imports PPTX through the local native bridge and keeps a guarded sou
   assert.match(nativeService, /native[\\/]deckcraft[\\/]index\.node/);
   assert.match(adapter, /deckcraftSourceSnapshot/);
   assert.match(adapter, /createNativeSourceSnapshot/);
+  assert.match(adapter, /isCompleteNativeImport/);
+  assert.match(service, /isCompleteNativeImport/);
 });
 
 test('Decks builds the native engine before packaging the standalone Decks product', () => {

@@ -705,7 +705,11 @@ async function openOfficeFile(filePath) {
       try {
         const adapter = require('./deckcraft-presentation-adapter');
         slides = adapter.mapNativeSlideSummaries(deckcraftNativeImport.slides, slides);
-        nativePayload = { nativeSlideSummaries: deckcraftNativeImport.slides, deckcraftModelJson: deckcraftNativeImport.presentationJson, deckcraftSourceSnapshot: adapter.createNativeSourceSnapshot(slides) };
+        if (adapter.isCompleteNativeImport(deckcraftNativeImport) && deckcraftNativeImport.slides.length === slides.length) {
+          nativePayload = { nativeSlideSummaries: deckcraftNativeImport.slides, deckcraftModelJson: deckcraftNativeImport.presentationJson, deckcraftSourceSnapshot: adapter.createNativeSourceSnapshot(slides) };
+        } else {
+          warnings.push('DeckCraft reported an incomplete or limited import. Brightdesk will use its editable compatibility exporter rather than re-exporting a partial native model.');
+        }
       } catch (error) {
         warnings.push('DeckCraft model mapping failed; the Brightdesk fallback importer was used: ' + error.message);
         deckcraftNativeImport = null;

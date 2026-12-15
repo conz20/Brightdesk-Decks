@@ -18,7 +18,7 @@
   function mapNativeSlideSummaries(nativeSummaries, fallbackSlides = []) {
     if (!Array.isArray(nativeSummaries) || nativeSummaries.length > MAX_SLIDES) throw new Error('DeckCraft returned an invalid slide summary collection.');
     if (!Array.isArray(fallbackSlides) || fallbackSlides.length > MAX_SLIDES) throw new Error('The Brightdesk fallback slide collection is invalid.');
-    if (nativeSummaries.length > 0 && fallbackSlides.length > 0 && nativeSummaries.length !== fallbackSlides.length) throw new Error('DeckCraft and the Brightdesk compatibility importer reported different slide counts.');
+    if (nativeSummaries.length !== fallbackSlides.length) throw new Error('DeckCraft and the Brightdesk compatibility importer reported different slide counts.');
     if (!slidesService) throw new Error('The Brightdesk slide service was not loaded.');
     const count = nativeSummaries.length || fallbackSlides.length, slides = [];
     for (let index = 0; index < count; index += 1) {
@@ -34,5 +34,11 @@
     if (byteLength(payload.deckcraftModelJson) > MAX_MODEL_BYTES) return null;
     try { JSON.parse(payload.deckcraftModelJson); return createNativeSourceSnapshot(payload.slides) === payload.deckcraftSourceSnapshot ? payload.deckcraftModelJson : null; } catch { return null; }
   }
-  return Object.freeze({ createNativeSourceSnapshot, mapNativeSlideSummaries, getUnchangedNativePresentation });
+  function isCompleteNativeImport(result) {
+    if (!isPlainObject(result) || typeof result.presentationJson !== 'string' || !Array.isArray(result.slides) || result.slides.length > MAX_SLIDES) return false;
+    const warnings = result.warnings === undefined ? [] : result.warnings;
+    const missingSlides = result.missingSlides === undefined ? [] : result.missingSlides;
+    return Array.isArray(warnings) && warnings.length === 0 && Array.isArray(missingSlides) && missingSlides.length === 0;
+  }
+  return Object.freeze({ createNativeSourceSnapshot, mapNativeSlideSummaries, getUnchangedNativePresentation, isCompleteNativeImport });
 });
