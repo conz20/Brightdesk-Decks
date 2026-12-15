@@ -165,12 +165,7 @@ pub(crate) struct Src<'s, 'a>(pub &'s mut Imp<'a>, pub &'s Part);
 
 impl Source for Src<'_, '_> {
     fn rel(&self, id: &str) -> Option<part::Rel> {
-        self.1.rels.by_id(id).map(|r| {
-            // A bare fragment (`#_ftn1`) names a place, not a part: keep it as written, since
-            // resolving it gives only this part's folder.
-            let fragment = !r.external && r.target_raw.starts_with('#');
-            part::Rel { target: if fragment { r.target_raw.clone() } else { r.target.clone() }, external: r.external }
-        })
+        self.1.rels.by_id(id).map(|r| part::Rel { target: r.target.clone(), external: r.external })
     }
     fn media(&mut self, target: &str, external: bool) -> Option<MediaId> {
         if external { Some(self.0.media_link(target)) } else { self.0.media_for(target) }
@@ -1084,7 +1079,6 @@ fn read_master(imp: &mut Imp, path: &str, doc: &Doc, docs: &HashMap<String, Doc>
         id: MasterId(0),
         theme: imp.defaults.theme(),
         preserve: root.attr_local("preserve").and_then(value::to_bool).unwrap_or(false),
-        body_style_present: Some(false),
         ..Default::default()
     };
     if let Some(t) = part.rels.first("theme")
@@ -1114,7 +1108,6 @@ fn read_master(imp: &mut Imp, path: &str, doc: &Doc, docs: &HashMap<String, Doc>
         }
         if let Some(s) = ts.child(Local("bodyStyle")) {
             m.body_style = dml::list_style(&mut Src(imp, &part), s);
-            m.body_style_present = Some(true);
         }
         if let Some(s) = ts.child(Local("otherStyle")) {
             m.other_style = dml::list_style(&mut Src(imp, &part), s);
@@ -1225,25 +1218,20 @@ fn read_slide(imp: &mut Imp, part: &Part, doc: &Doc, id: SlideId, layout: Layout
 
 fn read_notes(imp: &mut Imp, part: &Part, root: &El) -> TextBody {
     let Some(tree) = root.path(&[Local("cSld"), Local("spTree")]) else { return TextBody::default() };
-    // The first untyped placeholder with a text body is a fallback, even if it precedes the notes body.
-    let mut selected = None;
     for sp in tree.children(Local("sp")) {
-        let Some(ph) = sp.path(&[Local("nvSpPr"), Local("nvPr"), Local("ph")]) else { continue };
-        let Some(tx) = sp.child(Local("txBody")) else { continue };
-        match ph.attr_local("type") {
-            Some("body") => {
-                selected = Some(tx);
-                break;
+        let ph = sp.path(&[Local("nvSpPr"), Local("nvPr"), Local("ph")]);
+        let is_body = ph.is_some_and(|ph| matches!(ph.attr_local("type"), Some("body") | None) && ph.attr_local("type") != Some("sldImg"));
+        if is_body && let Some(tx) = sp.child(Local("txBody")) {
+            let mut t = dml::text_body(&mut Src(imp, part), tx);
+            // Notes keep only content: drop body formatting from the notes master placeholder.
+            t.list_style = Default::default();
+            if t.is_empty() {
+                return TextBody::default();
             }
-            None if selected.is_none() => selected = Some(tx),
-            _ => {}
+            return t;
         }
     }
-    let Some(tx) = selected else { return TextBody::default() };
-    let mut t = dml::text_body(&mut Src(imp, part), tx);
-    // Notes keep only content: drop body formatting from the notes master placeholder.
-    t.list_style = Default::default();
-    if t.is_empty() { TextBody::default() } else { t }
+    TextBody::default()
 }
 
 fn read_comments(pkg: &Package, pres: &Part, root: &El, modern: bool) -> Vec<Comment> {

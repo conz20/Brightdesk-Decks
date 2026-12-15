@@ -94,7 +94,7 @@ pub fn engine_info() -> NativeEngineInfo {
         name: "Brightdesk Decks Native Presentation Adapter".to_owned(),
         deckcraft_version: "0.20.0".to_owned(),
         deckcraft_commit: "720c81d951b5e74f4c3d547334a27fc89d952405".to_owned(),
-        craft_libs_commit: "b8016a3ca7023cec1648e523267e96531e5eae01".to_owned(),
+        craft_libs_commit: "82ae5969349f2f70175011e01983eea32e4ae905".to_owned(),
         max_pptx_bytes: MAX_PPTX_BYTES as f64,
         local_processing: true,
         network_access: false,

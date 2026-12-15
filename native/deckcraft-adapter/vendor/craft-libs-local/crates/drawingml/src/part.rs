@@ -8,8 +8,7 @@ use crate::{MediaId, SlideId};
 /// A relationship of the part being read.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Rel {
-    /// The part name for an internal relationship, the address for an external one. An
-    /// internal target that is only a fragment (`#_ftn1`) is kept as written.
+    /// The part name for an internal relationship, the address for an external one.
     pub target: String,
     pub external: bool,
 }

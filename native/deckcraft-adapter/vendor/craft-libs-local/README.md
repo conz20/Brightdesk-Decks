@@ -1,6 +1,6 @@
 # Pinned Craft library source for Brightdesk Decks
 
-These six Rust crates are copied from `storytold/craft-libs` commit `b8016a3ca7023cec1648e523267e96531e5eae01`:
+These six Rust crates are copied from `storytold/craft-libs` commit `82ae5969349f2f70175011e01983eea32e4ae905`, the compatible predecessor used to qualify the DeckCraft 0.20.0 source API:
 
 - `craft-cfb`
 - `craft-drawingml`

@@ -15,7 +15,7 @@ function gitBlobSha(bytes) {
 }
 
 test('vendored Craft source matches the exact upstream Git blob hashes', () => {
-  assert.equal(manifest.upstreamCommit, 'b8016a3ca7023cec1648e523267e96531e5eae01');
+  assert.equal(manifest.upstreamCommit, '82ae5969349f2f70175011e01983eea32e4ae905');
   assert.equal(manifest.licenseChoice, 'MIT');
   assert.equal(Object.keys(manifest.sourceFiles).length, manifest.sourceFileCount);
   for (const [relativePath, expectedSha] of Object.entries(manifest.sourceFiles)) {
