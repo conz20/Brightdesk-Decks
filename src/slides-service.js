@@ -1,3 +1,5 @@
+// Keeps this script's names out of the scope that all page scripts share.
+(() => {
 'use strict';
 
 const MAX_SLIDES = 2000;
@@ -251,3 +253,4 @@ if (typeof module === 'object' && module && module.exports) {
 if (typeof window !== 'undefined') {
   window.BrightdeskSlidesService = api;
 }
+})();

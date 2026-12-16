@@ -113,7 +113,7 @@ function resizeShapeByKeyboard(shape, handle, key, step = 10) {
   return resizeShapeFromPointer(shape, handle, start, { x: start.x + delta.x, y: start.y + delta.y });
 }
 
-module.exports = {
+if (typeof module !== 'undefined' && module.exports) module.exports = {
   WIDTH,
   HEIGHT,
   MIN_SHAPE_SIZE,
