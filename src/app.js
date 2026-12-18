@@ -55,10 +55,21 @@ if (!commonJsonStorage) throw new Error('Brightdesk common storage helper was no
 
 function clone(value) { return commonJsonStorage.cloneJsonValue(value); }
 function activeDoc() { return state.docs[state.app]; }
-function setStatus(message) { $('save-status').textContent = message; }
+function setStatus(message) {
+  if (window.BrightdeskFrame?.isStarted()) window.BrightdeskFrame.showMessage(message);
+  else $('save-status').textContent = message;
+}
 function persist() {
-  try { commonJsonStorage.writeJsonValue(localStorage, 'brightdesk-docs-v3', state.docs); setStatus('Saved on this device'); }
-  catch (error) { setStatus('Could not save locally'); console.error(error); }
+  // The separate Brightdesk Decks window has the AutoSave switch. Everywhere else changes are always saved.
+  if (window.BrightdeskFrame?.isStarted()) return window.BrightdeskFrame.changed();
+  return storeDocuments();
+}
+function storeDocuments() {
+  try {
+    commonJsonStorage.writeJsonValue(localStorage, 'brightdesk-docs-v3', state.docs);
+    setStatus('Saved on this device');
+    return true;
+  } catch (error) { setStatus('Could not save locally'); console.error(error); return false; }
 }
 function loadLocal() {
   try {
@@ -124,8 +135,8 @@ function ribbonGroup(toolbar, label) {
 }
 function renderRibbonTabs() {
   const tabs = $('ribbon-tabs'); tabs.innerHTML = '';
-  (ribbonTabs[state.app] || ['home']).forEach(tabKey => {
-    const tab = t(`ribbon.${tabKey}`);
+  const productTabs = window.BrightdeskFrame?.isStarted() ? window.BrightdeskProductWindow.tabs : (ribbonTabs[state.app] || ['home']).map(tabKey => [tabKey, t(`ribbon.${tabKey}`)]);
+  productTabs.forEach(([tabKey, tab]) => {
     const button = document.createElement('button'); button.className = 'ribbon-tab'; button.textContent = tab;
     button.setAttribute('role', 'tab'); button.setAttribute('aria-selected', String(state.ribbonTab === tabKey));
     button.classList.toggle('active', state.ribbonTab === tabKey);
@@ -492,6 +503,12 @@ function renderSlideObjectControls(slide, container) {
 
 function renderToolbar() {
   const toolbar = $('toolbar'); toolbar.innerHTML = ''; renderRibbonTabs();
+  if (window.BrightdeskFrame?.isStarted()) {
+    toolbar.hidden = false;
+    $('ribbon-tabs').hidden = false;
+    window.BrightdeskProductWindow.renderRibbon(toolbar, state.ribbonTab);
+    return;
+  }
   const label = (key) => t(`common.${key}`);
   const group = (key) => ribbonGroup(toolbar, label(key));
   const addButton = (container, label, action, title = label) => {
@@ -879,6 +896,7 @@ function renderSlides() {
   main.append(notesPanel, controls);
   workspace.append(navigator, main);
   slideWrap.append(workspace);
+  if (window.BrightdeskFrame?.isStarted()) window.BrightdeskProductWindow.arrange();
 }
 
 function updateSlideThumbnail(index, slide) {
@@ -1631,7 +1649,9 @@ window.brightdesk.onUpdateState?.(updateState => {
     );
   }
 });
-loadLocal();$('platform').textContent=`Brightdesk desktop · ${window.brightdesk.platform}`;
+loadLocal();
+if (launchAppId === 'slides') window.BrightdeskProductWindow.start();
+$('platform').textContent=`Brightdesk desktop · ${window.brightdesk.platform}`;
 (async()=>{
   try {
     const version = await window.brightdesk.getVersion();

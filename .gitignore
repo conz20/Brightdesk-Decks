@@ -1,3 +1,6 @@
 # Installed dependencies
 /node_modules/
 /src/native/deckcraft/index.node
+
+# Packaged builds and the files fetched for them
+/release/
