@@ -11,7 +11,7 @@ if (!slideShapesRenderer) throw new Error('Brightdesk slide shape renderer was n
 const defaults = {
   pages: { title: 'Untitled document', html: '' },
   sheets: { title: 'Untitled spreadsheet', cells: Array.from({ length: 20 }, () => Array(12).fill('')) },
-  slides: { title: 'Untitled presentation', slides: [{ title: 'Your presentation title', body: 'Add a subtitle or a few words to introduce your idea.' }], current: 0 },
+  slides: { title: 'Untitled presentation', slides: [{ title: '', body: '', layout: 'title-slide' }], current: 0 },
   notes: { title: 'Untitled note', text: '' },
   todo: { title: 'My tasks', tasks: [] },
   lists: { title: 'My lists', lists: [] },
@@ -908,6 +908,7 @@ function updateSlideThumbnail(index, slide) {
   if (body) body.textContent = slide.body || '';
   const preview = button.querySelector('.slide-thumbnail-preview');
   if (preview) preview.dataset.layout = slide.layout || slideService.DEFAULT_SLIDE_LAYOUT;
+  if (preview && window.BrightdeskFrame?.isStarted()) window.BrightdeskProductWindow.drawPreview(preview, slide);
   button.setAttribute('aria-label', t('slides.selectSlide').replace('{number}', String(index + 1)).replace('{title}', slide.title || 'Untitled slide'));
 }
 
@@ -933,7 +934,7 @@ function addSlide() {
   }
   const nextIndex = doc.current + 1;
   doc.slides.splice(nextIndex, 0, slideService.createSlide({
-    title: `Slide ${doc.slides.length + 1}`,
+    title: '',
     body: ''
   }));
   doc.current = nextIndex;
@@ -1498,7 +1499,7 @@ function exportPayload(){
   if(state.app==='pages')return {kind:'pages',title,html:editor.innerHTML,blocks:collectDocxBlocks()};
   if(state.app==='sheets')return {kind:'sheets',title,rows:doc.cells||[]};
   if(state.app==='slides')return {
-    kind:'slides', title, slides:doc.slides||[],
+    kind:'slides', title, theme:state.slideTheme, slides:doc.slides||[],
     ...(typeof doc.deckcraftModelJson === 'string' ? { deckcraftModelJson: doc.deckcraftModelJson, deckcraftSourceSnapshot: doc.deckcraftSourceSnapshot } : {})
   };
   return {kind:'notes',title,text:$('notes-editor').value||''};

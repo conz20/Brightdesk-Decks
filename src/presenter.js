@@ -74,6 +74,10 @@ function setSlideFont(element, fontFamily) {
     : 'Inter, system-ui, sans-serif';
 }
 
+function drawStage(stage, slide, theme, title, body) {
+  window.BrightdeskSlideTextStyle.drawShowSlide(stage, slide, window.BrightdeskSlidesService.getSlideLayoutDefinition(slide.layout), theme, title, body);
+}
+
 function render(data) {
   if (!data || !Array.isArray(data.slides) || !data.slides.length) return;
   snapshot = data;
@@ -81,31 +85,27 @@ function render(data) {
   const current = data.slides[data.current];
   const next = data.slides[data.current + 1] || null;
 
-  currentTitle.textContent = current.title || '';
   window.BrightdeskSlideShapesRenderer.renderSlideShapes(currentStage, current.objects || [], { decorative: true });
-  currentBody.textContent = current.body || '';
   currentStage.dataset.layout = current.layout || 'title-and-content';
   notes.textContent = current.notes || words.noNotes;
   setTheme(currentStage, data.theme);
   setSlideFont(currentStage, current.fontFamily);
+  drawStage(currentStage, current, data.theme, currentTitle, currentBody);
 
   if (next) {
-    nextTitle.textContent = next.title || '';
     window.BrightdeskSlideShapesRenderer.renderSlideShapes(nextStage, next.objects || [], { decorative: true });
-    nextBody.textContent = next.body || '';
     nextStage.dataset.layout = next.layout || 'title-and-content';
     nextStage.hidden = false;
     nextLabel.textContent = words.nextInPresentation;
   } else {
     window.BrightdeskSlideShapesRenderer.renderSlideShapes(nextStage, [], { decorative: true });
-    nextTitle.textContent = words.endTitle;
-    nextBody.textContent = words.endBody;
     nextStage.dataset.layout = 'title-and-content';
     nextStage.hidden = false;
     nextLabel.textContent = words.finalSlide;
   }
   setTheme(nextStage, data.theme);
   setSlideFont(nextStage, next?.fontFamily || '');
+  drawStage(nextStage, next || { title: words.endTitle, body: words.endBody, layout: 'title-and-content' }, data.theme, nextTitle, nextBody);
   counter.textContent = words.slideCounter.replace('{current}', String(data.current + 1)).replace('{total}', String(data.slides.length));
   $('previous-slide').disabled = data.current === 0;
   $('next-slide').disabled = data.current === data.slides.length - 1;

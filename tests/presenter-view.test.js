@@ -58,10 +58,19 @@ test('presenter and audience windows share validated slide state through scoped 
   assert.doesNotMatch(presenterPreload + audiencePreload, /require\(['"]fs|nodeIntegration/);
 });
 
+// Slide words are written by one shared script, as plain text only.
+function assertSafeSlideText(js) {
+  const shared = read('src/slide-text-style.js');
+  assert.match(shared, /element\.textContent = text/);
+  assert.match(shared, /line\.textContent = /);
+  assert.doesNotMatch(js + shared, /innerHTML|insertAdjacentHTML|outerHTML/);
+}
+
 test('Presenter View renders current and next slide plus notes using safe text properties', () => {
   const js = read('src/presenter.js');
-  assert.match(js, /currentTitle\.textContent/);
-  assert.match(js, /nextTitle\.textContent/);
+  assert.match(js, /drawStage\(currentStage, current, /);
+  assert.match(js, /drawStage\(nextStage, next /);
+  assertSafeSlideText(js);
   assert.match(js, /notes\.textContent/);
   assert.match(js, /current\.notes/);
   assert.match(js, /previous-slide/);
@@ -70,8 +79,8 @@ test('Presenter View renders current and next slide plus notes using safe text p
 
 test('audience display shows only the current slide and supports keyboard navigation', () => {
   const js = read('src/audience.js');
-  assert.match(js, /audienceTitle\.textContent/);
-  assert.match(js, /audienceBody\.textContent/);
+  assert.match(js, /drawShowSlide\(stage, slide, /);
+  assertSafeSlideText(js);
   assert.match(js, /ArrowRight/);
   assert.match(js, /ArrowLeft/);
   assert.match(js, /Escape/);

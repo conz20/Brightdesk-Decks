@@ -4,6 +4,7 @@ const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const slideTypography = require('./slide-typography');
 const slidesService = require('./slides-service');
+const slideTextStyle = require('./slide-text-style');
 const slideObjectsService = require('./slide-objects-service');
 const shapeGeometry = require('./vendor/brightdesk-common-libs/shape-geometry');
 
@@ -786,11 +787,16 @@ async function exportOfficeFile(payload, filePath) {
     const PptxGenJS = require('pptxgenjs');
     const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE'; pptx.author = 'Brightdesk'; pptx.subject = 'Brightdesk presentation';
     for (const data of (payload.slides || [])) {
-      const slide = pptx.addSlide(); slide.background = { color: 'F6F5FF' };
+      const slide = pptx.addSlide();
+      const theme = slideTextStyle.THEMES[payload.theme] || slideTextStyle.THEMES.paper;
+      const ink = theme.ink.slice(1);
+      slide.background = { color: theme.background.slice(1) };
       const slideFontFamily = slideTypography.getExportFontFamily(data);
       const layout = slidesService.getSlideLayoutDefinition(data.layout || slidesService.DEFAULT_SLIDE_LAYOUT);
-      slide.addText(data.title || '', { ...layout.title, fontFace: slideFontFamily, bold: true, color: '38356F' });
-      slide.addText(data.body || '', { ...layout.body, fontFace: slideFontFamily, color: '55566B', breakLine: false });
+      for (const part of ['title', 'body']) {
+        const { text, options } = slideTextStyle.exportText(data[part] || '', slideTextStyle.readTextStyle(data, part, layout[part]));
+        slide.addText(text, { ...layout[part], fontFace: slideFontFamily, color: ink, ...options });
+      }
       const objects = data.objects === undefined ? [] : data.objects;
       if (!Array.isArray(objects) || objects.length > slideObjectsService.MAX_SLIDE_OBJECTS) throw new Error('This slide contains an invalid shape collection.');
       for (const shape of objects) addSlideShapeToPptx(slide, pptx, shape);
