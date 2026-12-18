@@ -8,21 +8,25 @@ const MODEL_VERSION = 5;
 const slideObjectsService = typeof module === 'object' && module?.exports
   ? require('./slide-objects-service')
   : window.BrightdeskSlideObjectsService;
+const slideTextStyle = typeof module === 'object' && module?.exports
+  ? require('./slide-text-style')
+  : window.BrightdeskSlideTextStyle;
+if (!slideTextStyle) throw new Error('Brightdesk slide text style service was not loaded.');
 if (!slideObjectsService) throw new Error('Brightdesk slide object service was not loaded.');
 const DEFAULT_SLIDE_LAYOUT = 'title-and-content';
 const SLIDE_LAYOUTS = Object.freeze(['title-slide', 'title-and-content', 'section-header']);
 const SLIDE_LAYOUT_DEFINITIONS = Object.freeze({
   'title-slide': Object.freeze({
-    title: Object.freeze({ x: 0.8, y: 1.55, w: 11, h: 1.2, fontSize: 40, align: 'center', valign: 'mid' }),
-    body: Object.freeze({ x: 1.3, y: 3.2, w: 10.7, h: 1.65, fontSize: 24, align: 'center', valign: 'mid' })
+    title: Object.freeze({ x: 0.8, y: 1.55, w: 11.733, h: 1.2, fontSize: 40, align: 'center', valign: 'mid' }),
+    body: Object.freeze({ x: 1.3, y: 3.2, w: 10.733, h: 1.65, fontSize: 24, align: 'center', valign: 'mid' })
   }),
   'title-and-content': Object.freeze({
-    title: Object.freeze({ x: 0.8, y: 1.1, w: 11, h: 1.2, fontSize: 30, align: 'left', valign: 'mid' }),
-    body: Object.freeze({ x: 0.85, y: 2.65, w: 10.8, h: 3.7, fontSize: 20, align: 'left', valign: 'top' })
+    title: Object.freeze({ x: 0.8, y: 1.1, w: 11.733, h: 1.2, fontSize: 30, align: 'left', valign: 'mid' }),
+    body: Object.freeze({ x: 0.8, y: 2.65, w: 11.733, h: 3.7, fontSize: 20, align: 'left', valign: 'top' })
   }),
   'section-header': Object.freeze({
-    title: Object.freeze({ x: 0.8, y: 2.3, w: 11, h: 1.15, fontSize: 38, align: 'left', valign: 'mid' }),
-    body: Object.freeze({ x: 0.85, y: 3.85, w: 10.7, h: 2.1, fontSize: 20, align: 'left', valign: 'top' })
+    title: Object.freeze({ x: 0.8, y: 2.3, w: 11.733, h: 1.15, fontSize: 38, align: 'left', valign: 'mid' }),
+    body: Object.freeze({ x: 0.8, y: 3.85, w: 11.733, h: 2.1, fontSize: 20, align: 'left', valign: 'top' })
   })
 });
 const SLIDE_ID_PATTERN = /^slide-[a-z0-9][a-z0-9_-]{7,95}$/i;
@@ -71,6 +75,7 @@ function validateSlide(slide) {
   if (slide.notes !== undefined && typeof slide.notes !== 'string') {
     throw new Error('The Brightdesk slide contains invalid speaker notes.');
   }
+  slideTextStyle.validateTextStyle(slide.textStyle);
 }
 
 function createSlide(input = {}, options = {}) {

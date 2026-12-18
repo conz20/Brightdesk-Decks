@@ -72,6 +72,9 @@ These are configured build targets, not confirmation that a package has passed i
 ## The Decks window
 
 - Work in the Decks window: File, Home, Insert, Design, Slide Show, Review, View and Help tabs, a Shape Format tab while a shape is chosen, the slide pane, a large slide with notes below it, the slide sorter, and a bottom bar with the slide number and zoom.
+- Click in the title or the text of a slide, then choose its size, bold, italic, underline, colour, bullets, numbering and alignment on the Home tab. The choice covers the whole title or the whole text box. The slide show, PDF and PowerPoint file look the same as the slide on screen. Opening a PowerPoint file does not yet read these text styles from it.
+- See rulers in centimetres along the top and left of the slide. Turn them on or off in the View tab.
+- Right-click the bottom bar to choose what it shows. Tick or untick slide number, word count, Caps Lock, Num Lock, Notes, view shortcuts and zoom. The choice is remembered on this device.
 - Words sit in the same place and at the same size on the screen, in a PDF and in the PowerPoint file. A PDF has one slide on each page.
 - Drag slides to change their order. The chosen theme is now kept with the presentation.
 - Turn AutoSave on or off at the top left. When it is off, changes wait for Save, the title bar shows "Not saved", and closing asks whether to save.

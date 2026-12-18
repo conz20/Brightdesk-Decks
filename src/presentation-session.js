@@ -8,6 +8,7 @@ const FONT_NAME_PATTERN = /^[a-z0-9 _,'"-]{1,80}$/i;
 const SLIDE_LAYOUTS = new Set(['title-slide', 'title-and-content', 'section-header']);
 const DEFAULT_SLIDE_LAYOUT = 'title-and-content';
 const slideObjectsService = require('./slide-objects-service');
+const { validateTextStyle } = require('./slide-text-style');
 
 function isPlainObject(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -42,6 +43,9 @@ function preparePresentation(payload) {
       throw new Error('The presentation contains an invalid slide.');
     }
 
+    try { validateTextStyle(slide.textStyle); }
+    catch { throw new Error('The presentation contains an invalid slide.'); }
+
     const notes = slide.notes || '';
     notesBytes += Buffer.byteLength(notes, 'utf8');
     if (notesBytes > MAX_PRESENTATION_NOTES_BYTES) {
@@ -69,7 +73,8 @@ function preparePresentation(payload) {
       layout: slide.layout || DEFAULT_SLIDE_LAYOUT,
       objects: safeObjects,
       notes,
-      fontFamily
+      fontFamily,
+      ...(slide.textStyle ? { textStyle: slide.textStyle } : {})
     });
   }
 
@@ -118,7 +123,8 @@ function prepareAudiencePresentation(snapshot) {
         }
         return safeShape;
       }) : [],
-      fontFamily: slide.fontFamily || ''
+      fontFamily: slide.fontFamily || '',
+      ...(slide.textStyle ? { textStyle: slide.textStyle } : {})
     }))
   };
 }

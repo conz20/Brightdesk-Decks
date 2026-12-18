@@ -12,7 +12,7 @@
   function textValue(value, fallback, label) { if (value === undefined || value === null) return fallback; if (typeof value !== 'string' || byteLength(value) > MAX_TEXT_BYTES) throw new Error('DeckCraft returned invalid or oversized ' + label + '.'); return value; }
   function slideProjection(slide) {
     if (!isPlainObject(slide)) throw new Error('The Brightdesk slide snapshot contains an invalid slide.');
-    return { id: typeof slide.id === 'string' ? slide.id : '', title: typeof slide.title === 'string' ? slide.title : '', body: typeof slide.body === 'string' ? slide.body : '', notes: typeof slide.notes === 'string' ? slide.notes : '', layout: typeof slide.layout === 'string' ? slide.layout : 'title-and-content', objects: Array.isArray(slide.objects) ? slide.objects : [] };
+    return { id: typeof slide.id === 'string' ? slide.id : '', title: typeof slide.title === 'string' ? slide.title : '', body: typeof slide.body === 'string' ? slide.body : '', notes: typeof slide.notes === 'string' ? slide.notes : '', layout: typeof slide.layout === 'string' ? slide.layout : 'title-and-content', objects: Array.isArray(slide.objects) ? slide.objects : [], ...(slide.textStyle ? { textStyle: slide.textStyle } : {}) };
   }
   function createNativeSourceSnapshot(slides) { if (!Array.isArray(slides) || slides.length > MAX_SLIDES) throw new Error('The Brightdesk native source snapshot has an invalid slide collection.'); return JSON.stringify({ version: 1, slides: slides.map(slideProjection) }); }
   function mapNativeSlideSummaries(nativeSummaries, fallbackSlides = []) {
