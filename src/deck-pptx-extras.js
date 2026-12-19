@@ -3,6 +3,7 @@
 
 const path = require('node:path');
 const connectors = require('./slide-connectors.js');
+const diagrams = require('./slide-diagrams.js');
 const library = require('./shape-library.js');
 const links = require('./slide-links.js');
 const commentRules = require('./slide-comments.js');
@@ -36,8 +37,8 @@ const formOfName = name => (name.startsWith(FORM_NAME) && library.has(name.slice
 const MASK_NAME = 'Picture in shape: ';
 
 // The outline of a shape in PowerPoint's own drawing language, with a place for a line on every side.
-function outline(form) {
-  const shape = library.get(form);
+function outline(form, way) {
+  const shape = way ? { d: way } : library.get(form);
   const draw = (d, isOpen) => {
     const steps = [...d.matchAll(/([MLCZ])([^MLCZ]*)/g)].map(([, step, words]) => {
       const numbers = words.trim()
@@ -163,6 +164,48 @@ function joinLines(linesRead, itemOf) {
   }
 }
 
+/* ---------- diagrams ---------- */
+const DIAGRAM_NAME = 'Brightdesk diagram: ';
+const isDark = colour => [1, 3, 5].reduce((sum, start, index) => sum + parseInt(colour.slice(start, start + 2), 16) * [0.299, 0.587, 0.114][index], 0) < 140;
+const place = ({ x, y, width, height, rotation = 0 }, more = '') =>
+  `<a:xfrm${rotation ? ` rot="${Math.round(((rotation + 360) % 360) * 60000)}"` : ''}><a:off x="${Math.round(x * EMU)}" y="${Math.round(y * EMU)}"/><a:ext cx="${Math.round(width * EMU)}" cy="${Math.round(height * EMU)}"/>${more}</a:xfrm>`;
+
+// One group of ordinary shapes. Its name and second description carry what is needed to make it a diagram again.
+function writeDiagram(item, id) {
+  const parts = diagrams.partsOf(item).map((part, index) => {
+    const fill = `<a:solidFill><a:srgbClr val="${part.fill.slice(1)}">${part.seeThrough ? `<a:alpha val="${part.seeThrough * 100000}"/>` : ''}</a:srgbClr></a:solidFill>`;
+    const line = part.stroke
+      ? `<a:ln w="${part.strokeWidth * EMU}"><a:solidFill><a:srgbClr val="${part.stroke.slice(1)}"/></a:solidFill></a:ln>`
+      : '<a:ln><a:noFill/></a:ln>';
+    const ink = isDark(part.fill) ? 'FFFFFF' : '1F1F24';
+    const side = Math.round((part.inset + 8) * EMU);
+    const words = part.text
+      .split('\n')
+      .map(
+        text =>
+          `<a:p><a:pPr algn="${part.align === 'left' ? 'l' : 'ctr'}"/>${text ? `<a:r><a:rPr lang="en-AU" sz="${(part.size || 18) * 100}"><a:solidFill><a:srgbClr val="${ink}"/></a:solidFill></a:rPr><a:t>${safe(text)}</a:t></a:r>` : ''}</a:p>`
+      )
+      .join('');
+    const at = { ...part, x: item.x + part.x, y: item.y + part.y };
+    return `<p:sp><p:nvSpPr><p:cNvPr id="${id * 1000 + index}" name="Part ${index + 1}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${place(at)}${outline(part.form, diagrams.wayOf(part))}${fill}${line}</p:spPr><p:txBody><a:bodyPr wrap="square" lIns="${side}" tIns="38100" rIns="${side}" bIns="38100" anchor="${part.isLow ? 'b' : 'ctr'}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${words}</p:txBody></p:sp>`;
+  });
+  const inner = `<a:chOff x="${Math.round(item.x * EMU)}" y="${Math.round(item.y * EMU)}"/><a:chExt cx="${Math.round(item.width * EMU)}" cy="${Math.round(item.height * EMU)}"/>`;
+  const about = `${item.kind} | ${item.colours} | ${item.accent} | ${item.width} | ${item.height}`;
+  const lines = safe(item.text.replaceAll('\t', '\u2192').replaceAll('\n', '\u00b6'));
+  return `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="${id}" name="${DIAGRAM_NAME}${about}" descr="${safe(item.label)}" title="${lines}"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr>${place(item, inner)}</p:grpSpPr>${parts.join('')}</p:grpSp>`;
+}
+function readDiagram(group, linesOf) {
+  const { '@_name': name = '', '@_title': title = '', '@_descr': label = '' } = at(group, 'p:nvGrpSpPr', 'p:cNvPr') || {};
+  if (!name.startsWith(DIAGRAM_NAME)) return null;
+  const [kind, colours, accent, width, height] = name.slice(DIAGRAM_NAME.length).split(' | ');
+  const text = title.replaceAll('\u00b6', '\n').replaceAll('\u2192', '\t');
+  const known = { kind, colours, accent, text, width: Number(width), height: Number(height) };
+  if (!diagrams.has(kind) || !diagrams.check(text) || !/^#[0-9A-F]{6}$/i.test(accent) || !(known.width > 0 && known.height > 0)) return null;
+  const words = (group['p:sp'] || []).map(shape => linesOf(shape['p:txBody'])).filter(part => part.trim());
+  const now = diagrams.takeWords(known, words);
+  return now && { kind, colours: colours === 'many' ? 'many' : 'one', accent, text: now, label: label || 'Diagram' };
+}
+
 /* ---------- one slide ---------- */
 const TAGS = ['p:sp', 'p:pic', 'p:graphicFrame', 'p:cxnSp'];
 // Changes the part of the file that holds one thing.
@@ -183,6 +226,7 @@ function writeThings(xml, { slide, slides, idOf, relate }) {
     if (!id) continue;
     out = changeThing(out, id, part => {
       let next = part;
+      if (item.type === 'diagram') next = writeDiagram(item, id);
       if (item.type === 'connector') next = writeLine(item, id, idOf, objects);
       if (item.type === 'form') next = next.replace(GEOMETRY, () => outline(item.form));
       if (item.type === 'picture' && item.crop) {
@@ -443,6 +487,7 @@ module.exports = {
   formOfPreset,
   formOfName,
   FORM_NAME,
+  readDiagram,
   MASK_NAME,
   outline,
   writeThings,

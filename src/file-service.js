@@ -782,6 +782,7 @@ async function openOfficeFile(filePath) {
           else slideObjectsService.createSlideObject(importedObjects, item.type, item.given);
           const made = importedObjects.objects.at(-1);
           if (item.animate) made.animate = item.animate;
+          if (item.acts) made.acts = item.acts;
           if (item.link) clicksRead.push({ made, link: item.link });
           if (item.number) numbered.set(item.number, made);
         } catch {
@@ -805,6 +806,7 @@ async function openOfficeFile(filePath) {
           ...ownFont,
           ...(textStyle ? { textStyle } : {}),
           ...(transition ? { transition } : {}),
+          ...read.pace,
           ...(read.comments ? { comments: read.comments } : {})
         });
       } else {
@@ -816,6 +818,7 @@ async function openOfficeFile(filePath) {
           layout: slidesService.DEFAULT_SLIDE_LAYOUT,
           objects: importedObjects.objects,
           ...ownFont,
+          ...read.pace,
           ...(read.comments ? { comments: read.comments } : {})
         });
       }
@@ -1012,6 +1015,7 @@ async function exportOfficeFile(payload, filePath) {
           objectsWritten.push(shape.id);
         }
       }
+      if (data.voice && deckPptx.addVoice(slide, pptx, data.voice, pictures)) objectsWritten.push('voice');
       written.push({ slide: data, parts: partsWritten, objects: objectsWritten });
       const speakerNotes = data.notes === undefined ? '' : data.notes;
       if (typeof speakerNotes !== 'string') throw new Error('This slide contains invalid speaker notes.');

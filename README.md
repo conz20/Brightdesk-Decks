@@ -99,10 +99,14 @@ These are configured build targets, not confirmation that a package has passed i
 - **Comments** on slides, with answers and Resolve. The audience never sees them.
 - **Sections** for long presentations: name them, close them, move them, or delete them with their slides.
 - **Transitions**: Morph, Fade, Push, Wipe, Split, Cover, Uncover and Zoom, with their own time and a preview. Morph moves the things a slide shares with the slide before. Duplicate a slide and move things on the copy.
-- **Animations**: things come in on a click with Appear, Fade, Fly in, Wipe or Zoom, in the order you choose. A small number on the slide shows the order. People who ask their computer for less movement see no movement.
+- **Animations**: things come in on a click with Appear, Fade, Fly in, Wipe or Zoom, stand out with Pulse, Spin, Grow, Teeter or see-through, move along a line, arc or circle, and go out again, in the order you choose. One thing can do all four. Drag the end of a path to change it. The Animation pane lists every effect and plays it, and a small number on the slide shows the order. People who ask their computer for less movement see no movement.
+- **Sounds**: put an MP3, M4A, WAV or OGG file on a slide, or record one. It starts with its slide or when you click it, and can play again and again, go on over the next slides, or stay out of sight.
+- **Rehearse and record**: rehearse writes down how long each slide and effect takes, and record adds your voice. The show then goes on by itself, and a click still moves it on. Presenter View shows the time on this slide and in all.
+- **Save as a video**: an MP4 in HD, Full HD or 4K with your transitions, animations, videos, voice and sounds. It is made on this computer.
+- **Diagrams**: process, chevron steps, timeline, block list, headings with details, cycle, organisation chart, pyramid, funnel, overlapping circles and four fields. Write one line for each box, and Decks draws the rest.
 - **Slide master**: one background, title colour, text colour, font, footer, date, slide number and logo for every slide.
 - Save every slide as a PNG picture from File, then Export.
-- PowerPoint files keep all of these as real PowerPoint pictures, shapes, joined lines, text boxes, tables, charts, videos, links, comments, sections, transitions, animations and slide master, and Decks reads them back. The title and text of a slide made in PowerPoint keep their size, colour and alignment.
+- PowerPoint files keep all of these as real PowerPoint pictures, shapes, joined lines, text boxes, tables, charts, diagrams, videos, sounds, links, comments, sections, transitions, timings, animations and slide master, and Decks reads them back. A diagram is a group of ordinary shapes in PowerPoint. Recordings are turned into WAV sounds, because PowerPoint does not play the smaller kind Decks keeps. The title and text of a slide made in PowerPoint keep their size, colour and alignment.
 - See rulers in centimetres along the top and left of the slide. Turn them on or off in the View tab.
 - Right-click the bottom bar to choose what it shows. Tick or untick slide number, word count, Caps Lock, Num Lock, Notes, view shortcuts and zoom. The choice is remembered on this device.
 - Words sit in the same place and at the same size on the screen, in a PDF and in the PowerPoint file. A PDF has one slide on each page.
@@ -121,7 +125,7 @@ These are configured build targets, not confirmation that a package has passed i
 
 The print preview uses PDF.js 6.5.438 from Mozilla (Apache License 2.0), kept in `src/frame/pdfjs/` with its licence. Printing has been checked up to the point where the job is handed to the computer. It has not been tried with a real printer on Windows, macOS or Linux. On a Mac, separate page ranges are sent as separate jobs, because macOS takes one range per job.
 
-`src/frame/` holds the window shared by the Brightdesk products, and `src/decks-window.js` holds the parts that belong to Decks. Dictation uses `sherpa-onnx` 2.0.4 and the Moonshine Tiny English model, which `scripts/prepare-speech-model.js` fetches and checks when Decks is packaged; Decks itself never downloads it. Dictation has been checked on Linux only, with a recording played through a pretend microphone. Real microphones, Windows, macOS and Australian accents are still to be tested.
+`src/frame/` holds the window shared by the Brightdesk products, and `src/decks-window.js` holds the parts that belong to Decks. Dictation uses `sherpa-onnx` 2.0.4 and the Moonshine Tiny English model, which `scripts/prepare-speech-model.js` fetches and checks when Decks is packaged; Decks itself never downloads it. Dictation has been checked on Linux only, with a recording played through a pretend microphone. Real microphones, Windows, macOS and Australian accents are still to be tested. Recording and saving videos have been checked the same way, on Linux only. The sound of a video is AAC where the computer can make it, and Opus on Linux, which a few older players cannot play.
 
 ## Current first-use workflows
 

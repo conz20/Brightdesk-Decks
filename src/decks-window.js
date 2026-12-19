@@ -569,6 +569,7 @@
       const show = group(toolbar, 'Start slide show');
       large(show, 'play', 'From beginning', () => void presentFrom(0));
       large(show, 'play', 'From this slide', () => void presentSlides());
+      window.BrightdeskDeckMedia.addShowTools(toolbar);
     },
     review(toolbar) {
       frame.addReviewTab(toolbar, {
@@ -714,6 +715,13 @@
           drawing: 'slide',
           action: 'Save',
           pick: () => window.BrightdeskDecksHandouts.savePictures({ frame, title: deck().title, chooseLayout })
+        },
+        {
+          caption: 'Video',
+          about: 'Makes an MP4 video with your transitions, animations, timings, voice and sounds.',
+          drawing: 'slide',
+          action: 'Create',
+          pick: () => window.BrightdeskDeckMedia.videoDialog()
         }
       ],
       layouts: {
@@ -747,6 +755,7 @@
     });
     addBottomBar();
     window.BrightdeskDeckTools.listen(slideWrap);
+    window.BrightdeskDeckMedia.begin();
     window.BrightdeskDeckTools.begin('brightdesk-decks-documents').catch(error => {
       console.error('The pictures could not be read.', error);
       frame.showMessage('The pictures in this presentation could not be read.');

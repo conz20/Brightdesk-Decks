@@ -8,6 +8,7 @@ const FONT_NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} .&+_-]{0,79}$/u;
 const SLIDE_LAYOUTS = new Set(require('./slides-service').SLIDE_LAYOUTS);
 const content = require('./slide-content');
 const motion = require('./slide-motion');
+const showTiming = require('./show-timing');
 const master = require('./slide-master');
 const DEFAULT_SLIDE_LAYOUT = 'title-and-content';
 const slideObjectsService = require('./slide-objects-service');
@@ -51,6 +52,7 @@ function preparePresentation(payload) {
     try {
       validateTextStyle(slide.textStyle);
       motion.checkTransition(slide.transition);
+      showTiming.check(slide);
     } catch {
       throw new Error('The presentation contains an invalid slide.');
     }
@@ -84,6 +86,8 @@ function preparePresentation(payload) {
       notes,
       fontFamily,
       ...(slide.transition ? { transition: slide.transition } : {}),
+      ...(slide.timing ? { timing: slide.timing } : {}),
+      ...(slide.voice ? { voice: slide.voice } : {}),
       ...(slide.textStyle ? { textStyle: slide.textStyle } : {})
     });
   }
@@ -115,7 +119,12 @@ function prepareAudiencePresentation(snapshot) {
   const hasMorph = snapshot.slides.some(slide => slide.transition?.kind === 'morph');
   const extra = shape => {
     if (hasMorph && !numbers.has(shape.id)) numbers.set(shape.id, numbers.size + 1);
-    return { ...(shape.animate ? { animate: shape.animate } : {}), ...(shape.link ? { link: true } : {}), ...(hasMorph ? { key: numbers.get(shape.id) } : {}) };
+    return {
+      ...(shape.animate ? { animate: shape.animate } : {}),
+      ...(shape.acts ? { acts: shape.acts } : {}),
+      ...(shape.link ? { link: true } : {}),
+      ...(hasMorph ? { key: numbers.get(shape.id) } : {})
+    };
   };
   return {
     ...(snapshot.step ? { step: snapshot.step } : {}),
@@ -139,8 +148,8 @@ function prepareAudiencePresentation(snapshot) {
                 stroke: shape.stroke,
                 strokeWidth: shape.strokeWidth,
                 ...(shape.endArrow === undefined ? {} : { endArrow: shape.endArrow }),
-            ...(shape.startArrow === undefined ? {} : { startArrow: shape.startArrow }),
-            ...(shape.kind === undefined ? {} : { kind: shape.kind }),
+                ...(shape.startArrow === undefined ? {} : { startArrow: shape.startArrow }),
+                ...(shape.kind === undefined ? {} : { kind: shape.kind }),
                 ...(shape.from ? { from: { side: shape.from.side } } : {}),
                 ...(shape.to ? { to: { side: shape.to.side } } : {}),
                 ...extra(shape)
@@ -169,6 +178,8 @@ function prepareAudiencePresentation(snapshot) {
         : [],
       fontFamily: slide.fontFamily || '',
       ...(slide.transition ? { transition: slide.transition } : {}),
+      ...(slide.timing ? { timing: slide.timing } : {}),
+      ...(slide.voice ? { voice: slide.voice } : {}),
       ...(slide.textStyle ? { textStyle: slide.textStyle } : {})
     }))
   };

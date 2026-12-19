@@ -71,7 +71,7 @@
     });
   }
   const hasRoom = data => pictures.sizeOf(usedPictures()) + data.length <= content.MAX_PICTURE_TEXT;
-  const FULL = 'This presentation has no room for more pictures or videos. Remove one, or use a smaller one.';
+  const FULL = 'This presentation has no room for more pictures, videos or sounds. Remove one, or use a smaller one.';
   async function readPicture(file) {
     const ready = await library.preparePicture(file);
     if (!hasRoom(ready.data)) throw new Error(FULL);
@@ -270,8 +270,9 @@
   function startEditing(id, cellAt = 0) {
     finishEditing();
     const item = slideNow().objects.find(object => object.id === id);
-    if (item?.type === 'chart') {
-      chartDialog(item);
+    if (item?.type === 'chart' || item?.type === 'diagram') {
+      if (item.type === 'chart') chartDialog(item);
+      else window.BrightdeskDeckDiagrams.openDialog(item);
       return;
     }
     const group = item && placeOf(id);
@@ -543,6 +544,14 @@
       fillSlide(frame().group(toolbar, 'Video'));
       addDescribe(toolbar);
     },
+    diagram(toolbar, item) {
+      window.BrightdeskDeckDiagrams.diagramTab(toolbar, item, colourMenu);
+      addDescribe(toolbar);
+    },
+    sound(toolbar, item) {
+      window.BrightdeskDeckMedia.soundTab(toolbar, item);
+      addDescribe(toolbar);
+    },
     text(toolbar, item) {
       const { group, stack, tool, large } = frame();
       large(group(toolbar, 'Text'), 'rename', 'Edit text', () => startEditing(item.id));
@@ -661,9 +670,11 @@
   const NAMES = {
     picture: 'Picture Format',
     video: 'Video Format',
+    sound: 'Sound Format',
     text: 'Text Box',
     table: 'Table Design',
     chart: 'Chart Design',
+    diagram: 'Diagram Design',
     connector: 'Line Format'
   };
 
@@ -671,11 +682,27 @@
     const { group, large } = frame();
     large(group(toolbar, 'Tables'), 'table', 'Table', tableDialog);
     large(group(toolbar, 'Images'), 'picture', 'Pictures', () => void insertPictures());
-    large(group(toolbar, 'Charts'), 'chart', 'Chart', () => chartDialog(null));
+    const drawn = group(toolbar, 'Charts and diagrams');
+    large(drawn, 'chart', 'Chart', () => chartDialog(null));
+    large(drawn, 'groupItems', 'Diagram', () => window.BrightdeskDeckDiagrams.openDialog(null), {
+      hint: 'Steps, cycles, organisation charts and more, made from a list'
+    });
     large(group(toolbar, 'Text'), 'textBox', 'Text box', insertTextBox);
     window.BrightdeskDeckExtras.addLinkTool(group(toolbar, 'Links'));
     large(group(toolbar, 'Comments'), 'comment', 'Comment', window.BrightdeskDeckExtras.startComment);
-    large(group(toolbar, 'Media'), 'play', 'Video', () => void insertVideo());
+    const media = group(toolbar, 'Media');
+    large(media, 'play', 'Video', () => void insertVideo());
+    large(
+      media,
+      'speak',
+      'Sound',
+      button =>
+        frame().menu(button, 'Sound', [
+          { caption: 'Sound from this computer…', pick: () => void window.BrightdeskDeckMedia.insertSound() },
+          { caption: 'Record a sound…', pick: () => void window.BrightdeskDeckMedia.recordSound() }
+        ]),
+      { menu: true }
+    );
   }
 
   window.BrightdeskDeckTools = Object.freeze({
@@ -688,6 +715,13 @@
     tabName: item => NAMES[item?.type] || 'Shape Format',
     addInsertTools,
     addPictures,
+    put,
+    pickFiles,
+    // Puts the data of a sound away and answers with its name.
+    keepData: async data => {
+      if (!hasRoom(data)) throw new Error(FULL);
+      return pictures.add(data);
+    },
     pickPicture: async () => {
       const [file] = await pickFiles(PICTURE_FILES);
       return file ? (await readPicture(file)).id : null;

@@ -2,44 +2,96 @@
 
 const WORDS = {
   'en-AU': {
-    presenterView: 'PRESENTER VIEW', endShow: 'End show', currentSlide: 'CURRENT SLIDE',
-    previous: '← Previous', next: 'Next →', upNext: 'UP NEXT',
-    nextInPresentation: 'The next slide in your presentation', finalSlide: 'You are on the final slide',
-    presenterOnly: 'PRESENTER ONLY', speakerNotes: 'Speaker notes',
-    notShown: 'Not shown to audience', noNotes: 'No speaker notes for this slide.',
-    endTitle: 'End of presentation', endBody: 'There are no more slides after this one.',
-    previousHelp: '← Previous slide', nextHelp: '→ Next slide', escapeHelp: 'Esc End presentation',
-    slideCounter: 'Slide {current} of {total}'
+    presenterView: 'PRESENTER VIEW',
+    endShow: 'End show',
+    currentSlide: 'CURRENT SLIDE',
+    previous: '← Previous',
+    next: 'Next →',
+    upNext: 'UP NEXT',
+    nextInPresentation: 'The next slide in your presentation',
+    finalSlide: 'You are on the final slide',
+    presenterOnly: 'PRESENTER ONLY',
+    speakerNotes: 'Speaker notes',
+    notShown: 'Not shown to audience',
+    noNotes: 'No speaker notes for this slide.',
+    endTitle: 'End of presentation',
+    endBody: 'There are no more slides after this one.',
+    previousHelp: '← Previous slide',
+    nextHelp: '→ Next slide',
+    escapeHelp: 'Esc End presentation',
+    slideCounter: 'Slide {current} of {total}',
+    recording: 'Recording',
+    rehearsing: 'Rehearsing',
+    clock: 'Time on this slide, and in all'
   },
   'de-DE': {
-    presenterView: 'PRÄSENTATIONSANSICHT', endShow: 'Präsentation beenden', currentSlide: 'AKTUELLE FOLIE',
-    previous: '← Zurück', next: 'Weiter →', upNext: 'ALS NÄCHSTES',
-    nextInPresentation: 'Die nächste Folie Ihrer Präsentation', finalSlide: 'Sie sind auf der letzten Folie',
-    presenterOnly: 'NUR FÜR PRÄSENTIERENDE', speakerNotes: 'Sprechernotizen',
-    notShown: 'Für das Publikum nicht sichtbar', noNotes: 'Keine Sprechernotizen für diese Folie.',
-    endTitle: 'Ende der Präsentation', endBody: 'Es folgen keine weiteren Folien.',
-    previousHelp: '← Vorherige Folie', nextHelp: '→ Nächste Folie', escapeHelp: 'Esc Präsentation beenden',
-    slideCounter: 'Folie {current} von {total}'
+    presenterView: 'PRÄSENTATIONSANSICHT',
+    endShow: 'Präsentation beenden',
+    currentSlide: 'AKTUELLE FOLIE',
+    previous: '← Zurück',
+    next: 'Weiter →',
+    upNext: 'ALS NÄCHSTES',
+    nextInPresentation: 'Die nächste Folie Ihrer Präsentation',
+    finalSlide: 'Sie sind auf der letzten Folie',
+    presenterOnly: 'NUR FÜR PRÄSENTIERENDE',
+    speakerNotes: 'Sprechernotizen',
+    notShown: 'Für das Publikum nicht sichtbar',
+    noNotes: 'Keine Sprechernotizen für diese Folie.',
+    endTitle: 'Ende der Präsentation',
+    endBody: 'Es folgen keine weiteren Folien.',
+    previousHelp: '← Vorherige Folie',
+    nextHelp: '→ Nächste Folie',
+    escapeHelp: 'Esc Präsentation beenden',
+    slideCounter: 'Folie {current} von {total}',
+    recording: 'Aufnahme',
+    rehearsing: 'Probe',
+    clock: 'Zeit für diese Folie und insgesamt'
   },
   'es-ES': {
-    presenterView: 'VISTA DEL PRESENTADOR', endShow: 'Finalizar presentación', currentSlide: 'DIAPOSITIVA ACTUAL',
-    previous: '← Anterior', next: 'Siguiente →', upNext: 'A CONTINUACIÓN',
-    nextInPresentation: 'La siguiente diapositiva de la presentación', finalSlide: 'Estás en la última diapositiva',
-    presenterOnly: 'SOLO PARA EL PRESENTADOR', speakerNotes: 'Notas del orador',
-    notShown: 'No se muestran al público', noNotes: 'Esta diapositiva no tiene notas del orador.',
-    endTitle: 'Fin de la presentación', endBody: 'No hay más diapositivas después de esta.',
-    previousHelp: '← Diapositiva anterior', nextHelp: '→ Diapositiva siguiente', escapeHelp: 'Esc Finalizar presentación',
-    slideCounter: 'Diapositiva {current} de {total}'
+    presenterView: 'VISTA DEL PRESENTADOR',
+    endShow: 'Finalizar presentación',
+    currentSlide: 'DIAPOSITIVA ACTUAL',
+    previous: '← Anterior',
+    next: 'Siguiente →',
+    upNext: 'A CONTINUACIÓN',
+    nextInPresentation: 'La siguiente diapositiva de la presentación',
+    finalSlide: 'Estás en la última diapositiva',
+    presenterOnly: 'SOLO PARA EL PRESENTADOR',
+    speakerNotes: 'Notas del orador',
+    notShown: 'No se muestran al público',
+    noNotes: 'Esta diapositiva no tiene notas del orador.',
+    endTitle: 'Fin de la presentación',
+    endBody: 'No hay más diapositivas después de esta.',
+    previousHelp: '← Diapositiva anterior',
+    nextHelp: '→ Diapositiva siguiente',
+    escapeHelp: 'Esc Finalizar presentación',
+    slideCounter: 'Diapositiva {current} de {total}',
+    recording: 'Grabando',
+    rehearsing: 'Ensayo',
+    clock: 'Tiempo en esta diapositiva y en total'
   },
   'fr-FR': {
-    presenterView: 'VUE DU PRÉSENTATEUR', endShow: 'Terminer le diaporama', currentSlide: 'DIAPOSITIVE ACTUELLE',
-    previous: '← Précédente', next: 'Suivante →', upNext: 'À SUIVRE',
-    nextInPresentation: 'La diapositive suivante de votre présentation', finalSlide: 'Vous êtes sur la dernière diapositive',
-    presenterOnly: 'RÉSERVÉ AU PRÉSENTATEUR', speakerNotes: 'Notes du présentateur',
-    notShown: 'Non affichées au public', noNotes: 'Aucune note pour cette diapositive.',
-    endTitle: 'Fin de la présentation', endBody: 'Il n’y a pas d’autre diapositive après celle-ci.',
-    previousHelp: '← Diapositive précédente', nextHelp: '→ Diapositive suivante', escapeHelp: 'Esc Terminer le diaporama',
-    slideCounter: 'Diapositive {current} sur {total}'
+    presenterView: 'VUE DU PRÉSENTATEUR',
+    endShow: 'Terminer le diaporama',
+    currentSlide: 'DIAPOSITIVE ACTUELLE',
+    previous: '← Précédente',
+    next: 'Suivante →',
+    upNext: 'À SUIVRE',
+    nextInPresentation: 'La diapositive suivante de votre présentation',
+    finalSlide: 'Vous êtes sur la dernière diapositive',
+    presenterOnly: 'RÉSERVÉ AU PRÉSENTATEUR',
+    speakerNotes: 'Notes du présentateur',
+    notShown: 'Non affichées au public',
+    noNotes: 'Aucune note pour cette diapositive.',
+    endTitle: 'Fin de la présentation',
+    endBody: 'Il n’y a pas d’autre diapositive après celle-ci.',
+    previousHelp: '← Diapositive précédente',
+    nextHelp: '→ Diapositive suivante',
+    escapeHelp: 'Esc Terminer le diaporama',
+    slideCounter: 'Diapositive {current} sur {total}',
+    recording: 'Enregistrement',
+    rehearsing: 'Répétition',
+    clock: 'Temps sur cette diapositive et au total'
   }
 };
 
@@ -71,9 +123,8 @@ function setTheme(element, theme) {
 }
 
 function setSlideFont(element, fontFamily) {
-  element.style.fontFamily = typeof fontFamily === 'string' && fontFamily
-    ? '"' + fontFamily.replace(/["\\]/g, '') + '", Inter, system-ui, sans-serif'
-    : 'Inter, system-ui, sans-serif';
+  element.style.fontFamily =
+    typeof fontFamily === 'string' && fontFamily ? '"' + fontFamily.replace(/["\\]/g, '') + '", Inter, system-ui, sans-serif' : 'Inter, system-ui, sans-serif';
 }
 
 function paintMaster(stage, data, slide, index, title) {
@@ -117,10 +168,34 @@ function render(data) {
   drawStage(nextStage, next || { title: words.endTitle, body: words.endBody, layout: 'title-and-content' }, data.theme, nextTitle, nextBody);
   paintMaster(nextStage, data, next || { title: words.endTitle, layout: 'title-slide' }, data.current + 1, nextTitle);
   counter.textContent = words.slideCounter.replace('{current}', String(data.current + 1)).replace('{total}', String(data.slides.length));
+  showClock(data);
   const step = data.step || 0;
   $('previous-slide').disabled = data.current === 0 && step === 0;
   $('next-slide').disabled = data.current === data.slides.length - 1 && step >= window.BrightdeskSlideMotion.stepsOf(current);
 }
+
+// How long this slide and the whole show have taken.
+const startedAt = Date.now();
+let slideSince = startedAt;
+let slideShown = null;
+function tick() {
+  const now = Date.now();
+  const inWords = window.BrightdeskShowTiming.inWords;
+  $('show-clock').textContent = `${inWords((now - slideSince) / 1000)} · ${inWords((now - startedAt) / 1000)}`;
+}
+function showClock(data) {
+  if (slideShown !== data.current) {
+    slideShown = data.current;
+    slideSince = Date.now();
+  }
+  const isMaking = data.mode === 'record' || data.mode === 'rehearse';
+  $('show-mode').hidden = !isMaking;
+  $('show-mode').textContent = data.mode === 'record' ? words.recording : words.rehearsing;
+  $('show-mode').classList.toggle('is-rehearse', data.mode === 'rehearse');
+  $('show-clock').title = words.clock;
+  tick();
+}
+setInterval(tick, 500);
 
 function control(action) {
   if (!snapshot) return;
