@@ -55,5 +55,5 @@ test('PR installer matrix loads the actual packaged DeckCraft Rust addon on ever
   assert.ok(workflow.includes('node scripts/verify-packaged-deckcraft-native.js ${{ matrix.platform }}'));
   assert.ok(verifier.includes("'app.asar.unpacked'"));
   assert.ok(verifier.includes("typeof addon.importPptx"));
-  assert.ok(verifier.includes('networkAccess: false'));
+  assert.ok(verifier.includes('assert.equal(info.networkAccess, false)'));
 });
