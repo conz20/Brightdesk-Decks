@@ -9,11 +9,11 @@
 
 <p align="center"><strong>Build, design and present slide decks.</strong></p>
 
-<p align="center"><a href="https://raw.githubusercontent.com/conz20/Brightdesk-Decks/main/src/branding/previews/slides.svg"><img src="src/branding/previews/slides.svg" alt="Brightdesk Decks interface design" width="100%"></a></p>
+<p align="center"><a href="https://raw.githubusercontent.com/conz20/Brightdesk-Decks/main/src/branding/previews/slides.svg"><img src="src/branding/previews/slides.svg" alt="Brightdesk Decks window with sample content" width="100%"></a></p>
 
-<p align="center"><sub>Select the interface image to open the full-size design.</sub></p>
+<p align="center"><sub>Select the picture to open it full size.</sub></p>
 
-> **Interface design artwork — not a screenshot.** This image shows the intended Brightdesk interface. It is not a capture from the running desktop build. A genuine product screenshot will be added after the current desktop build has been launched and its primary workflow verified.
+> **Drawn from the real product.** This is a vector drawing of the Brightdesk Decks window as it was on 20 December 2026, running from source on Linux with made-up sample content. It is not a verified screenshot of an installed copy.
 
 Brightdesk Decks is a dedicated desktop application within the independent Brightdesk Office Suite. It uses the shared Brightdesk design language and opens directly into Decks.
 
@@ -145,7 +145,7 @@ Use win on Windows or linux on Linux instead of mac.
 
 - src/ — Brightdesk desktop renderer and product modules.
 - `src/branding/icons/decks.svg` — original Brightdesk Decks application icon.
-- `src/branding/previews/slides.svg` — workspace interface design.
+- `src/branding/previews/slides.svg` — vector drawing of the real window.
 - scripts/ — build and release verification tools.
 - tests/ — automated product and shared-engine tests.
 
