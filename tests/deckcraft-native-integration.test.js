@@ -50,10 +50,10 @@ test('PR installer matrix loads the actual packaged DeckCraft Rust addon on ever
   const workflow = read('.github/workflows/product-installers.yml');
   const verifier = read('scripts/verify-packaged-deckcraft-native.js');
 
-  assert.match(workflow, /github\\.event_name == 'pull_request'/);
-  assert.match(workflow, /npm run dist:product:\\$\\{\\{ matrix\\.platform \\}\\}/);
-  assert.match(workflow, /node scripts\\/verify-packaged-deckcraft-native\\.js \\$\\{\\{ matrix\\.platform \\}\\}/);
-  assert.match(verifier, /app\\.asar\\.unpacked/);
-  assert.match(verifier, /importPptx/);
-  assert.match(verifier, /networkAccess, false/);
+  assert.ok(workflow.includes("github.event_name == 'pull_request'"));
+  assert.ok(workflow.includes('npm run dist:product:${{ matrix.platform }}'));
+  assert.ok(workflow.includes('node scripts/verify-packaged-deckcraft-native.js ${{ matrix.platform }}'));
+  assert.ok(verifier.includes("'app.asar.unpacked'"));
+  assert.ok(verifier.includes("typeof addon.importPptx"));
+  assert.ok(verifier.includes('networkAccess: false'));
 });
