@@ -303,7 +303,7 @@
       caption: 'Slide font',
       width: 152,
       value: slideTypography.getSlideFontFamily(slideNow()) || '',
-      choices: [['', 'Theme font (Inter)'], ...slideTypography.FONT_FAMILIES.map(name => [name, name])],
+      choices: [['', 'Theme font (Inter)'], ...[...new Set([slideTypography.getSlideFontFamily(slideNow()), ...slideTypography.FONT_FAMILIES])].filter(Boolean).map(name => [name, name])],
       pick: family => {
         const doc = deck();
         doc.slides[doc.current] = slideTypography.setSlideFontFamily(slideNow(), family);

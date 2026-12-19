@@ -169,7 +169,7 @@ function addSlideFontFamilySelect(container) {
     select.append(option);
   });
 
-  select.value = slideTypography.getSlideFontFamily(slide) || '';
+  slideTypography.showFont(select, slide.fontFamily);
   select.addEventListener('change', () => {
     const currentDoc = activeDoc();
     const currentIndex = currentDoc.current;
