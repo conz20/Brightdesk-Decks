@@ -9,6 +9,7 @@ const { keepRecentWork, openOnlyOnce } = require('./recent-work');
 blockSpellCheckDownloads(app);
 keepSavedWorkOnDisk(app);
 const packageConfig = require('../package.json');
+const { createVoiceManagerHost } = require('@brightdesk/voice/electron/voice-manager');
 openOnlyOnce(app, BrowserWindow);
 keepRecentWork(app, ipcMain, packageConfig.brightdeskAppId);
 const { APP_SLUGS } = require('./standalone-downloads');
@@ -21,6 +22,7 @@ const { DictionaryService } = require('./dictionary-service');
 const { getUpdaterPreferences } = require('./update-policy');
 const { preparePresentation, prepareAudiencePresentation, applyPresentationControl } = require('./presentation-session');
 let mainWindow;
+let voiceManagerHost = null;
 let agreementWindow;
 let presenterWindow;
 let audienceWindow;
@@ -490,5 +492,7 @@ ipcMain.handle('updates:check', async event => { if (!senderIsMain(event)) throw
 ipcMain.handle('updates:download', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; await autoUpdater.downloadUpdate(); return { ok: true }; });
 ipcMain.handle('updates:install', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; autoUpdater.quitAndInstall(); return { ok: true }; });
 
-app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); dictionaryService = new DictionaryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
+app.whenReady().then(async () => {
+  voiceManagerHost = createVoiceManagerHost({ electron, productName: 'Brightdesk Decks', getMainWindow: () => mainWindow }); app.setName(packageConfig.productName || 'Brightdesk'); dictionaryService = new DictionaryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
+app.on('before-quit', () => { void voiceManagerHost?.dispose(); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
