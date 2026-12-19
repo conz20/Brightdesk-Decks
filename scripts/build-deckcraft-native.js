@@ -26,7 +26,7 @@ function build() {
   ensureToolchain(); fs.mkdirSync(path.dirname(OUTPUT), { recursive: true });
   if (process.platform === 'win32') { const target = 'x86_64-pc-windows-msvc'; buildTarget(target); fs.copyFileSync(binaryFor(target, '.dll'), OUTPUT); }
   else if (process.platform === 'linux') { const target = 'x86_64-unknown-linux-gnu'; buildTarget(target); fs.copyFileSync(binaryFor(target, '.so', 'lib'), OUTPUT); }
-  else if (process.platform === 'darwin') { const x64 = 'x86_64-apple-darwin', arm64 = 'aarch64-apple-darwin'; buildTarget(x64); buildTarget(arm64); run('lipo', ['-create', binaryFor(x64, '.dylib', 'lib'), binaryFor(arm64, '.dylib', 'lib'), '-output', OUTPUT], { cwd: ROOT }); const architectures = new Set(run('lipo', ['-archs', OUTPUT], { cwd: ROOT, capture: true }).split(/\\s+/));
+  else if (process.platform === 'darwin') { const x64 = 'x86_64-apple-darwin', arm64 = 'aarch64-apple-darwin'; buildTarget(x64); buildTarget(arm64); run('lipo', ['-create', binaryFor(x64, '.dylib', 'lib'), binaryFor(arm64, '.dylib', 'lib'), '-output', OUTPUT], { cwd: ROOT }); const architectures = new Set(run('lipo', ['-archs', OUTPUT], { cwd: ROOT, capture: true }).split(/\s+/));
     if (!architectures.has('x86_64') || !architectures.has('arm64')) throw new Error('The Brightdesk Decks macOS native module must include x86_64 and arm64 architectures.'); }
   else throw new Error('Decks native packaging does not support platform ' + process.platform + '.');
   if (!fs.existsSync(OUTPUT) || fs.statSync(OUTPUT).size < 1024) throw new Error('The DeckCraft Node-API binary was not produced at ' + OUTPUT + '.');
