@@ -83,6 +83,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Use File for New, Open, Info, Save, Save as, Print, Share, Export and Options. New and Open put the document you had aside, and Recent brings it back. The newest 50 are kept on this computer.
 - Print from File or with Ctrl+P. Choose the printer, copies, pages, one or both sides, collating, direction, paper size, margins, pages per sheet and colour, with a preview of the real paper. Choose Save as PDF instead of a printer to keep a file.
 - **Keyboard shortcuts** for slides, text, shapes and views, with the whole list under F1. **In a slide show**: type a slide number and Enter, Home and End, a black or white screen, and hide the pointer.
+- **More keyboard shortcuts**: Alt and a letter opens a tab, Tab goes round the things on a slide, zoom in and out and email the slides, F12 for Save as or export, Ctrl+W to close, and Alt+` to start dictation.
 - Print full page slides, notes pages with the slide above its notes, an outline, or handouts with 1, 2, 3, 4, 6 or 9 slides. The 3 slide handout has lines to write on.
 - Create handouts from File, then Export. They are saved as a Word document with notes or blank lines, next to or below each slide, or as an outline.
 - Email your work as text, or save a PDF to attach. Decks opens your own email program; you choose who it goes to and press Send.
