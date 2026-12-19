@@ -1,21 +1,22 @@
 # Brightdesk Decks — Offline-First and Rust Implementation Status
 
-**Repository:** `Brightdesk-Decks`  
+**Repository:** Brightdesk-Decks  
 **Scope:** This standalone application only. Brightdesk Suite is separate.  
 **Current overall state:** **Not yet evidenced**.
 
 ## Rust native support inventory
 
-The app has `native/deckcraft-adapter` and a DeckCraft native service, but no Rust Cargo workspace is present on main. The existing adapter is not proof of Rust support.
+A Rust/Node-API adapter already exists at native/deckcraft-adapter. The repository documentation states that it is integrated into the local PPTX open/save flow and that native CI builds and loads the bridge on Windows, Linux and universal macOS. This is real existing Rust support; do not create a duplicate Rust engine.
 
-**Candidate workload to profile:** Profile slide geometry, object bounds/alignment, layout calculations and local media metadata processing. Add Rust only for a workload with measurable CPU benefit; do not replace the existing DeckCraft adapter or change its contracts.
+**Candidate workload:** The current Rust adapter already handles the local presentation file-format path. Audit whether existing work can also be used for measured slide geometry/layout preparation or local media processing; only add narrowly scoped native functions where benchmarks show an actual benefit.
 
 Required outcome:
-- Preserve the existing DeckCraft adapter boundary and test it independently.
-- Add a small Rust N-API component only after profiling proves a specific local Decks workload benefits.
-- Keep an equivalent JavaScript implementation/fallback and verify the packaged native module loads on each supported OS.
-- Rust must be deterministic, bounded, validated and strictly local; no network access or customer-content transfer.
-- Record baseline and Rust performance using the same representative deck/media fixtures.
+- Preserve the current DeckCraft adapter, pinned source and contract.
+- Verify native build/load and actual PPTX open/save in packaged applications on Windows, macOS and Linux.
+- Ensure the existing JavaScript import/export fallback remains available and preserves compatibility/error reporting.
+- Benchmark any additional Rust workload against the existing JavaScript implementation before adding it.
+- Keep native processing local, deterministic, bounded and network-free.
+- Do not weaken format-preservation/security checks or alter toolchain pins.
 
 ## Offline-first acceptance record
 
@@ -23,7 +24,7 @@ Required outcome:
 | --- | --- | --- |
 | Clean offline installation and first launch | Not yet evidenced | Outstanding |
 | Create, edit, save, close and reopen presentations | Not yet evidenced | Outstanding |
-| Product workflow: slides, layouts, objects, local media, presenter and print paths offline | Not yet evidenced | Outstanding |
+| Slides, layouts, objects, local media, presenter and print paths offline | Not yet evidenced | Outstanding |
 | Local search, import/export and processing | Not yet evidenced | Outstanding |
 | Interrupted-save and recovery behaviour | Not yet evidenced | Outstanding |
 | Local workflow continues during loss of connectivity | Not yet evidenced | Outstanding |
@@ -33,8 +34,10 @@ Required outcome:
 | No slide content, notes, media, filenames or paths leave the device | Not yet evidenced | Outstanding |
 | Installed fonts/dictionaries/language resources work offline | Not yet evidenced | Outstanding |
 | Local data migration and presentation preservation while offline | Not yet evidenced | Outstanding |
-| DeckCraft adapter compatibility and Rust native operation/fallback | Not yet evidenced | Outstanding |
+| DeckCraft Rust native bridge loads and handles real PPTX open/save | Not yet evidenced | Outstanding |
+| JavaScript compatibility fallback and warning behaviour | Not yet evidenced | Outstanding |
 | Rust format, Clippy, Cargo tests and Node/native integration tests | Not yet evidenced | Outstanding |
+| Rust benchmark against equivalent JavaScript workload | Not yet evidenced | Outstanding |
 | Windows packaged runtime verification | Not yet evidenced | Outstanding |
 | macOS packaged runtime verification | Not yet evidenced | Outstanding |
 | Linux packaged runtime verification | Not yet evidenced | Outstanding |
@@ -43,4 +46,4 @@ Required outcome:
 
 For every test, record repository, full commit SHA, build/version, OS/version/architecture, network isolation method, test procedure, result, representative fixture identifier, benchmark comparison and CI/report link. Do not store private presentations, notes or media in test logs.
 
-A documentation update, successful compile or generic CI result is not proof of a working offline presentation workflow.
+A repository Rust source tree, native CI build or generic CI result alone does not prove the installed Decks product uses the adapter successfully in its real workflow.
