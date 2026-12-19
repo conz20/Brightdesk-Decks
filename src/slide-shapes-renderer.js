@@ -6,27 +6,45 @@
   const HEIGHT = 720;
   const COLOUR = /^#[0-9a-f]{6}$/i;
   const HANDLE_POINTS = Object.freeze({
-    nw: [0, 0], n: [0.5, 0], ne: [1, 0], e: [1, 0.5],
-    se: [1, 1], s: [0.5, 1], sw: [0, 1], w: [0, 0.5]
+    nw: [0, 0],
+    n: [0.5, 0],
+    ne: [1, 0],
+    e: [1, 0.5],
+    se: [1, 1],
+    s: [0.5, 1],
+    sw: [0, 1],
+    w: [0, 0.5]
   });
 
   function safeShape(shape) {
     if (!shape || typeof shape !== 'object' || Array.isArray(shape)) return false;
     if (shape.type === 'connector') {
-      return [shape.startX, shape.startY, shape.endX, shape.endY].every(Number.isFinite)
-        && shape.startX >= 0 && shape.startX <= WIDTH && shape.endX >= 0 && shape.endX <= WIDTH
-        && shape.startY >= 0 && shape.startY <= HEIGHT && shape.endY >= 0 && shape.endY <= HEIGHT
-        && (shape.startX !== shape.endX || shape.startY !== shape.endY)
-        && COLOUR.test(shape.stroke) && Number.isFinite(shape.strokeWidth) && shape.strokeWidth >= 0 && shape.strokeWidth <= 24;
+      return (
+        [shape.startX, shape.startY, shape.endX, shape.endY].every(Number.isFinite) &&
+        shape.startX >= 0 &&
+        shape.startX <= WIDTH &&
+        shape.endX >= 0 &&
+        shape.endX <= WIDTH &&
+        shape.startY >= 0 &&
+        shape.startY <= HEIGHT &&
+        shape.endY >= 0 &&
+        shape.endY <= HEIGHT &&
+        (shape.startX !== shape.endX || shape.startY !== shape.endY) &&
+        COLOUR.test(shape.stroke) &&
+        Number.isFinite(shape.strokeWidth) &&
+        shape.strokeWidth >= 0 &&
+        shape.strokeWidth <= 24
+      );
     }
     const isContent = root.BrightdeskSlideContent?.isContent(shape.type) === true;
     if (!isContent && !['rectangle', 'ellipse', 'polygon', 'star'].includes(shape.type)) return false;
     if (![shape.x, shape.y, shape.width, shape.height].every(value => typeof value === 'number' && Number.isFinite(value))) return false;
-    if (shape.x < 0 || shape.y < 0 || shape.width <= 0 || shape.height <= 0
-      || shape.x + shape.width > WIDTH || shape.y + shape.height > HEIGHT) return false;
+    if (shape.x < 0 || shape.y < 0 || shape.width <= 0 || shape.height <= 0 || shape.x + shape.width > WIDTH || shape.y + shape.height > HEIGHT) return false;
     if (shape.rotation !== undefined && (!Number.isFinite(shape.rotation) || shape.rotation < -180 || shape.rotation > 180)) return false;
-    return isContent || COLOUR.test(shape.fill) && COLOUR.test(shape.stroke)
-      && Number.isFinite(shape.strokeWidth) && shape.strokeWidth >= 0 && shape.strokeWidth <= 24;
+    return (
+      isContent ||
+      (COLOUR.test(shape.fill) && COLOUR.test(shape.stroke) && Number.isFinite(shape.strokeWidth) && shape.strokeWidth >= 0 && shape.strokeWidth <= 24)
+    );
   }
 
   function createPath(shape) {
@@ -60,10 +78,17 @@
     group.replaceChildren();
     if (shape.type === 'connector') {
       group.removeAttribute('transform');
-      const line = createElement('line', {
-        x1: shape.startX, y1: shape.startY, x2: shape.endX, y2: shape.endY,
-        stroke: shape.stroke, 'stroke-width': shape.strokeWidth,
-        'vector-effect': 'non-scaling-stroke', 'stroke-linecap': 'round',
+      const ways = root.BrightdeskSlideConnectors;
+      const isBent = Boolean(ways) && ['elbow', 'curve'].includes(shape.kind);
+      const route = isBent
+        ? { d: ways.pathOf(shape), fill: 'none', 'stroke-linejoin': 'round' }
+        : { x1: shape.startX, y1: shape.startY, x2: shape.endX, y2: shape.endY };
+      const line = createElement(isBent ? 'path' : 'line', {
+        ...route,
+        stroke: shape.stroke,
+        'stroke-width': shape.strokeWidth,
+        'vector-effect': 'non-scaling-stroke',
+        'stroke-linecap': 'round',
         'pointer-events': 'stroke'
       });
       line.classList.add('slide-shape-connector');
@@ -78,8 +103,7 @@
             if (typeof options.onSelect === 'function') options.onSelect(shape.id, event);
             return;
           }
-          if (selected && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)
-            && typeof options.onTransform === 'function') {
+          if (selected && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key) && typeof options.onTransform === 'function') {
             event.preventDefault();
             const step = event.shiftKey ? 10 : 1;
             const dx = event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0;
@@ -91,32 +115,44 @@
             const safeX = Math.max(-minX, Math.min(WIDTH - maxX, dx));
             const safeY = Math.max(-minY, Math.min(HEIGHT - maxY, dy));
             options.onTransform(shape.id, {
-              startX: shape.startX + safeX, endX: shape.endX + safeX,
-              startY: shape.startY + safeY, endY: shape.endY + safeY
+              startX: shape.startX + safeX,
+              endX: shape.endX + safeX,
+              startY: shape.startY + safeY,
+              endY: shape.endY + safeY
             });
           }
         });
       }
       group.append(line);
-      if (shape.endArrow) {
-        const angle = Math.atan2(shape.endY - shape.startY, shape.endX - shape.startX);
-        const backX = shape.endX - 18 * Math.cos(angle);
-        const backY = shape.endY - 18 * Math.sin(angle);
+      const angles = ways ? ways.anglesOf(shape) : { end: Math.atan2(shape.endY - shape.startY, shape.endX - shape.startX) };
+      for (const [isWanted, tipX, tipY, angle] of [
+        [shape.endArrow, shape.endX, shape.endY, angles.end],
+        [shape.startArrow, shape.startX, shape.startY, angles.start]
+      ]) {
+        if (!isWanted) continue;
+        const backX = tipX - 18 * Math.cos(angle);
+        const backY = tipY - 18 * Math.sin(angle);
         const sideX = 8 * Math.sin(angle);
         const sideY = 8 * Math.cos(angle);
         const arrow = createElement('path', {
-          d: `M ${shape.endX} ${shape.endY} L ${backX + sideX} ${backY - sideY} L ${backX - sideX} ${backY + sideY} Z`,
-          fill: shape.stroke, stroke: shape.stroke, 'stroke-width': 1, 'pointer-events': 'none'
+          d: `M ${tipX} ${tipY} L ${backX + sideX} ${backY - sideY} L ${backX - sideX} ${backY + sideY} Z`,
+          fill: shape.stroke,
+          stroke: shape.stroke,
+          'stroke-width': 1,
+          'pointer-events': 'none'
         });
         arrow.classList.add('slide-connector-arrow');
         group.append(arrow);
       }
       if (!selected) return;
-      const selection = createElement('line', {
-        x1: shape.startX, y1: shape.startY, x2: shape.endX, y2: shape.endY,
-        stroke: '#4C48A4', 'stroke-width': Math.max(8, shape.strokeWidth + 6),
-        'stroke-dasharray': '8 6', 'stroke-linecap': 'round',
-        'pointer-events': 'none', opacity: 0.7
+      const selection = createElement(isBent ? 'path' : 'line', {
+        ...route,
+        stroke: '#4C48A4',
+        'stroke-width': Math.max(8, shape.strokeWidth + 6),
+        'stroke-dasharray': '8 6',
+        'stroke-linecap': 'round',
+        'pointer-events': 'none',
+        opacity: 0.7
       });
       group.append(selection);
       if (options.interactive !== true) return;
@@ -125,22 +161,28 @@
         ['end', shape.endX, shape.endY]
       ]) {
         const node = createElement('circle', {
-          cx: x, cy: y, r: 11, fill: '#FFFFFF', stroke: '#4C48A4',
-          'stroke-width': 3, 'data-transform-handle': handle,
-          role: 'button', tabindex: 0,
+          cx: x,
+          cy: y,
+          r: 11,
+          fill: '#FFFFFF',
+          stroke: '#4C48A4',
+          'stroke-width': 3,
+          'data-transform-handle': handle,
+          role: 'button',
+          tabindex: 0,
           'aria-label': `${handle === 'start' ? 'Move start' : 'Move end'} of ${String(shape.label || 'connector').slice(0, 100)}`
         });
         node.classList.add('slide-connector-endpoint');
         node.addEventListener('keydown', event => {
-          if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)
-            || typeof options.onTransform !== 'function') return;
+          if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key) || typeof options.onTransform !== 'function') return;
           event.preventDefault();
           const step = event.shiftKey ? 10 : 1;
           const dx = event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0;
           const dy = event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0;
-          const patch = handle === 'start'
-            ? { startX: Math.max(0, Math.min(WIDTH, shape.startX + dx)), startY: Math.max(0, Math.min(HEIGHT, shape.startY + dy)) }
-            : { endX: Math.max(0, Math.min(WIDTH, shape.endX + dx)), endY: Math.max(0, Math.min(HEIGHT, shape.endY + dy)) };
+          const patch =
+            handle === 'start'
+              ? { startX: Math.max(0, Math.min(WIDTH, shape.startX + dx)), startY: Math.max(0, Math.min(HEIGHT, shape.startY + dy)) }
+              : { endX: Math.max(0, Math.min(WIDTH, shape.endX + dx)), endY: Math.max(0, Math.min(HEIGHT, shape.endY + dy)) };
           options.onTransform(shape.id, patch);
         });
         group.append(node);
@@ -158,12 +200,12 @@
     const path = isContent
       ? createElement('rect', { width: shape.width, height: shape.height, fill: 'transparent', 'pointer-events': 'all' })
       : createElement('path', {
-      d: createPath(shape),
-      fill: shape.fill,
-      stroke: shape.stroke,
-      'stroke-width': shape.strokeWidth,
-      'vector-effect': 'non-scaling-stroke'
-    });
+          d: createPath(shape),
+          fill: shape.fill,
+          stroke: shape.stroke,
+          'stroke-width': shape.strokeWidth,
+          'vector-effect': 'non-scaling-stroke'
+        });
     path.classList.add('slide-shape-path');
     path.setAttribute('data-shape-path', 'true');
 
@@ -193,10 +235,11 @@
           const step = event.shiftKey ? 10 : 1;
           const dx = event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0;
           const dy = event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0;
-          if (typeof options.onTransform === 'function') options.onTransform(shape.id, {
-            x: Math.min(WIDTH - shape.width, Math.max(0, shape.x + dx)),
-            y: Math.min(HEIGHT - shape.height, Math.max(0, shape.y + dy))
-          });
+          if (typeof options.onTransform === 'function')
+            options.onTransform(shape.id, {
+              x: Math.min(WIDTH - shape.width, Math.max(0, shape.x + dx)),
+              y: Math.min(HEIGHT - shape.height, Math.max(0, shape.y + dy))
+            });
         }
       });
     }
@@ -205,17 +248,28 @@
     if (!selected) return;
 
     const selection = createElement('rect', {
-      x: 0, y: 0, width: shape.width, height: shape.height,
-      fill: 'none', stroke: '#4C48A4', 'stroke-width': 2,
-      'stroke-dasharray': '8 6', 'pointer-events': 'none'
+      x: 0,
+      y: 0,
+      width: shape.width,
+      height: shape.height,
+      fill: 'none',
+      stroke: '#4C48A4',
+      'stroke-width': 2,
+      'stroke-dasharray': '8 6',
+      'pointer-events': 'none'
     });
     selection.classList.add('slide-shape-selection');
     group.append(selection);
     if (options.interactive !== true) return;
 
     const line = createElement('line', {
-      x1: shape.width / 2, y1: 0, x2: shape.width / 2, y2: -34,
-      stroke: '#4C48A4', 'stroke-width': 2, 'pointer-events': 'none'
+      x1: shape.width / 2,
+      y1: 0,
+      x2: shape.width / 2,
+      y2: -34,
+      stroke: '#4C48A4',
+      'stroke-width': 2,
+      'pointer-events': 'none'
     });
     line.classList.add('slide-shape-rotation-stem');
     group.append(line);
@@ -224,9 +278,15 @@
       const x = point[0] * shape.width;
       const y = point[1] * shape.height;
       const node = createElement('circle', {
-        cx: x, cy: y, r: 11, fill: '#FFFFFF', stroke: '#4C48A4',
-        'stroke-width': 3, 'data-transform-handle': handle,
-        role: 'button', tabindex: 0,
+        cx: x,
+        cy: y,
+        r: 11,
+        fill: '#FFFFFF',
+        stroke: '#4C48A4',
+        'stroke-width': 3,
+        'data-transform-handle': handle,
+        role: 'button',
+        tabindex: 0,
         'aria-label': `Resize ${String(shape.label || shape.type)}: ${handle.toUpperCase()}`
       });
       node.classList.add('slide-shape-handle');
@@ -242,9 +302,15 @@
     }
 
     const rotate = createElement('circle', {
-      cx: shape.width / 2, cy: -34, r: 12, fill: '#F4C25D',
-      stroke: '#4C48A4', 'stroke-width': 3,
-      'data-transform-handle': 'rotate', role: 'button', tabindex: 0,
+      cx: shape.width / 2,
+      cy: -34,
+      r: 12,
+      fill: '#F4C25D',
+      stroke: '#4C48A4',
+      'stroke-width': 3,
+      'data-transform-handle': 'rotate',
+      role: 'button',
+      tabindex: 0,
       'aria-label': `Rotate ${String(shape.label || shape.type)}`
     });
     rotate.classList.add('slide-shape-rotate-handle');
@@ -263,7 +329,8 @@
 
   let lastPress = { id: null, time: 0 };
   // The audience gets shapes without names, and none of those is ever chosen.
-  const isChosen = (shape, { selectedId, selectedIds }) => shape.id !== undefined && (shape.id === selectedId || (Array.isArray(selectedIds) && selectedIds.includes(shape.id)));
+  const isChosen = (shape, { selectedId, selectedIds }) =>
+    shape.id !== undefined && (shape.id === selectedId || (Array.isArray(selectedIds) && selectedIds.includes(shape.id)));
 
   function renderSlideShapes(container, shapes, options = {}) {
     if (!container || typeof container.append !== 'function') return null;
@@ -306,6 +373,28 @@
         return transforms.pointerToSlide(event, svg.getBoundingClientRect());
       }
 
+      // The places where a line can be joined, shown while one of its ends is dragged.
+      function showSites(items, chosen) {
+        svg.querySelector('.slide-connector-sites')?.remove();
+        if (!items.length) return;
+        const layer = createElement('g', { 'pointer-events': 'none' });
+        layer.classList.add('slide-connector-sites');
+        for (const site of root.BrightdeskSlideConnectors.sitesOf(items)) {
+          const isNear = chosen && chosen.id === site.id && chosen.side === site.side;
+          layer.append(
+            createElement('circle', {
+              cx: site.at[0],
+              cy: site.at[1],
+              r: isNear ? 12 : 6,
+              fill: isNear ? '#1F7A4D' : '#FFFFFF',
+              stroke: '#1F7A4D',
+              'stroke-width': 3
+            })
+          );
+        }
+        svg.append(layer);
+      }
+
       function startGesture(event) {
         if (event.button !== undefined && event.button !== 0) return;
         const target = event.target;
@@ -333,9 +422,16 @@
           return;
         }
 
-        const action = shape.type === 'connector'
-          ? (handle === 'start' || handle === 'end' ? 'connector-endpoint' : 'move')
-          : handle === 'rotate' ? 'rotate' : handle ? 'resize' : 'move';
+        const action =
+          shape.type === 'connector'
+            ? handle === 'start' || handle === 'end'
+              ? 'connector-endpoint'
+              : 'move'
+            : handle === 'rotate'
+              ? 'rotate'
+              : handle
+                ? 'resize'
+                : 'move';
         gesture = {
           id: shape.id,
           original: { ...shape, rotation: shape.rotation || 0 },
@@ -347,7 +443,11 @@
           lastPatch: null
         };
         if (typeof svg.setPointerCapture === 'function' && event.pointerId !== undefined) {
-          try { svg.setPointerCapture(event.pointerId); } catch { /* Pointer capture is optional. */ }
+          try {
+            svg.setPointerCapture(event.pointerId);
+          } catch {
+            /* Pointer capture is optional. */
+          }
         }
         event.preventDefault();
       }
@@ -364,16 +464,28 @@
             const maxY = Math.max(gesture.original.startY, gesture.original.endY);
             const dx = Math.max(-minX, Math.min(WIDTH - maxX, current.x - gesture.start.x));
             const dy = Math.max(-minY, Math.min(HEIGHT - maxY, current.y - gesture.start.y));
-            patch = { startX: gesture.original.startX + dx, endX: gesture.original.endX + dx,
-              startY: gesture.original.startY + dy, endY: gesture.original.endY + dy };
+            patch = {
+              startX: gesture.original.startX + dx,
+              endX: gesture.original.endX + dx,
+              startY: gesture.original.startY + dy,
+              endY: gesture.original.endY + dy
+            };
           } else {
             const key = gesture.handle === 'start' ? 'start' : 'end';
-            patch = key === 'start' ? { startX: current.x, startY: current.y } : { endX: current.x, endY: current.y };
+            // An end that comes near the side of something is joined to it.
+            const others = shapes.filter(item => item.type !== 'connector' && safeShape(item));
+            const site = root.BrightdeskSlideConnectors?.nearest(others, [current.x, current.y]);
+            const [x, y] = site ? site.at : [current.x, current.y];
+            const joint = site ? { id: site.id, side: site.side } : undefined;
+            patch = key === 'start' ? { startX: x, startY: y, from: joint } : { endX: x, endY: y, to: joint };
+            showSites(others, site);
           }
         } else if (gesture.action === 'move') {
           patch = transforms.moveShapeFromPointer(gesture.original, gesture.start, current);
         } else if (gesture.action === 'resize') {
-          patch = transforms.resizeShapeFromPointer(gesture.original, gesture.handle, gesture.start, current, { keepShape: ['picture', 'video'].includes(gesture.original.type) });
+          patch = transforms.resizeShapeFromPointer(gesture.original, gesture.handle, gesture.start, current, {
+            keepShape: ['picture', 'video'].includes(gesture.original.type)
+          });
         } else {
           patch = { rotation: transforms.rotateShapeFromPointer(gesture.original, gesture.start, current) };
         }
@@ -387,6 +499,7 @@
 
       function finishGesture(event, commit) {
         if (!gesture) return;
+        showSites([], null);
         const completed = gesture;
         gesture = null;
         if (commit && completed.lastPatch && Object.entries(completed.lastPatch).some(([key, value]) => completed.original[key] !== value)) {
@@ -400,12 +513,15 @@
           });
         }
         if (event && event.pointerId !== undefined && typeof svg.releasePointerCapture === 'function') {
-          try { if (svg.hasPointerCapture(event.pointerId)) svg.releasePointerCapture(event.pointerId); } catch { /* Ignore unavailable capture. */ }
+          try {
+            if (svg.hasPointerCapture(event.pointerId)) svg.releasePointerCapture(event.pointerId);
+          } catch {
+            /* Ignore unavailable capture. */
+          }
         }
         if (commit && completed.isSecond && !completed.lastPatch && typeof options.onEdit === 'function') options.onEdit(completed.id);
       }
 
-      
       svg.addEventListener('pointerdown', startGesture);
       svg.addEventListener('pointermove', updateGesture);
       svg.addEventListener('pointerup', event => finishGesture(event, true));

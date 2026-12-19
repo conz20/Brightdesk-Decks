@@ -169,7 +169,7 @@ function addSlideFontFamilySelect(container) {
     select.append(option);
   });
 
-  select.value = slideTypography.getSlideFontFamily(slide) || '';
+  slideTypography.showFont(select, slide.fontFamily);
   select.addEventListener('change', () => {
     const currentDoc = activeDoc();
     const currentIndex = currentDoc.current;
@@ -920,6 +920,7 @@ function reorderSlide(fromIndex, toIndex) {
   const doc = activeDoc();
   try {
     doc.slides = slideService.moveSlide(doc.slides, fromIndex, toIndex);
+    window.BrightdeskSlideSections.settle(doc, fromIndex, toIndex);
     doc.current = toIndex;
     persist();
     renderSlides();
@@ -979,11 +980,11 @@ async function presentSlides() {
   const doc = activeDoc();
   try {
     const result = await window.brightdesk.startPresentation({
+      ...window.BrightdeskDeckMedia.forShow(doc.slides || []),
       title: doc.title || 'Untitled presentation',
       current: doc.current,
       theme: state.slideTheme,
       language: state.displayLanguage,
-      slides: doc.slides || [],
       master: doc.master,
       pictures: window.BrightdeskDeckTools.collect()
     });
@@ -1505,12 +1506,12 @@ function exportPayload(){
   if(state.app==='pages')return {kind:'pages',title,html:editor.innerHTML,blocks:collectDocxBlocks()};
   if(state.app==='sheets')return {kind:'sheets',title,rows:doc.cells||[]};
   if(state.app==='slides')return {
-    kind:'slides', title, theme:state.slideTheme, slides:doc.slides||[], ...(doc.master ? { master: doc.master } : {}), pictures: window.BrightdeskDeckTools.collect(),
+    kind:'slides', title, theme:state.slideTheme, slides:doc.slides||[], ...(doc.master ? { master: doc.master } : {}), ...(doc.sections ? { sections: doc.sections } : {}), pictures: window.BrightdeskDeckTools.collect(),
     ...(typeof doc.deckcraftModelJson === 'string' ? { deckcraftModelJson: doc.deckcraftModelJson, deckcraftSourceSnapshot: doc.deckcraftSourceSnapshot } : {})
   };
   return {kind:'notes',title,text:$('notes-editor').value||''};
 }
-async function exportCurrent(){try{const result=await window.brightdesk.exportFile(exportPayload());if(result?.canceled)return;setStatus('Exported successfully');}catch(error){alert(`Export failed: ${error.message}`);}}
+async function exportCurrent(){try{const result=await window.brightdesk.exportFile(await window.BrightdeskDeckMedia.forOffice(exportPayload()));if(result?.canceled)return;setStatus('Exported successfully');}catch(error){alert(`Export failed: ${error.message}`);}}
 async function exportPdf(){try{const result=await window.brightdesk.exportPdf({title:$('doc-title').value});if(!result?.canceled)setStatus('PDF exported');}catch(error){alert(`PDF export failed: ${error.message}`);}}
 function importProject(data){
   if (launchAppId && data?.kind && data.kind !== launchAppId) throw new Error(`This Brightdesk ${appLabel(launchAppId)} installation opens ${appLabel(launchAppId)} files only.`);
@@ -1527,7 +1528,7 @@ function importProject(data){
   if (!installedApp(kind)) { state.installedApps.push(kind); state.setupComplete = true; saveAppSetup(); }
   if(kind==='pages')state.docs.pages={title:data.title||'Imported document',html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`};
   if(kind==='sheets')state.docs.sheets={title:data.title||'Imported spreadsheet',cells:(data.cells||[]).map(row=>row.map(v=>String(v??'')))};
-  if(kind==='slides')state.docs.slides={title:data.title||'Imported presentation',slides:data.slides||clone(defaults.slides.slides),current:0,theme:data.theme||'paper',...(data.master?{master:data.master}:{})};
+  if(kind==='slides')state.docs.slides={title:data.title||'Imported presentation',slides:data.slides||clone(defaults.slides.slides),current:0,theme:data.theme||'paper',...(data.master?{master:data.master}:{}),...(data.sections?{sections:data.sections}:{})};
 
   if (typeof data.deckcraftModelJson === 'string') {
     const deckcraftAdapter = window.BrightdeskDeckCraftAdapter;
@@ -1540,7 +1541,7 @@ function importProject(data){
     }
     state.docs.slides.deckcraftModelJson = data.deckcraftModelJson;
     state.docs.slides.deckcraftSourceSnapshot = data.deckcraftSourceSnapshot
-      || deckcraftAdapter.createNativeSourceSnapshot(state.docs.slides.slides || []);
+      || deckcraftAdapter.createNativeSourceSnapshot(state.docs.slides.slides || [], data);
   }
 
   if(kind==='notes')state.docs.notes={title:data.title||'Imported note',text:data.text||''};

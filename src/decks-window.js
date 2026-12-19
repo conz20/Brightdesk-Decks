@@ -162,6 +162,7 @@
     pane.hidden = !selectedSlideObject();
     workspace.classList.toggle('has-pane', !pane.hidden);
     workspace.append(pane);
+    window.BrightdeskDeckExtras.arrange({ workspace, stage, pane });
 
     const doc = deck();
     workspace.querySelectorAll('.slide-thumbnail-item').forEach((item, index) => {
@@ -309,14 +310,22 @@
   function addFontTools(toolbar) {
     const font = stack(group(toolbar, 'Font'), 'bd-rows');
     const names = stack(font, 'bd-row');
+    // With the cursor in the title or text, the font is for those words. Otherwise it is for the whole slide.
+    const fontNow = (part && textNow().font) || slideTypography.getSlideFontFamily(slideNow()) || '';
     choice(names, {
       caption: 'Slide font',
       width: 152,
-      value: slideTypography.getSlideFontFamily(slideNow()) || '',
-      choices: [['', 'Theme font (Inter)'], ...slideTypography.FONT_FAMILIES.map(name => [name, name])],
+      value: fontNow,
+      choices: [['', 'Theme font (Inter)'], ...[...new Set([fontNow, ...slideTypography.FONT_FAMILIES])].filter(Boolean).map(name => [name, name])],
       pick: family => {
+        if (part) {
+          changeText({ font: family || null });
+          return;
+        }
         const doc = deck();
         doc.slides[doc.current] = slideTypography.setSlideFontFamily(slideNow(), family);
+        for (const own of ['title', 'body']) if (slideNow().textStyle?.[own]?.font) textStyle.setTextStyle(slideNow(), own, { font: null });
+        for (const item of slideNow().objects || []) delete item.font;
         persist();
         renderSlides();
       }
@@ -325,7 +334,7 @@
     const sizes = [...new Set([...textStyle.SIZES, now.size])].sort((one, two) => one - two);
     const size = choice(names, {
       caption: 'Text size',
-      width: 58,
+      width: 74,
       value: String(now.size),
       choices: sizes.map(value => [String(value), String(value)]),
       pick: value => changeText({ size: Number(value) })
@@ -427,27 +436,15 @@
   }
 
   const SHAPES = [
-    ['rectangle', 'Rectangle', () => insertSlideShape('rectangle')],
+    ['rectangle', 'Rectangle'],
     ['ellipse', 'Ellipse', () => insertSlideShape('ellipse')],
-    [
-      'triangle',
-      'Triangle',
-      () =>
-        insertSlideShape('polygon', {
-          sides: 3,
-          label: t('slides.shapeTriangle')
-        })
-    ],
+    ['triangle', 'Triangle', () => insertSlideShape('polygon', { sides: 3, label: t('slides.shapeTriangle') })],
     ['star', 'Star', () => insertSlideShape('star')],
-    [
-      'arrow',
-      'Arrow',
-      () => {
-        insertSlideConnector();
-        updateSelectedSlideShape(state.selectedSlideObjectId, { endArrow: true });
-      }
-    ]
-  ];
+    ['line', 'Line'],
+    ['arrow', 'Arrow'],
+    ['elbow', 'Elbow arrow']
+  ].map(([icon, caption, pick]) => [icon, caption, pick || (() => window.BrightdeskDeckExtras.insertForm(caption))]);
+  const openShapes = () => window.BrightdeskDeckExtras.openShapes();
 
   const colours = (button, caption, key) =>
     menu(
@@ -464,18 +461,7 @@
     );
 
   function addShapeStyles(toolbar, item) {
-    large(
-      group(toolbar, 'Insert shapes'),
-      'rectangle',
-      'Shapes',
-      button =>
-        menu(
-          button,
-          'Shapes',
-          SHAPES.map(([, caption, pick]) => ({ caption, pick }))
-        ),
-      { menu: true }
-    );
+    large(group(toolbar, 'Insert shapes'), 'rectangle', 'Shapes', openShapes);
     const styles = stack(group(toolbar, 'Shape styles'));
     tool(styles, {
       icon: 'fill',
@@ -539,20 +525,10 @@
         action: deleteSlide,
         disabled: deck().slides.length < 2
       });
+      window.BrightdeskDeckExtras.addSectionTool(stack(slides));
       addFontTools(toolbar);
       const drawing = group(toolbar, 'Drawing');
-      large(
-        drawing,
-        'rectangle',
-        'Shapes',
-        button =>
-          menu(
-            button,
-            'Shapes',
-            SHAPES.map(([, caption, pick]) => ({ caption, pick }))
-          ),
-        { menu: true }
-      );
+      large(drawing, 'rectangle', 'Shapes', openShapes);
       const editing = group(toolbar, 'Editing');
       large(editing, 'find', 'Find', () => void findWords());
       large(editing, 'replace', 'Replace', window.BrightdeskDeckTools.replaceDialog);
@@ -569,6 +545,7 @@
       });
       const shapes = group(toolbar, 'Shapes');
       SHAPES.forEach(([icon, caption, action]) => large(shapes, icon, caption, action));
+      large(shapes, 'grid', 'All shapes', openShapes, { hint: 'More than 150 shapes, with a search box' });
       window.BrightdeskDeckTools.addInsertTools(toolbar);
       large(group(toolbar, 'Every slide'), 'pageNumber', 'Footer and number', window.BrightdeskDeckMotionTools.masterDialog);
     },
@@ -592,6 +569,7 @@
       const show = group(toolbar, 'Start slide show');
       large(show, 'play', 'From beginning', () => void presentFrom(0));
       large(show, 'play', 'From this slide', () => void presentSlides());
+      window.BrightdeskDeckMedia.addShowTools(toolbar);
     },
     review(toolbar) {
       frame.addReviewTab(toolbar, {
@@ -599,6 +577,7 @@
         dictionaries: state.installedDictionaries.length,
         words: 'the slides'
       });
+      window.BrightdeskDeckExtras.addCommentTools(toolbar);
     },
     view(toolbar) {
       frame.addAppearance(toolbar);
@@ -623,6 +602,7 @@
       if (own) own(toolbar, item);
       else addShapeStyles(toolbar, item);
 
+      window.BrightdeskDeckExtras.addLinkTool(group(toolbar, 'Links'));
       const arrange = group(toolbar, 'Arrange');
       large(arrange, 'forward', 'Bring forward', () => moveSelectedSlideShape('forward'));
       large(arrange, 'backward', 'Send backward', () => moveSelectedSlideShape('backward'));
@@ -735,6 +715,13 @@
           drawing: 'slide',
           action: 'Save',
           pick: () => window.BrightdeskDecksHandouts.savePictures({ frame, title: deck().title, chooseLayout })
+        },
+        {
+          caption: 'Video',
+          about: 'Makes an MP4 video with your transitions, animations, timings, voice and sounds.',
+          drawing: 'slide',
+          action: 'Create',
+          pick: () => window.BrightdeskDeckMedia.videoDialog()
         }
       ],
       layouts: {
@@ -768,6 +755,7 @@
     });
     addBottomBar();
     window.BrightdeskDeckTools.listen(slideWrap);
+    window.BrightdeskDeckMedia.begin();
     window.BrightdeskDeckTools.begin('brightdesk-decks-documents').catch(error => {
       console.error('The pictures could not be read.', error);
       frame.showMessage('The pictures in this presentation could not be read.');

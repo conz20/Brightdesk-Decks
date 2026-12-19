@@ -15,6 +15,12 @@ contextBridge.exposeInMainWorld('brightdeskAudience', {
     ipcRenderer.on('presentation:update', listener);
     return () => ipcRenderer.removeListener('presentation:update', listener);
   },
+  onAddress(callback) {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, address) => callback(address);
+    ipcRenderer.on('presentation:address', listener);
+    return () => ipcRenderer.removeListener('presentation:address', listener);
+  },
   sendControl(control) {
     if (!control || typeof control !== 'object') return;
     ipcRenderer.send('presentation:control', control);

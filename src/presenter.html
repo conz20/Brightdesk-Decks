@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; media-src data:; connect-src 'none'; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; font-src 'self' brightdesk-font:; media-src data:; connect-src 'none'; object-src 'none'; base-uri 'self';">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark">
   <title>Brightdesk Decks — Presenter View</title>
@@ -12,7 +12,7 @@
 <body>
   <header class="presenter-topbar">
     <div class="brand"><img src="branding/mark.svg" alt=""><div><strong>brightdesk</strong><span data-i18n="presenterView">PRESENTER VIEW</span></div></div>
-    <div class="session-meta"><span id="slide-counter" aria-live="polite">Slide 1 of 1</span><button id="end-presentation" class="end-button" data-i18n="endShow" type="button">End show</button></div>
+    <div class="session-meta"><span id="show-mode" class="show-mode" hidden></span><span id="show-clock" role="timer" aria-live="off">0:00 · 0:00</span><span id="slide-counter" aria-live="polite">Slide 1 of 1</span><button id="end-presentation" class="end-button" data-i18n="endShow" type="button">End show</button></div>
   </header>
   <main class="presenter-layout">
     <section class="current-panel" aria-labelledby="current-heading">
@@ -43,8 +43,13 @@
   <script src="vendor/brightdesk-common-libs/shape-geometry.js"></script>
   <script src="slide-shapes-renderer.js"></script>
   <script src="sheet-charts.js"></script>
+  <script src="shape-library.js"></script>
+  <script src="slide-diagrams.js"></script>
   <script src="slide-content.js"></script>
   <script src="slide-motion.js"></script>
+  <script src="show-timing.js"></script>
+  <script src="slide-connectors.js"></script>
+  <script src="slide-links.js"></script>
   <script src="slide-objects-service.js"></script>
   <script src="slide-text-style.js"></script>
   <script src="slide-content-view.js"></script>

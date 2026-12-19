@@ -6,6 +6,8 @@
   const CHART_SCALE = 1.6;
   const content = window.BrightdeskSlideContent;
   const charts = window.BrightdeskSheetCharts;
+  const library = window.BrightdeskShapeLibrary;
+  const isDark = colour => [1, 3, 5].reduce((sum, at, index) => sum + parseInt(colour.slice(at, at + 2), 16) * [0.299, 0.587, 0.114][index], 0) < 140;
   let readPicture = () => undefined;
 
   const STYLES = `
@@ -18,6 +20,8 @@
 .slide-table.has-header tr:first-child td { color: #fff; background: var(--table-accent); font-weight: 700; }
 .slide-content-box[contenteditable], .slide-table [contenteditable] { cursor: text; outline: 0; user-select: text; }
 .slide-table [contenteditable]:focus { box-shadow: inset 0 0 0 2px #2b52c0; }
+.slide-form-text.is-left { text-align: left; }
+.slide-form-text { display: grid; align-content: center; padding: 5px 10px; text-align: center; }
 .slide-chart { --chart-ink: currentColor; --chart-quiet: currentColor; --chart-grid: rgb(128 128 128 / .28); --chart-axis: rgb(128 128 128 / .7); --chart-surface: var(--slide-surface, #fff); }`;
   if (typeof CSSStyleSheet === 'function') {
     const sheet = new CSSStyleSheet();
@@ -69,9 +73,76 @@
     });
 
   const DRAW = {
+    form(object) {
+      const { d, more, open } = library.pathsOf(object.form, object.width, object.height, object.strokeWidth);
+      const look = {
+        stroke: object.strokeWidth ? object.stroke : 'none',
+        'stroke-width': object.strokeWidth,
+        'stroke-linejoin': 'round',
+        'stroke-linecap': 'round'
+      };
+      const place = svg('g');
+      place.append(svg('path', { d, fill: open || !object.fill ? 'none' : object.fill, 'fill-rule': 'evenodd', ...look }));
+      if (more) place.append(svg('path', { d: more, fill: 'none', ...look }));
+      const box = document.createElement('div');
+      box.className = 'slide-content-box slide-form-text';
+      box.textContent = object.text;
+      Object.assign(box.style, {
+        fontSize: `${(object.size * 4) / 3}px`,
+        fontWeight: object.bold ? '700' : '400',
+        fontStyle: object.italic ? 'italic' : 'normal',
+        // Words without a colour of their own stay readable on the shape.
+        color: object.colour || (object.fill ? (isDark(object.fill) ? '#FFFFFF' : '#1F1F24') : 'currentColor'),
+        ...(object.font ? { fontFamily: `"${object.font}", Inter, sans-serif` } : {})
+      });
+      place.append(page(object, box));
+      return place;
+    },
+    diagram(object) {
+      const place = svg('g');
+      for (const part of window.BrightdeskSlideDiagrams.partsOf(object)) {
+        const holder = svg('g', { transform: `translate(${part.x} ${part.y}) rotate(${part.rotation} ${part.width / 2} ${part.height / 2})` });
+        const d =
+          window.BrightdeskSlideDiagrams.wayOf(part)?.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${(x * part.width) / 100} ${(y * part.height) / 100}`) ||
+          library.pathsOf(part.form, part.width, part.height).d;
+        holder.append(
+          svg('path', { d, fill: part.fill, 'fill-opacity': part.seeThrough || 1, stroke: part.stroke || 'none', 'stroke-width': part.strokeWidth })
+        );
+        if (part.text) {
+          const box = document.createElement('div');
+          box.className = `slide-content-box slide-form-text${part.align === 'left' ? ' is-left' : ''}`;
+          box.textContent = part.text;
+          Object.assign(box.style, {
+            fontSize: `${(part.size * 4) / 3}px`,
+            color: isDark(part.fill) ? '#FFFFFF' : '#1F1F24',
+            paddingInline: `${part.inset + 8}px`,
+            ...(part.isLow ? { alignContent: 'end' } : {})
+          });
+          holder.append(page(part, box));
+        }
+        place.append(holder);
+      }
+      return place;
+    },
     picture(object) {
       const data = readPicture(object.picture);
-      return data ? image(object, data) : missing(object, 'This picture could not be found');
+      if (!data) return missing(object, 'This picture could not be found');
+      if (!object.crop && !object.mask) return image(object, data);
+      const { left, top, right, bottom } = object.crop || { left: 0, top: 0, right: 0, bottom: 0 };
+      const [width, height] = [object.width / (1 - left - right), object.height / (1 - top - bottom)];
+      const whole = image({ width, height }, data);
+      whole.setAttribute('x', -left * width);
+      whole.setAttribute('y', -top * height);
+      // The inner drawing shows only what is inside its own edges.
+      const inside = svg('svg', { width: object.width, height: object.height });
+      // The outline starts at the corner of the inner drawing, not at the corner of the whole picture.
+      const cut = svg('g');
+      cut.append(whole);
+      if (object.mask) cut.style.clipPath = `path(evenodd, "${library.pathsOf(object.mask, object.width, object.height).d}") view-box`;
+      inside.append(cut);
+      const place = svg('g');
+      place.append(inside);
+      return place;
     },
     video(object, { playing }) {
       const data = readPicture(object.video);
@@ -113,6 +184,22 @@
         svg('path', {
           d: `M${x - size * 0.35} ${y - size * 0.5}L${x + size * 0.55} ${y}L${x - size * 0.35} ${y + size * 0.5}Z`,
           fill: '#fff'
+        })
+      );
+      return place;
+    },
+    sound(object) {
+      const size = Math.min(object.width, object.height);
+      const place = svg('g', { transform: `translate(${(object.width - size) / 2} ${(object.height - size) / 2}) scale(${size / 24})` });
+      place.append(
+        svg('circle', { cx: 12, cy: 12, r: 11.5, fill: '#B24A00' }),
+        svg('path', { d: 'M6 10v4h2.700L12.500 17V7L8.700 10z', fill: '#fff' }),
+        svg('path', {
+          d: 'M14.800 9.500a3.500 3.500 0 0 1 0 5M16.700 7.500a6.400 6.400 0 0 1 0 9',
+          fill: 'none',
+          stroke: '#fff',
+          'stroke-width': 1.3,
+          'stroke-linecap': 'round'
         })
       );
       return place;

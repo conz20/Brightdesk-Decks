@@ -20,10 +20,11 @@
     'Aptos Narrow',
     'Aptos Serif'
   ]);
-  const ALLOWED_FAMILIES = new Set(FONT_FAMILIES);
+  // The list above is only where the menu starts. Any font on the computer or in Brightdesk's font list works.
+  const FONT_NAME = /^[\p{L}\p{N}][\p{L}\p{N} .&+_-]{0,79}$/u;
 
   function normalizeFontFamily(value) {
-    return typeof value === 'string' && ALLOWED_FAMILIES.has(value) ? value : null;
+    return typeof value === 'string' && FONT_NAME.test(value) ? value : null;
   }
 
   function fontFamilyStack(value) {
@@ -49,8 +50,21 @@
     return getSlideFontFamily(slide) || 'Inter';
   }
 
+  /** Show a font in its menu, adding it when it is not one of the starting choices. */
+  function showFont(select, value) {
+    const family = normalizeFontFamily(value) || '';
+    if (family && ![...select.options].some(option => option.value === family)) {
+      const option = select.ownerDocument.createElement('option');
+      option.value = family;
+      option.textContent = family;
+      select.append(option);
+    }
+    select.value = family;
+  }
+
   return Object.freeze({
     FONT_FAMILIES,
+    showFont,
     normalizeFontFamily,
     fontFamilyStack,
     setSlideFontFamily,

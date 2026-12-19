@@ -84,7 +84,8 @@
         { keys: 'Tab', does: 'Choose the next thing on the slide', run: () => chooseNext(1), notWriting: true, when: onSlide },
         { keys: 'Shift+Tab', does: 'Choose the thing before', run: () => chooseNext(-1), notWriting: true, when: onSlide },
         { keys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], does: 'Move what is chosen', builtIn: true },
-        { keys: 'Delete', does: 'Delete what is chosen', builtIn: true }
+        { keys: 'Delete', does: 'Delete what is chosen', builtIn: true },
+        { keys: 'Mod+K', does: 'Link what is chosen', run: () => window.BrightdeskDeckExtras.linkDialog() }
       ]
     },
     {
@@ -92,7 +93,8 @@
       entries: [
         { keys: 'F5', does: 'From beginning', builtIn: true },
         { keys: 'Shift+F5', does: 'From this slide', builtIn: true },
-        { keys: 'Alt+F5', does: 'With your notes in front of you', run: () => void presentSlides() }
+        { keys: 'Alt+F5', does: 'With your notes in front of you', run: () => void presentSlides() },
+        { keys: 'Mod+Shift+F5', does: 'Rehearse timings', run: () => void window.BrightdeskDeckMedia.rehearse() }
       ]
     },
     {
@@ -116,6 +118,7 @@
         { keys: 'Mod+F', does: 'Find', press: 'Find' },
         { keys: 'Mod+H', does: 'Find and replace', press: 'Replace' },
         { keys: 'F7', does: 'Spelling', press: 'Spelling' },
+        { keys: 'Mod+Alt+M', does: 'New comment', press: 'New comment' },
         { keys: 'Shift+F9', does: 'Ruler', press: 'Ruler' },
         { keys: 'Mod+Alt+O', does: 'Fit the slide to the window', press: 'Fit' },
         { keys: ['Mod++', 'Mod+='], does: 'Zoom in', press: 'Zoom in' },

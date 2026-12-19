@@ -71,7 +71,7 @@
     });
   }
   const hasRoom = data => pictures.sizeOf(usedPictures()) + data.length <= content.MAX_PICTURE_TEXT;
-  const FULL = 'This presentation has no room for more pictures or videos. Remove one, or use a smaller one.';
+  const FULL = 'This presentation has no room for more pictures, videos or sounds. Remove one, or use a smaller one.';
   async function readPicture(file) {
     const ready = await library.preparePicture(file);
     if (!hasRoom(ready.data)) throw new Error(FULL);
@@ -98,6 +98,7 @@
       const { id, width, height } = await readPicture(file);
       updateSelectedSlideShape(item.id, {
         picture: id,
+        crop: undefined,
         ...sizeFor(width, height, item)
       });
     } catch (error) {
@@ -269,16 +270,18 @@
   function startEditing(id, cellAt = 0) {
     finishEditing();
     const item = slideNow().objects.find(object => object.id === id);
-    if (item?.type === 'chart') {
-      chartDialog(item);
+    if (item?.type === 'chart' || item?.type === 'diagram') {
+      if (item.type === 'chart') chartDialog(item);
+      else window.BrightdeskDeckDiagrams.openDialog(item);
       return;
     }
     const group = item && placeOf(id);
-    if (!group || !['text', 'table'].includes(item.type)) return;
-    const isText = item.type === 'text';
+    if (!group || !['text', 'table', 'form'].includes(item.type)) return;
+    const isForm = item.type === 'form';
+    const isText = item.type !== 'table';
     // The handles wait until the typing is finished.
     [...group.children].slice(1).forEach(part => part.remove());
-    const whole = group.querySelector(isText ? '.slide-text-box' : 'table');
+    const whole = group.querySelector(isForm ? '.slide-form-text' : isText ? '.slide-text-box' : 'table');
     const places = isText ? [whole] : [...group.querySelectorAll('td')];
     if (isText) {
       whole.textContent = item.text;
@@ -307,6 +310,11 @@
         return;
       }
       const text = wordsIn(whole);
+      if (isForm) {
+        if (text !== item.text) updateSelectedSlideShape(id, { text: text.slice(0, 2000) });
+        else renderSlides();
+        return;
+      }
       // An empty text box goes away by itself.
       if (!text.trim()) {
         removeEmpty(id);
@@ -455,15 +463,93 @@
   const addDescribe = toolbar => frame().large(frame().group(toolbar, 'Accessibility'), 'accessibility', 'Describe', () => void describe());
   const fillSlide = place => frame().large(place, 'zoomFit', 'Fill the slide', () => set({ x: 0, y: 0, width: 1280, height: 720, rotation: 0 }));
 
+  const WEIGHTS = [0, 1, 2, 3, 4, 6, 8, 12];
+  const weightMenu = (button, item) =>
+    frame().menu(
+      button,
+      'Outline width',
+      WEIGHTS.map(strokeWidth => ({
+        caption: strokeWidth ? `${strokeWidth}` : 'No outline',
+        current: item.strokeWidth === strokeWidth,
+        pick: () => set({ strokeWidth })
+      }))
+    );
   const tabs = {
+    form(toolbar, item) {
+      const { group, stack, tool, large } = frame();
+      const extras = window.BrightdeskDeckExtras;
+      const words = group(toolbar, 'Text');
+      large(words, 'rename', 'Edit text', () => startEditing(item.id));
+      const font = stack(words, 'bd-rows');
+      const top = stack(font, 'bd-row');
+      addSize(top, item);
+      const looks = stack(font, 'bd-row');
+      [
+        ['bold', 'B', 'Bold'],
+        ['italic', 'I', 'Italic']
+      ].forEach(([name, mark, caption]) =>
+        tool(looks, { mark, markClass: `is-${name}`, caption, pressed: item[name], action: () => set({ [name]: !item[name] }) })
+      );
+      tool(looks, {
+        mark: 'A',
+        markClass: 'is-coloured',
+        caption: 'Text colour',
+        menu: true,
+        action: button => colourMenu(button, 'Text colour', 'colour', 'Automatic')
+      });
+      const styles = group(toolbar, 'Shape styles');
+      const pens = stack(styles);
+      tool(pens, { icon: 'fill', caption: 'Shape fill', size: 'small', menu: true, action: button => colourMenu(button, 'Shape fill', 'fill', 'No colour') });
+      tool(pens, { icon: 'rectangle', caption: 'Shape outline', size: 'small', menu: true, action: button => colourMenu(button, 'Shape outline', 'stroke') });
+      tool(pens, { icon: 'lineSpacing', caption: 'Outline width', size: 'small', menu: true, action: button => weightMenu(button, item) });
+      large(styles, 'star', 'Change shape', () =>
+        extras.openShapes({
+          title: 'Change shape',
+          groups: window.BrightdeskShapeLibrary.GROUPS.filter(name => name !== 'Lines'),
+          pick: form => set({ form, ...(item.label === item.form ? { label: form } : {}) })
+        })
+      );
+    },
+    connector(toolbar, item) {
+      const { group, stack, tool, large } = frame();
+      const kinds = group(toolbar, 'Kind of line');
+      [
+        [undefined, 'line', 'Straight'],
+        ['elbow', 'elbow', 'Elbow'],
+        ['curve', 'curve', 'Curved']
+      ].forEach(([kind, icon, caption]) =>
+        large(kinds, icon, caption, () => set({ kind }), { pressed: (item.kind === 'straight' ? undefined : item.kind) === kind })
+      );
+      const styles = stack(group(toolbar, 'Line styles'));
+      tool(styles, { icon: 'fill', caption: 'Colour', size: 'small', menu: true, action: button => colourMenu(button, 'Line colour', 'stroke') });
+      tool(styles, { icon: 'lineSpacing', caption: 'Width', size: 'small', menu: true, action: button => weightMenu(button, item) });
+      const ends = stack(group(toolbar, 'Arrows'));
+      tool(ends, {
+        icon: 'backward',
+        caption: 'At the start',
+        size: 'small',
+        pressed: item.startArrow === true,
+        action: () => set({ startArrow: item.startArrow ? undefined : true })
+      });
+      tool(ends, { icon: 'forward', caption: 'At the end', size: 'small', pressed: item.endArrow === true, action: () => set({ endArrow: !item.endArrow }) });
+    },
     picture(toolbar) {
       const change = frame().group(toolbar, 'Picture');
       frame().large(change, 'picture', 'Change picture', () => void replacePicture());
+      frame().large(change, 'crop', 'Crop', window.BrightdeskDeckExtras.cropDialog, { hint: 'Cut off parts of the picture, or put it in a shape' });
       fillSlide(change);
       addDescribe(toolbar);
     },
     video(toolbar) {
       fillSlide(frame().group(toolbar, 'Video'));
+      addDescribe(toolbar);
+    },
+    diagram(toolbar, item) {
+      window.BrightdeskDeckDiagrams.diagramTab(toolbar, item, colourMenu);
+      addDescribe(toolbar);
+    },
+    sound(toolbar, item) {
+      window.BrightdeskDeckMedia.soundTab(toolbar, item);
       addDescribe(toolbar);
     },
     text(toolbar, item) {
@@ -584,18 +670,39 @@
   const NAMES = {
     picture: 'Picture Format',
     video: 'Video Format',
+    sound: 'Sound Format',
     text: 'Text Box',
     table: 'Table Design',
-    chart: 'Chart Design'
+    chart: 'Chart Design',
+    diagram: 'Diagram Design',
+    connector: 'Line Format'
   };
 
   function addInsertTools(toolbar) {
     const { group, large } = frame();
     large(group(toolbar, 'Tables'), 'table', 'Table', tableDialog);
     large(group(toolbar, 'Images'), 'picture', 'Pictures', () => void insertPictures());
-    large(group(toolbar, 'Charts'), 'chart', 'Chart', () => chartDialog(null));
+    const drawn = group(toolbar, 'Charts and diagrams');
+    large(drawn, 'chart', 'Chart', () => chartDialog(null));
+    large(drawn, 'groupItems', 'Diagram', () => window.BrightdeskDeckDiagrams.openDialog(null), {
+      hint: 'Steps, cycles, organisation charts and more, made from a list'
+    });
     large(group(toolbar, 'Text'), 'textBox', 'Text box', insertTextBox);
-    large(group(toolbar, 'Media'), 'play', 'Video', () => void insertVideo());
+    window.BrightdeskDeckExtras.addLinkTool(group(toolbar, 'Links'));
+    large(group(toolbar, 'Comments'), 'comment', 'Comment', window.BrightdeskDeckExtras.startComment);
+    const media = group(toolbar, 'Media');
+    large(media, 'play', 'Video', () => void insertVideo());
+    large(
+      media,
+      'speak',
+      'Sound',
+      button =>
+        frame().menu(button, 'Sound', [
+          { caption: 'Sound from this computer…', pick: () => void window.BrightdeskDeckMedia.insertSound() },
+          { caption: 'Record a sound…', pick: () => void window.BrightdeskDeckMedia.recordSound() }
+        ]),
+      { menu: true }
+    );
   }
 
   window.BrightdeskDeckTools = Object.freeze({
@@ -608,6 +715,13 @@
     tabName: item => NAMES[item?.type] || 'Shape Format',
     addInsertTools,
     addPictures,
+    put,
+    pickFiles,
+    // Puts the data of a sound away and answers with its name.
+    keepData: async data => {
+      if (!hasRoom(data)) throw new Error(FULL);
+      return pictures.add(data);
+    },
     pickPicture: async () => {
       const [file] = await pickFiles(PICTURE_FILES);
       return file ? (await readPicture(file)).id : null;

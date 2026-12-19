@@ -1,21 +1,27 @@
 // Pictures, text boxes, tables, charts and videos on a slide: what each one may hold.
 ((root, factory) => {
-  const api = factory(typeof module === 'object' && module.exports ? require('./sheet-charts.js') : root.BrightdeskSheetCharts);
+  const isNode = typeof module === 'object' && module.exports;
+  const api = factory(
+    isNode ? require('./sheet-charts.js') : root.BrightdeskSheetCharts,
+    isNode ? require('./shape-library.js') : root.BrightdeskShapeLibrary,
+    isNode ? require('./slide-diagrams.js') : root.BrightdeskSlideDiagrams
+  );
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BrightdeskSlideContent = api;
-})(typeof window === 'undefined' ? globalThis : window, charts => {
+})(typeof window === 'undefined' ? globalThis : window, (charts, shapes, diagrams) => {
   'use strict';
 
   const MAX_ROWS = 60;
   const MAX_COLUMNS = 20;
   const MAX_PICTURE_TEXT = 36 * 1024 * 1024;
   const PICTURE_ID = /^pic-[0-9a-f]{32}$/;
-  const PICTURE_DATA = /^data:(?:image\/(?:png|jpeg|gif)|video\/(?:mp4|webm));base64,[A-Za-z0-9+/]/;
+  const PICTURE_DATA = /^data:(?:image\/(?:png|jpeg|gif)|video\/(?:mp4|webm)|audio\/(?:mpeg|mp4|wav|ogg|webm));base64,[A-Za-z0-9+/]/;
   const isColour = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
   const isMaybeColour = value => value === null || isColour(value);
   const isSwitch = value => typeof value === 'boolean';
   const isPicture = value => typeof value === 'string' && PICTURE_ID.test(value);
-  const isSize = value => Number.isInteger(value) && value >= 8 && value <= 120;
+  const isFont = value => typeof value === 'string' && /^[\p{L}\p{N}][\p{L}\p{N} .&+_-]{0,79}$/u.test(value);
+  const isSize = value => typeof value === 'number' && Number.isInteger(value * 2) && value >= 8 && value <= 120;
   const isWords = most => value => typeof value === 'string' && value.length <= most;
   const isCells = value =>
     Array.isArray(value) &&
@@ -23,18 +29,52 @@
     value.length <= MAX_ROWS &&
     value.every(row => Array.isArray(row) && row.length >= 1 && row.length <= MAX_COLUMNS && row.length === value[0].length && row.every(isWords(2000)));
 
+  // How much of each side of a picture is cut away.
+  const isCrop = value =>
+    value !== null &&
+    typeof value === 'object' &&
+    Object.keys(value).length === 4 &&
+    ['left', 'top', 'right', 'bottom'].every(side => typeof value[side] === 'number' && value[side] >= 0 && value[side] < 1) &&
+    value.left + value.right <= 0.98 &&
+    value.top + value.bottom <= 0.98;
+  const isForm = value => typeof value === 'string' && shapes.has(value);
+
   const KINDS = {
+    form: {
+      name: 'Shape',
+      size: [280, 180],
+      start: { fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3, text: '', size: 18, bold: false, italic: false, colour: null },
+      rules: {
+        form: isForm,
+        fill: isMaybeColour,
+        stroke: isColour,
+        strokeWidth: value => typeof value === 'number' && value >= 0 && value <= 24,
+        text: isWords(2000),
+        size: isSize,
+        bold: isSwitch,
+        italic: isSwitch,
+        colour: isMaybeColour,
+        font: isFont
+      }
+    },
     picture: {
       name: 'Picture',
       size: [480, 320],
       start: {},
-      rules: { picture: isPicture }
+      rules: { picture: isPicture, crop: isCrop, mask: isForm }
     },
     video: {
       name: 'Video',
       size: [640, 360],
       start: {},
       rules: { video: isPicture, poster: isPicture }
+    },
+    sound: {
+      name: 'Sound',
+      size: [90, 90],
+      // auto: starts with its slide. across: goes on over the next slides. hide: no loudspeaker in the show.
+      start: { auto: true, loop: false, across: false, hide: false },
+      rules: { sound: isPicture, auto: isSwitch, loop: isSwitch, across: isSwitch, hide: isSwitch }
     },
     text: {
       name: 'Text box',
@@ -59,7 +99,9 @@
         colour: isMaybeColour,
         fill: isMaybeColour,
         align: value => ['left', 'center', 'right'].includes(value),
-        list: value => [null, 'bullet', 'number'].includes(value)
+        list: value => [null, 'bullet', 'number'].includes(value),
+        // Only a text box whose font differs from its slide has one.
+        font: isFont
       }
     },
     table: {
@@ -81,6 +123,12 @@
         accent: isColour,
         size: isSize
       }
+    },
+    diagram: {
+      name: 'Diagram',
+      size: [900, 420],
+      start: { kind: 'process', text: diagrams.startOf('process'), accent: '#B24A00', colours: 'one' },
+      rules: { kind: diagrams.has, text: diagrams.check, accent: isColour, colours: value => ['one', 'many'].includes(value) }
     },
     chart: {
       name: 'Chart',
@@ -106,7 +154,7 @@
   const TYPES = Object.freeze(Object.keys(KINDS));
   const isContent = type => Object.hasOwn(KINDS, type);
   const fieldsOf = type => Object.keys(KINDS[type].rules);
-  const needed = { picture: ['picture'], video: ['video'] };
+  const needed = { form: ['form'], picture: ['picture'], video: ['video'], sound: ['sound'] };
 
   function check(object) {
     const { name, rules, start } = KINDS[object.type];
@@ -178,11 +226,13 @@
     const isGood = isRecord && entries.every(([id, data]) => PICTURE_ID.test(id) && typeof data === 'string' && PICTURE_DATA.test(data.slice(0, 60)));
     if (!isGood) throw new Error('This presentation holds a picture that Brightdesk cannot use.');
     if (entries.reduce((total, [, data]) => total + data.length, 0) > MAX_PICTURE_TEXT)
-      throw new Error('The pictures and videos in this presentation are too large together.');
+      throw new Error('The pictures, videos and sounds in this presentation are too large together.');
     return Object.fromEntries(entries);
   }
   const picturesOf = slides => [
-    ...new Set(slides.flatMap(slide => (slide.objects || []).flatMap(item => [item.picture, item.video, item.poster]).filter(Boolean)))
+    ...new Set(
+      slides.flatMap(slide => [slide.voice, ...(slide.objects || []).flatMap(item => [item.picture, item.video, item.poster, item.sound])].filter(Boolean))
+    )
   ];
 
   /* ---------- find and replace ---------- */
@@ -207,7 +257,7 @@
     return count;
   }
   const wordsOf = item => {
-    if (item.type === 'text') return item.text;
+    if (['text', 'form', 'diagram'].includes(item.type)) return item.text;
     if (item.cells) return [item.title, ...item.cells.map(row => row.join('\t'))].filter(Boolean).join('\n');
     return '';
   };
