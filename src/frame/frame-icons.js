@@ -93,6 +93,7 @@
     plus: 'M12 4v16M4 12h16',
     trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
     duplicate: 'M8 8h12v12H8zM16 8V4H4v12h4',
+    chart: 'M4 4v16h16M8 16v-5M12.500 16V7M17 16v-7',
     slideAdd: 'M3 5h18v11H3zM12 8v5M9.500 10.500h5M8 20h8',
     slideLayout: 'M3 5h18v14H3zM6 8h12M6 12h5v4H6zM14 12h4v4h-4z',
     textBox: 'M4 5h16v14H4zM8 9h8M12 9v7',

@@ -5,6 +5,8 @@ const audienceTitle = document.getElementById('audience-title');
 const audienceBody = document.getElementById('audience-body');
 const counter = document.getElementById('audience-counter');
 let snapshot = null;
+let pictures = {};
+window.BrightdeskSlideContentView.readPicturesFrom(id => pictures[id]);
 
 // The slide is as large as the screen allows and keeps its shape.
 const showStyles = new CSSStyleSheet();
@@ -18,8 +20,9 @@ document.adoptedStyleSheets = [...document.adoptedStyleSheets, showStyles];
 function render(data) {
   if (!data || !Array.isArray(data.slides) || !data.slides.length) return;
   snapshot = data;
+  if (data.pictures) pictures = data.pictures;
   const slide = data.slides[data.current];
-  window.BrightdeskSlideShapesRenderer.renderSlideShapes(stage, slide.objects || [], { decorative: true });
+  window.BrightdeskSlideShapesRenderer.renderSlideShapes(stage, slide.objects || [], { decorative: true, playing: true });
   stage.dataset.layout = slide.layout || 'title-and-content';
   stage.dataset.theme = ['lavender', 'midnight', 'paper'].includes(data.theme) ? data.theme : 'lavender';
   stage.style.fontFamily = typeof slide.fontFamily === 'string' && slide.fontFamily

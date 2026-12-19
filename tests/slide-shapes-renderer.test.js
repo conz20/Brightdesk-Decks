@@ -47,3 +47,13 @@ test('connector renderer provides a visible line and accessible endpoint handles
   assert.match(source, /slide-connector-arrow/);
   assert.match(source, /startX: gesture\.original\.startX/);
 });
+
+test('the audience never sees the dashed line of a chosen shape', () => {
+  const source = fs.readFileSync(path.join(root, 'src/slide-shapes-renderer.js'), 'utf8');
+  const rule = /const isChosen = ([^]*?);\n/.exec(source)[1];
+  const isChosen = new Function(`return ${rule}`)();
+  assert.equal(isChosen({ id: undefined }, { selectedId: undefined }), false);
+  assert.equal(isChosen({ id: 'a' }, { selectedId: 'a' }), true);
+  assert.equal(isChosen({ id: 'a' }, { selectedIds: ['b', 'a'] }), true);
+  assert.equal(isChosen({ id: 'a' }, {}), false);
+});

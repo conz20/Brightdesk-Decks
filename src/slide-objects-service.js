@@ -1,14 +1,14 @@
 (function attachBrightdeskSlideObjects(root, factory) {
-  const api = factory();
+  const api = factory(typeof module === 'object' && module !== null && module.exports ? require('./slide-content') : root.BrightdeskSlideContent);
   if (typeof module === 'object' && module !== null && module.exports) module.exports = api;
   if (root && typeof root.document === 'object') root.BrightdeskSlideObjectsService = Object.freeze(api);
-})(typeof globalThis === 'object' ? globalThis : this, function buildBrightdeskSlideObjectsService() {
+})(typeof globalThis === 'object' ? globalThis : this, function buildBrightdeskSlideObjectsService(content) {
   'use strict';
 const MAX_SLIDE_WIDTH = 1280;
 const MAX_SLIDE_HEIGHT = 720;
 const MAX_SLIDE_OBJECTS = 100;
 const SLIDE_SHAPE_TYPES = Object.freeze(['rectangle', 'ellipse', 'polygon', 'star']);
-const SLIDE_OBJECT_TYPES = Object.freeze([...SLIDE_SHAPE_TYPES, 'connector']);
+const SLIDE_OBJECT_TYPES = Object.freeze([...SLIDE_SHAPE_TYPES, 'connector', ...content.TYPES]);
 const GROUP_ID_PATTERN = /^group-[a-z0-9][a-z0-9_-]{7,95}$/i;
 const SHAPE_ID_PATTERN = /^shape-[a-z0-9][a-z0-9_-]{7,95}$/i;
 const SAFE_COLOUR_PATTERN = /^#[0-9a-f]{6}$/i;
@@ -16,8 +16,11 @@ const SHAPE_FIELDS = new Set(['id', 'type', 'x', 'y', 'width', 'height', 'fill',
 const CONNECTOR_FIELDS = new Set(['id', 'type', 'startX', 'startY', 'endX', 'endY', 'stroke', 'strokeWidth', 'label', 'endArrow', 'groupId']);
 const UPDATE_FIELDS = new Set([
   'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth',
-  'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation', 'startX', 'startY', 'endX', 'endY', 'endArrow'
+  'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation', 'startX', 'startY', 'endX', 'endY', 'endArrow',
+  ...content.TYPES.flatMap(content.fieldsOf)
 ]);
+const BOX_FIELDS = ['id', 'type', 'x', 'y', 'width', 'height', 'label', 'rotation', 'groupId'];
+const CONTENT_FIELDS = new Map(content.TYPES.map(type => [type, new Set([...BOX_FIELDS, ...content.fieldsOf(type)])]));
 
 let fallbackIdCounter = 0;
 let fallbackGroupCounter = 0;
@@ -54,7 +57,8 @@ function validateSlideObject(shape) {
   if (!isPlainObject(shape) || !SLIDE_OBJECT_TYPES.includes(shape.type)) {
     throw new Error('The slide contains an unsupported slide object.');
   }
-  const allowedFields = shape.type === 'connector' ? CONNECTOR_FIELDS : SHAPE_FIELDS;
+  const isContent = content.isContent(shape.type);
+  const allowedFields = isContent ? CONTENT_FIELDS.get(shape.type) : shape.type === 'connector' ? CONNECTOR_FIELDS : SHAPE_FIELDS;
   if (Object.keys(shape).some(key => !allowedFields.has(key))) {
     throw new Error('The slide object contains an unsupported property.');
   }
@@ -104,8 +108,15 @@ function validateSlideObject(shape) {
     || shape.x + shape.width > MAX_SLIDE_WIDTH || shape.y + shape.height > MAX_SLIDE_HEIGHT) {
     throw new Error('The slide shape must remain inside the slide.');
   }
-  for (const key of ['fill', 'stroke']) {
-    if (typeof shape[key] !== 'string' || !SAFE_COLOUR_PATTERN.test(shape[key])) {
+  if (shape.rotation !== undefined && (typeof shape.rotation !== 'number' || !Number.isFinite(shape.rotation) || shape.rotation < -180 || shape.rotation > 180)) {
+    throw new Error('Shape rotation must be between -180 and 180 degrees.');
+  }
+  if (isContent) {
+    if (typeof shape.label !== 'string' || shape.label.length > 500) throw new Error('The description must be text no longer than 500 characters.');
+    content.check(shape);
+    return;
+  }
+  for (const key of ['fill', 'stroke']) { if (typeof shape[key] !== 'string' || !SAFE_COLOUR_PATTERN.test(shape[key])) {
       throw new Error(`The slide shape ${key} must use a six-digit hexadecimal colour.`);
     }
   }
@@ -127,9 +138,6 @@ function validateSlideObject(shape) {
       throw new Error('Star depth must be between 0.01 and 0.99.');
     }
   }
-  if (shape.rotation !== undefined && (typeof shape.rotation !== 'number' || !Number.isFinite(shape.rotation) || shape.rotation < -180 || shape.rotation > 180)) {
-    throw new Error('Shape rotation must be between -180 and 180 degrees.');
-  }
   if (shape.cornerRadius !== undefined && (typeof shape.cornerRadius !== 'number'
     || !Number.isFinite(shape.cornerRadius) || shape.cornerRadius < 0 || shape.cornerRadius > 50)) {
     throw new Error('Shape corner radius must be between 0 and 50.');
@@ -150,8 +158,7 @@ function normalizeSlideObjects(slide, options = {}) {
   for (let index = 0; index < slide.objects.length; index += 1) {
     const shape = slide.objects[index];
     if (!isPlainObject(shape)) throw new Error('The slide contains an invalid shape object.');
-    const normalized = shape.type === 'connector'
-      ? {
+    const normalized = content.isContent(shape.type) ? content.begin(shape.type, shape) : shape.type === 'connector' ? {
         ...shape,
         startX: shape.startX === undefined ? 300 : shape.startX,
         startY: shape.startY === undefined ? 360 : shape.startY,
@@ -199,7 +206,7 @@ function normalizeSlideObjects(slide, options = {}) {
 }
 
 function createSlideObject(slide, type, geometry = {}, options = {}) {
-  if (!isPlainObject(slide) || !SLIDE_SHAPE_TYPES.includes(type)) {
+  if (!isPlainObject(slide) || !(SLIDE_SHAPE_TYPES.includes(type) || content.isContent(type))) {
     throw new Error('The requested unsupported slide shape type was selected.');
   }
   if (!isPlainObject(geometry)) throw new Error('Slide shape geometry must be an object.');
@@ -207,6 +214,12 @@ function createSlideObject(slide, type, geometry = {}, options = {}) {
   if (slide.objects.length >= MAX_SLIDE_OBJECTS) throw new Error('A Brightdesk slide cannot contain more than 100 objects.');
   const createId = typeof options.createId === 'function' ? options.createId : createShapeId;
   const offset = slide.objects.length * 18;
+  if (content.isContent(type)) {
+    const made = { id: createId(), type, ...content.begin(type, geometry, offset) };
+    validateSlideObject(made);
+    slide.objects.push(made);
+    return made;
+  }
   const shape = {
     id: createId(),
     type,

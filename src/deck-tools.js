@@ -1,0 +1,615 @@
+// Puts pictures, text boxes, tables, charts and videos on slides and changes them, and finds and replaces words.
+/* global state, activeDoc, persist, renderSlides, renderToolbar, slideObjectsService, selectedSlideObject, updateSelectedSlideShape */
+(() => {
+  'use strict';
+
+  const content = window.BrightdeskSlideContent;
+  const library = window.BrightdeskDeckPictures;
+  const charts = window.BrightdeskSheetCharts;
+  const frame = () => window.BrightdeskFrame;
+  const say = words => frame().showMessage(words);
+  const deck = () => activeDoc();
+  const slideNow = () => deck().slides[deck().current];
+  let pictures = null;
+  let editing = null;
+
+  /* ---------- pictures of this and other presentations ---------- */
+  const usedPictures = () => content.picturesOf(state.docs.slides.slides);
+  const collect = () => (pictures ? pictures.collect(usedPictures()) : {});
+
+  async function begin(shelfName) {
+    const store = library.open();
+    const aside = await window.BrightdeskDocumentShelf.openStore(shelfName).all();
+    await store.begin([JSON.stringify(state.docs), ...aside.map(item => item.data)]);
+    pictures = store;
+    window.BrightdeskSlideContentView.readPicturesFrom(id => pictures.get(id));
+    if (usedPictures().length) renderSlides();
+  }
+  // Opened files bring their own pictures.
+  async function takePictures(given) {
+    if (given && Object.keys(given).length) await pictures.take(content.checkPictures(given));
+  }
+
+  /* ---------- putting things on the slide ---------- */
+  function choose(id) {
+    state.selectedSlideObjectId = id;
+    state.selectedSlideObjectIds = id ? [id] : [];
+    state.selectedSlideObjectSlideId = slideNow().id;
+  }
+  function put(type, given = {}) {
+    try {
+      const made = slideObjectsService.createSlideObject(slideNow(), type, given);
+      choose(made.id);
+      state.ribbonTab = 'shape';
+      persist();
+      renderSlides();
+      renderToolbar();
+      return made;
+    } catch (error) {
+      say(error.message);
+      return null;
+    }
+  }
+  // The largest size with room on the slide, without changing the shape of the picture.
+  function sizeFor(width, height, most = { width: 760, height: 480 }) {
+    const scale = Math.min(1, most.width / width, most.height / height);
+    return {
+      width: Math.max(24, Math.round(width * scale)),
+      height: Math.max(24, Math.round(height * scale))
+    };
+  }
+  function pickFiles(accept, several = false) {
+    return new Promise(resolve => {
+      const input = frame().make('input', {
+        type: 'file',
+        accept,
+        multiple: several
+      });
+      input.addEventListener('change', () => resolve([...input.files]));
+      input.addEventListener('cancel', () => resolve([]));
+      input.click();
+    });
+  }
+  const hasRoom = data => pictures.sizeOf(usedPictures()) + data.length <= content.MAX_PICTURE_TEXT;
+  const FULL = 'This presentation has no room for more pictures or videos. Remove one, or use a smaller one.';
+  async function readPicture(file) {
+    const ready = await library.preparePicture(file);
+    if (!hasRoom(ready.data)) throw new Error(FULL);
+    return { ...ready, id: await pictures.add(ready.data) };
+  }
+  async function addPictures(files) {
+    for (const file of files) {
+      try {
+        const { id, width, height } = await readPicture(file);
+        const label = file.name?.replace(/\.[a-z0-9]+$/i, '').slice(0, 200) || 'Picture';
+        put('picture', { picture: id, label, ...sizeFor(width, height) });
+      } catch (error) {
+        say(error.message);
+      }
+    }
+  }
+  const PICTURE_FILES = 'image/png,image/jpeg,image/gif,image/webp,image/bmp,image/svg+xml';
+  const insertPictures = async () => addPictures(await pickFiles(PICTURE_FILES, true));
+  async function replacePicture() {
+    const item = selectedSlideObject();
+    const [file] = await pickFiles(PICTURE_FILES);
+    if (!file || !item) return;
+    try {
+      const { id, width, height } = await readPicture(file);
+      updateSelectedSlideShape(item.id, {
+        picture: id,
+        ...sizeFor(width, height, item)
+      });
+    } catch (error) {
+      say(error.message);
+    }
+  }
+  async function insertVideo() {
+    const [file] = await pickFiles('video/mp4,video/webm');
+    if (!file) return;
+    say('Reading the video…');
+    try {
+      const { data, poster, width, height } = await library.prepareVideo(file);
+      if (!hasRoom(data + poster)) throw new Error(FULL);
+      put('video', {
+        video: await pictures.add(data),
+        poster: await pictures.add(poster),
+        label: file.name.slice(0, 200),
+        ...sizeFor(width, height)
+      });
+      say('The video plays when this slide is shown');
+    } catch (error) {
+      say(error.message);
+    }
+  }
+  function insertTextBox() {
+    const made = put('text');
+    if (made) startEditing(made.id);
+  }
+
+  /* ---------- small tables to type in ---------- */
+  function cellsDialog({ title, cells, action, extra = [], done }) {
+    const { make } = frame();
+    const table = make('table', { className: 'deck-cells' });
+    const readCells = () => [...table.rows].map(row => [...row.cells].map(cell => cell.firstChild.value));
+    const draw = next => {
+      table.replaceChildren(
+        ...next.map((row, r) =>
+          make(
+            'tr',
+            {},
+            row.map((value, c) => {
+              const input = make('input', { type: 'text', value });
+              input.setAttribute('aria-label', `Row ${r + 1}, column ${c + 1}`);
+              return make('td', {}, [input]);
+            })
+          )
+        )
+      );
+    };
+    draw(cells);
+    let last = { row: cells.length - 1, column: cells[0].length - 1 };
+    table.addEventListener('focusin', event => {
+      const cell = event.target.closest('td');
+      last = { row: cell.parentElement.rowIndex, column: cell.cellIndex };
+    });
+    // Cells copied from a spreadsheet land in their own boxes.
+    table.addEventListener('paste', event => {
+      const words = event.clipboardData.getData('text/plain').replace(/\r/g, '').replace(/\n$/, '');
+      if (!/[\t\n]/.test(words)) return;
+      event.preventDefault();
+      const { row, column } = last;
+      const next = readCells();
+      words.split('\n').forEach((line, r) =>
+        line.split('\t').forEach((value, c) => {
+          if (row + r >= content.MAX_ROWS || column + c >= content.MAX_COLUMNS) return;
+          while (next.length <= row + r) next.push(next[0].map(() => ''));
+          if (next[0].length <= column + c) next.forEach(item => item.push(''));
+          next[row + r][column + c] = value;
+        })
+      );
+      draw(next);
+    });
+    const change = (kind, way) => () => {
+      const next = readCells();
+      const count = kind === 'row' ? next.length : next[0].length;
+      const at = Math.min(last[kind], count - 1);
+      if (way === 'insert' && count >= (kind === 'row' ? content.MAX_ROWS : content.MAX_COLUMNS)) return;
+      try {
+        draw(content.changeLines(next, way, kind, way === 'insert' ? at + 1 : at));
+      } catch (error) {
+        say(error.message);
+      }
+    };
+    const button = (text, work) => {
+      const item = make('button', { type: 'button', text });
+      item.addEventListener('mousedown', event => event.preventDefault());
+      item.addEventListener('click', work);
+      return item;
+    };
+    const buttons = make('div', { className: 'deck-cells-buttons' }, [
+      button('Add row', change('row', 'insert')),
+      button('Add column', change('column', 'insert')),
+      button('Delete row', change('row', 'delete')),
+      button('Delete column', change('column', 'delete'))
+    ]);
+    const box = frame().dialog({
+      title,
+      content: [...extra, make('div', { className: 'deck-cells-place' }, [table]), buttons],
+      action,
+      onAction: () => done(readCells())
+    });
+    box.classList.add('deck-cells-dialog');
+    return box;
+  }
+  const field = (caption, input) => frame().make('label', {}, [caption, input]);
+  function chartDialog(item) {
+    const { make } = frame();
+    const kind = make(
+      'select',
+      {},
+      charts.TYPES.map(([value, text]) => make('option', { value, text }))
+    );
+    const title = make('input', {
+      type: 'text',
+      maxLength: 200,
+      value: item?.title || ''
+    });
+    kind.value = item?.kind || 'column';
+    cellsDialog({
+      title: item ? 'Chart data' : 'Insert a chart',
+      cells: item?.cells || content.begin('chart', {}).cells,
+      action: item ? 'Update' : 'Insert',
+      extra: [field('Kind of chart', kind), field('Title', title)],
+      done: cells => {
+        if (!content.chartData({ cells }).series.length) return 'Type some numbers for the chart to draw.';
+        const changes = { kind: kind.value, title: title.value.trim(), cells };
+        if (item) updateSelectedSlideShape(item.id, changes);
+        else put('chart', changes);
+        return undefined;
+      }
+    });
+  }
+  function tableDialog() {
+    const { make } = frame();
+    const number = (value, max) => make('input', { type: 'number', min: 1, max, value, required: true });
+    const columns = number(5, content.MAX_COLUMNS);
+    const rows = number(3, content.MAX_ROWS);
+    frame().dialog({
+      title: 'Insert a table',
+      content: [field('Columns', columns), field('Rows', rows)],
+      action: 'Insert',
+      onAction: () => {
+        const cells = Array.from({ length: Number(rows.value) }, () => Array(Number(columns.value)).fill(''));
+        const made = put('table', {
+          cells,
+          height: Math.min(640, cells.length * 44)
+        });
+        if (made) setTimeout(() => startEditing(made.id));
+      }
+    });
+  }
+
+  /* ---------- typing on the slide ---------- */
+  const placeOf = id => document.querySelector(`.deck-canvas [data-shape-id="${id}"]`);
+  const wordsIn = element => element.innerText.replace(/\n$/, '');
+  // Anything typed is kept before the slide is drawn again.
+  function finishEditing() {
+    const done = editing;
+    editing = null;
+    done?.();
+  }
+  function removeEmpty(id) {
+    slideObjectsService.deleteSlideObject(slideNow(), id);
+    choose(null);
+    persist();
+    renderSlides();
+    renderToolbar();
+  }
+  function startEditing(id, cellAt = 0) {
+    finishEditing();
+    const item = slideNow().objects.find(object => object.id === id);
+    if (item?.type === 'chart') {
+      chartDialog(item);
+      return;
+    }
+    const group = item && placeOf(id);
+    if (!group || !['text', 'table'].includes(item.type)) return;
+    const isText = item.type === 'text';
+    // The handles wait until the typing is finished.
+    [...group.children].slice(1).forEach(part => part.remove());
+    const whole = group.querySelector(isText ? '.slide-text-box' : 'table');
+    const places = isText ? [whole] : [...group.querySelectorAll('td')];
+    if (isText) {
+      whole.textContent = item.text;
+      whole.style.outline = '1px dashed #9a9aa5';
+    }
+    places.forEach(place => {
+      place.contentEditable = 'plaintext-only';
+      place.setAttribute('role', 'textbox');
+      place.setAttribute('aria-label', item.label || content.nameOf(item.type));
+      place.lang = state.proofingLanguage;
+    });
+    const focusOn = index => {
+      places[index].focus({ preventScroll: true });
+      const range = document.createRange();
+      range.selectNodeContents(places[index]);
+      if (isText) range.collapse(false);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+    };
+    const readTable = () => [...whole.rows].map(row => [...row.cells].map(wordsIn));
+    const commit = () => {
+      if (!isText) {
+        const cells = readTable();
+        if (JSON.stringify(cells) !== JSON.stringify(item.cells)) updateSelectedSlideShape(id, { cells });
+        else renderSlides();
+        return;
+      }
+      const text = wordsIn(whole);
+      // An empty text box goes away by itself.
+      if (!text.trim()) {
+        removeEmpty(id);
+        return;
+      }
+      whole.style.height = 'auto';
+      const height = Math.max(24, Math.min(720 - item.y, Math.max(item.height, Math.ceil(whole.scrollHeight) + 2)));
+      if (text !== item.text || height !== item.height) updateSelectedSlideShape(id, { text, height });
+      else renderSlides();
+    };
+    editing = commit;
+    whole.addEventListener('focusout', event => {
+      if (editing === commit && !whole.contains(event.relatedTarget)) finishEditing();
+    });
+    whole.addEventListener('pointerdown', event => event.stopPropagation());
+    whole.addEventListener('keydown', event => {
+      event.stopPropagation();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        finishEditing();
+        return;
+      }
+      if (event.key !== 'Tab' || isText) return;
+      event.preventDefault();
+      const next = places.indexOf(event.target) + (event.shiftKey ? -1 : 1);
+      if (places[next]) focusOn(next);
+      else if (next >= places.length && item.cells.length < content.MAX_ROWS) {
+        // Tab in the last cell makes a new row, as it does in other programs.
+        const cells = readTable();
+        const height = Math.min(720 - item.y, (item.height / cells.length) * (cells.length + 1));
+        editing = null;
+        updateSelectedSlideShape(id, {
+          cells: [...cells, cells[0].map(() => '')],
+          height
+        });
+        startEditing(id, next);
+      }
+    });
+    focusOn(Math.min(cellAt, places.length - 1));
+  }
+
+  /* ---------- pasting and dropping pictures ---------- */
+  const isTyping = target => Boolean(target?.closest?.('input, textarea, select, [contenteditable]'));
+  const pictureFiles = list => [...(list || [])].filter(file => file.type.startsWith('image/'));
+  function listen(place) {
+    document.addEventListener('paste', event => {
+      const files = pictureFiles(event.clipboardData?.files);
+      if (!files.length || document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      void addPictures(files);
+    });
+    place.addEventListener('dragover', event => {
+      if ([...event.dataTransfer.items].some(item => item.kind === 'file')) event.preventDefault();
+    });
+    place.addEventListener('drop', event => {
+      if (!event.dataTransfer.files.length) return;
+      event.preventDefault();
+      const files = pictureFiles(event.dataTransfer.files);
+      if (files.length) void addPictures(files);
+      else say('Only pictures can be dropped on a slide.');
+    });
+  }
+
+  /* ---------- find and replace ---------- */
+  function replaceDialog() {
+    const { make } = frame();
+    const find = make('input', { type: 'text', required: true });
+    const instead = make('input', { type: 'text' });
+    const matchCase = make('input', { type: 'checkbox' });
+    const wholeWord = make('input', { type: 'checkbox' });
+    const tick = (input, caption) => make('label', { className: 'deck-tick' }, [input, caption]);
+    frame().dialog({
+      title: 'Find and replace',
+      content: [
+        field('Find', find),
+        field('Replace with', instead),
+        tick(matchCase, 'Match capital letters'),
+        tick(wholeWord, 'Whole words only'),
+        make('p', {
+          text: 'Looks in titles, text, notes, text boxes, tables and charts on every slide.'
+        })
+      ],
+      action: 'Replace all',
+      onAction: () => {
+        const count = content.replaceWords(deck().slides, find.value, instead.value, { matchCase: matchCase.checked, wholeWord: wholeWord.checked });
+        if (!count) return 'Nothing matches that.';
+        persist();
+        renderSlides();
+        say(`Replaced ${count} ${count === 1 ? 'time' : 'times'}`);
+        return undefined;
+      }
+    });
+    find.focus();
+  }
+
+  /* ---------- the ribbon for what is chosen ---------- */
+  const COLOURS = [
+    ['Amber', '#B24A00'],
+    ['Violet', '#7C50C0'],
+    ['Blue', '#2B52C0'],
+    ['Green', '#1F7A4D'],
+    ['Teal', '#0A665E'],
+    ['Red', '#B3261E'],
+    ['Navy', '#22304A'],
+    ['Grey', '#5C5C66'],
+    ['White', '#FFFFFF']
+  ];
+  const SOFT = [
+    ['Soft yellow', '#FFF4CE'],
+    ['Soft blue', '#DCE9FA'],
+    ['Soft green', '#DDF1E4']
+  ];
+  const SIZES = [10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 54, 60, 72, 96];
+  const set = changes => {
+    updateSelectedSlideShape(state.selectedSlideObjectId, changes);
+    renderToolbar();
+  };
+  function colourMenu(button, caption, key, none) {
+    const item = selectedSlideObject();
+    const choices = [...(none ? [[none, null]] : []), ...COLOURS, ...(key === 'fill' ? SOFT : [['Black', '#1F1F24']])];
+    frame().menu(
+      button,
+      caption,
+      choices.map(([name, value]) => ({
+        caption: name,
+        swatch: value || '',
+        current: item[key] === value,
+        pick: () => set({ [key]: value })
+      }))
+    );
+  }
+  function addSize(place, item) {
+    frame().choice(place, {
+      caption: 'Text size',
+      width: 58,
+      value: String(item.size),
+      choices: [...new Set([...SIZES, item.size])].sort((a, b) => a - b).map(size => [String(size), String(size)]),
+      pick: size => set({ size: Number(size) })
+    });
+  }
+  async function describe() {
+    const item = selectedSlideObject();
+    const words = await frame().ask('Describe this for people who cannot see it', item.label, { lines: 3 });
+    if (words !== null) updateSelectedSlideShape(item.id, { label: words.trim().slice(0, 500) });
+  }
+  const addDescribe = toolbar => frame().large(frame().group(toolbar, 'Accessibility'), 'accessibility', 'Describe', () => void describe());
+  const fillSlide = place => frame().large(place, 'zoomFit', 'Fill the slide', () => set({ x: 0, y: 0, width: 1280, height: 720, rotation: 0 }));
+
+  const tabs = {
+    picture(toolbar) {
+      const change = frame().group(toolbar, 'Picture');
+      frame().large(change, 'picture', 'Change picture', () => void replacePicture());
+      fillSlide(change);
+      addDescribe(toolbar);
+    },
+    video(toolbar) {
+      fillSlide(frame().group(toolbar, 'Video'));
+      addDescribe(toolbar);
+    },
+    text(toolbar, item) {
+      const { group, stack, tool, large } = frame();
+      large(group(toolbar, 'Text'), 'rename', 'Edit text', () => startEditing(item.id));
+      const font = stack(group(toolbar, 'Font'), 'bd-rows');
+      const top = stack(font, 'bd-row');
+      addSize(top, item);
+      tool(top, {
+        mark: 'A',
+        markClass: 'is-coloured',
+        caption: 'Text colour',
+        menu: true,
+        action: button => colourMenu(button, 'Text colour', 'colour', 'Theme colour')
+      });
+      tool(top, {
+        icon: 'fill',
+        caption: 'Box colour',
+        menu: true,
+        action: button => colourMenu(button, 'Box colour', 'fill', 'No colour')
+      });
+      const looks = stack(font, 'bd-row');
+      [
+        ['bold', 'B', 'Bold'],
+        ['italic', 'I', 'Italic'],
+        ['underline', 'U', 'Underline']
+      ].forEach(([name, mark, caption]) =>
+        tool(looks, {
+          mark,
+          markClass: `is-${name}`,
+          caption,
+          pressed: item[name],
+          action: () => set({ [name]: !item[name] })
+        })
+      );
+      const paragraph = stack(group(toolbar, 'Paragraph'), 'bd-rows');
+      const lists = stack(paragraph, 'bd-row');
+      [
+        ['bullet', 'bullets', 'Bullets'],
+        ['number', 'numbering', 'Numbering']
+      ].forEach(([list, icon, caption]) =>
+        tool(lists, {
+          icon,
+          caption,
+          pressed: item.list === list,
+          action: () => set({ list: item.list === list ? null : list })
+        })
+      );
+      const sides = stack(paragraph, 'bd-row');
+      [
+        ['left', 'alignLeft', 'Align left'],
+        ['center', 'alignCentre', 'Centre'],
+        ['right', 'alignRight', 'Align right']
+      ].forEach(([align, icon, caption]) =>
+        tool(sides, {
+          icon,
+          caption,
+          pressed: item.align === align,
+          action: () => set({ align })
+        })
+      );
+    },
+    table(toolbar, item) {
+      const { group, stack, tool, large } = frame();
+      large(group(toolbar, 'Text'), 'rename', 'Edit cells', () => startEditing(item.id));
+      const change = (way, kind, at) => () => {
+        const cells = content.changeLines(item.cells, way, kind, at);
+        const height = Math.max(24, Math.min(720 - item.y, (item.height / item.cells.length) * cells.length));
+        set({ cells, height });
+      };
+      const lines = group(toolbar, 'Rows and columns');
+      const [rows, columns] = [item.cells.length, item.cells[0].length];
+      large(lines, 'rowAdd', 'Add row', change('insert', 'row', rows), {
+        disabled: rows >= content.MAX_ROWS
+      });
+      large(lines, 'columnAdd', 'Add column', change('insert', 'column', columns), { disabled: columns >= content.MAX_COLUMNS });
+      const less = stack(lines);
+      tool(less, {
+        icon: 'trash',
+        caption: 'Delete last row',
+        size: 'small',
+        disabled: rows < 2,
+        action: change('delete', 'row', rows - 1)
+      });
+      tool(less, {
+        icon: 'trash',
+        caption: 'Delete last column',
+        size: 'small',
+        disabled: columns < 2,
+        action: change('delete', 'column', columns - 1)
+      });
+      const style = group(toolbar, 'Table style');
+      large(style, 'table', 'Header row', () => set({ header: !item.header }), {
+        pressed: item.header
+      });
+      large(style, 'fill', 'Colour', button => colourMenu(button, 'Table colour', 'accent'), { menu: true });
+      addSize(style, item);
+    },
+    chart(toolbar, item) {
+      const { group, large, menu } = frame();
+      const data = group(toolbar, 'Chart');
+      large(data, 'table', 'Edit data', () => chartDialog(item));
+      const kinds = button =>
+        menu(
+          button,
+          'Kind of chart',
+          charts.TYPES.map(([kind, caption]) => ({
+            caption,
+            current: item.kind === kind,
+            pick: () => set({ kind })
+          }))
+        );
+      large(data, 'chart', 'Kind of chart', kinds, { menu: true });
+      addDescribe(toolbar);
+    }
+  };
+
+  const NAMES = {
+    picture: 'Picture Format',
+    video: 'Video Format',
+    text: 'Text Box',
+    table: 'Table Design',
+    chart: 'Chart Design'
+  };
+
+  function addInsertTools(toolbar) {
+    const { group, large } = frame();
+    large(group(toolbar, 'Tables'), 'table', 'Table', tableDialog);
+    large(group(toolbar, 'Images'), 'picture', 'Pictures', () => void insertPictures());
+    large(group(toolbar, 'Charts'), 'chart', 'Chart', () => chartDialog(null));
+    large(group(toolbar, 'Text'), 'textBox', 'Text box', insertTextBox);
+    large(group(toolbar, 'Media'), 'play', 'Video', () => void insertVideo());
+  }
+
+  window.BrightdeskDeckTools = Object.freeze({
+    begin,
+    listen,
+    collect,
+    takePictures,
+    tabs,
+    tabName: item => NAMES[item?.type] || 'Shape Format',
+    addInsertTools,
+    addPictures,
+    startEditing,
+    finishEditing,
+    replaceDialog,
+    isTyping
+  });
+})();

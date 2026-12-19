@@ -72,7 +72,14 @@ These are configured build targets, not confirmation that a package has passed i
 ## The Decks window
 
 - Work in the Decks window: File, Home, Insert, Design, Slide Show, Review, View and Help tabs, a Shape Format tab while a shape is chosen, the slide pane, a large slide with notes below it, the slide sorter, and a bottom bar with the slide number and zoom.
-- Click in the title or the text of a slide, then choose its size, bold, italic, underline, colour, bullets, numbering and alignment on the Home tab. The choice covers the whole title or the whole text box. The slide show, PDF and PowerPoint file look the same as the slide on screen. Opening a PowerPoint file does not yet read these text styles from it.
+- Click in the title or the text of a slide, then choose its size, bold, italic, underline, colour, bullets, numbering and alignment on the Home tab. The choice covers the whole title or the whole text box. The slide show, PDF and PowerPoint file look the same as the slide on screen.
+- **Pictures** from a file, the clipboard or dragged in. Large photos are made smaller, a corner keeps the shape, and you can describe a picture for people who cannot see it. Pictures are saved inside the presentation.
+- **Text boxes** you type in on the slide, with size, bold, italic, underline, colours, bullets, numbering and alignment. Double-click to type again.
+- **Tables** you type in on the slide. Tab goes to the next cell, and makes a new row at the end. Add and delete rows and columns, and choose the colour, text size and header row.
+- **Charts**: column, stacked column, bar, line, area, pie, doughnut and scatter, with their own small table of numbers. Cells copied from a spreadsheet can be pasted in.
+- **Videos** (MP4 and WebM, up to 24 MB) that play when their slide is shown.
+- **Find and replace** in titles, text, notes, text boxes, tables and charts, and two more slide layouts: Title only and Blank.
+- PowerPoint files keep all of these as real PowerPoint pictures, text boxes, tables, charts and videos, and Decks reads them back. The title and text of a slide made in PowerPoint keep their size, colour and alignment.
 - See rulers in centimetres along the top and left of the slide. Turn them on or off in the View tab.
 - Right-click the bottom bar to choose what it shows. Tick or untick slide number, word count, Caps Lock, Num Lock, Notes, view shortcuts and zoom. The choice is remembered on this device.
 - Words sit in the same place and at the same size on the screen, in a PDF and in the PowerPoint file. A PDF has one slide on each page.
@@ -101,7 +108,7 @@ The print preview uses PDF.js 6.5.438 from Mozilla (Apache License 2.0), kept in
 - Start Presenter View from the Slide Show ribbon. Presenter View shows the current and next slide plus private speaker notes; the separate audience window shows only the current slide. Use the arrow keys or navigation buttons to move through the deck and Esc to end the show.
 - Import and export supported PowerPoint files; unsupported advanced objects and formatting may not be preserved.
 
-**Known boundaries:** The current navigator provides slide selection and accessible step-by-step reordering, not drag-and-drop. Speaker notes are plain text at this stage; rich note formatting and presenter annotations are not yet included.  Decks remains an early slide-editor foundation: advanced editable objects, multiple content-column layouts, transitions, embedded media, animation, slide masters and full PowerPoint round-trip fidelity are not promised.
+**Known boundaries:** Speaker notes are plain text at this stage; rich note formatting and presenter annotations are not yet included.  Decks remains an early slide-editor foundation: grouped shapes from PowerPoint files, cropped pictures, transitions, animation, slide masters and full PowerPoint round-trip fidelity are not promised.
 ## Desktop installers
 
 | Platform | Installer |

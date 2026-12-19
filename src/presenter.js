@@ -54,6 +54,8 @@ const notes = $('speaker-notes');
 const counter = $('slide-counter');
 const nextLabel = $('next-label');
 let snapshot = null;
+let pictures = {};
+window.BrightdeskSlideContentView.readPicturesFrom(id => pictures[id]);
 let words = WORDS['en-AU'];
 
 function applyLanguage(language) {
@@ -81,6 +83,7 @@ function drawStage(stage, slide, theme, title, body) {
 function render(data) {
   if (!data || !Array.isArray(data.slides) || !data.slides.length) return;
   snapshot = data;
+  if (data.pictures) pictures = data.pictures;
   applyLanguage(data.language);
   const current = data.slides[data.current];
   const next = data.slides[data.current + 1] || null;
