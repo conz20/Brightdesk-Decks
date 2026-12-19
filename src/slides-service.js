@@ -14,7 +14,12 @@ const slideTextStyle = typeof module === 'object' && module?.exports
 if (!slideTextStyle) throw new Error('Brightdesk slide text style service was not loaded.');
 if (!slideObjectsService) throw new Error('Brightdesk slide object service was not loaded.');
 const DEFAULT_SLIDE_LAYOUT = 'title-and-content';
-const SLIDE_LAYOUTS = Object.freeze(['title-slide', 'title-and-content', 'section-header']);
+const SLIDE_LAYOUTS = Object.freeze(['title-slide', 'title-and-content', 'section-header', 'title-only', 'blank']);
+const CONTENT_PLACES = {
+  title: { x: 0.8, y: 1.1, w: 11.733, h: 1.2, fontSize: 30, align: 'left', valign: 'mid' },
+  body: { x: 0.8, y: 2.65, w: 11.733, h: 3.7, fontSize: 20, align: 'left', valign: 'top' }
+};
+const left = part => Object.freeze({ ...CONTENT_PLACES[part], hidden: true });
 const SLIDE_LAYOUT_DEFINITIONS = Object.freeze({
   'title-slide': Object.freeze({
     title: Object.freeze({ x: 0.8, y: 1.55, w: 11.733, h: 1.2, fontSize: 40, align: 'center', valign: 'mid' }),
@@ -27,7 +32,10 @@ const SLIDE_LAYOUT_DEFINITIONS = Object.freeze({
   'section-header': Object.freeze({
     title: Object.freeze({ x: 0.8, y: 2.3, w: 11.733, h: 1.15, fontSize: 38, align: 'left', valign: 'mid' }),
     body: Object.freeze({ x: 0.8, y: 3.85, w: 11.733, h: 2.1, fontSize: 20, align: 'left', valign: 'top' })
-  })
+  }),
+  // The words stay with the slide, and come back with another layout.
+  'title-only': Object.freeze({ title: Object.freeze({ ...CONTENT_PLACES.title, y: 0.45 }), body: left('body') }),
+  blank: Object.freeze({ title: left('title'), body: left('body') })
 });
 const SLIDE_ID_PATTERN = /^slide-[a-z0-9][a-z0-9_-]{7,95}$/i;
 

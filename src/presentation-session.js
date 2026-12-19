@@ -5,7 +5,8 @@ const MAX_PRESENTATION_NOTES_BYTES = 1024 * 1024;
 const THEMES = new Set(['lavender', 'midnight', 'paper']);
 const LANGUAGES = new Set(['en-AU', 'de-DE', 'es-ES', 'fr-FR']);
 const FONT_NAME_PATTERN = /^[a-z0-9 _,'"-]{1,80}$/i;
-const SLIDE_LAYOUTS = new Set(['title-slide', 'title-and-content', 'section-header']);
+const SLIDE_LAYOUTS = new Set(require('./slides-service').SLIDE_LAYOUTS);
+const content = require('./slide-content');
 const DEFAULT_SLIDE_LAYOUT = 'title-and-content';
 const slideObjectsService = require('./slide-objects-service');
 const { validateTextStyle } = require('./slide-text-style');
@@ -88,7 +89,8 @@ function preparePresentation(payload) {
     current,
     theme: THEMES.has(payload.theme) ? payload.theme : 'lavender',
     language: LANGUAGES.has(payload.language) ? payload.language : 'en-AU',
-    slides
+    slides,
+    ...(payload.pictures ? { pictures: content.checkPictures(payload.pictures) } : {})
   };
 }
 
@@ -99,6 +101,7 @@ function prepareAudiencePresentation(snapshot) {
   return {
     current: snapshot.current,
     theme: snapshot.theme,
+    ...(snapshot.pictures ? { pictures: snapshot.pictures } : {}),
     slides: snapshot.slides.map(slide => ({
       title: slide.title || '',
       body: slide.body || '',
@@ -112,6 +115,10 @@ function prepareAudiencePresentation(snapshot) {
             stroke: shape.stroke, strokeWidth: shape.strokeWidth,
             ...(shape.endArrow === undefined ? {} : { endArrow: shape.endArrow })
           };
+        }
+        if (content.isContent(shape.type)) {
+          const { id: _id, label: _label, groupId: _groupId, ...shown } = shape;
+          return shown;
         }
         const safeShape = {
           type: shape.type, x: shape.x, y: shape.y, width: shape.width, height: shape.height,

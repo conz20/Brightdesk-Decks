@@ -337,7 +337,7 @@ html.bd-keys-dark .bd-keys-none { color: #b9b9c3; }
         if (event.isComposing || document.querySelector('dialog[open]')) return;
         const filePage = document.querySelector('.bd-file-area');
         if (filePage?.getClientRects().length) return;
-        const writing = event.target.matches?.('input, textarea, select, [contenteditable="true"], [contenteditable="true"] *') === true;
+        const writing = event.target.matches?.('input, textarea, select, [contenteditable="true"], [contenteditable="true"] *, [contenteditable="plaintext-only"]') === true;
         // Undo still works when nothing that can be typed in has the focus.
         if (own.undo && !writing && (matches(event, 'Mod+Z') || matches(event, 'Mod+Y') || matches(event, 'Mod+Shift+Z'))) {
           event.preventDefault();

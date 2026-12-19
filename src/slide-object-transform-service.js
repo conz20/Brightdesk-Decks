@@ -1,3 +1,9 @@
+// Works out where a thing on the slide goes while the mouse moves, resizes or turns it.
+((root, factory) => {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.BrightdeskSlideObjectTransformService = Object.freeze(api);
+})(typeof window === 'undefined' ? globalThis : window, () => {
 'use strict';
 
 const WIDTH = 1280;
@@ -66,7 +72,7 @@ function moveShapeFromPointer(shape, start, current) {
   };
 }
 
-function resizeShapeFromPointer(shape, handle, start, current) {
+function resizeShapeFromPointer(shape, handle, start, current, { keepShape = false } = {}) {
   if (!RESIZE_HANDLES.includes(handle)) throw new Error('The slide shape resize handle is unsupported.');
   const startLocal = toLocalPoint(shape, start);
   const currentLocal = toLocalPoint(shape, current);
@@ -81,6 +87,16 @@ function resizeShapeFromPointer(shape, handle, start, current) {
   if (handle.includes('e')) right = clamp(right + dx, left + MIN_SHAPE_SIZE, WIDTH);
   if (handle.includes('n')) top = clamp(top + dy, 0, bottom - MIN_SHAPE_SIZE);
   if (handle.includes('s')) bottom = clamp(bottom + dy, top + MIN_SHAPE_SIZE, HEIGHT);
+
+  // A picture pulled by a corner keeps its shape.
+  if (keepShape && handle.length === 2) {
+    const room = Math.min((right - left) / shape.width, (bottom - top) / shape.height);
+    const scale = Math.max(room, MIN_SHAPE_SIZE / Math.min(shape.width, shape.height));
+    if (handle.includes('w')) left = right - shape.width * scale;
+    else right = left + shape.width * scale;
+    if (handle.includes('n')) top = bottom - shape.height * scale;
+    else bottom = top + shape.height * scale;
+  }
 
   return {
     x: round(left),
@@ -113,7 +129,7 @@ function resizeShapeByKeyboard(shape, handle, key, step = 10) {
   return resizeShapeFromPointer(shape, handle, start, { x: start.x + delta.x, y: start.y + delta.y });
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = {
+return {
   WIDTH,
   HEIGHT,
   MIN_SHAPE_SIZE,
@@ -128,3 +144,4 @@ if (typeof module !== 'undefined' && module.exports) module.exports = {
   toLocalPoint,
   toSlidePoint
 };
+});

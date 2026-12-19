@@ -81,8 +81,9 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   }
 
-  function place(element, { x, y, w, h, valign }) {
+  function place(element, { x, y, w, h, valign, hidden }) {
     Object.assign(element.style, {
+      visibility: hidden ? 'hidden' : '',
       left: `${(x / SLIDE_WIDTH) * 100}%`,
       top: `${(y / SLIDE_HEIGHT) * 100}%`,
       width: `${(w / SLIDE_WIDTH) * 100}%`,

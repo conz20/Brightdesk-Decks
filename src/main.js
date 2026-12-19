@@ -68,7 +68,9 @@ function isPresentationSender(event) {
 
 function broadcastPresentation() {
   if (!presentationState) return;
-  const snapshot = structuredClone(presentationState);
+  // The windows keep the pictures they were given at the start.
+  const { pictures: _pictures, ...state } = presentationState;
+  const snapshot = structuredClone(state);
   if (presenterWindow && !presenterWindow.isDestroyed()) {
     presenterWindow.webContents.send('presentation:update', snapshot);
   }

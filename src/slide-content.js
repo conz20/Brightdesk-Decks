@@ -1,0 +1,233 @@
+// Pictures, text boxes, tables, charts and videos on a slide: what each one may hold.
+((root, factory) => {
+  const api = factory(typeof module === 'object' && module.exports ? require('./sheet-charts.js') : root.BrightdeskSheetCharts);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.BrightdeskSlideContent = api;
+})(typeof window === 'undefined' ? globalThis : window, charts => {
+  'use strict';
+
+  const MAX_ROWS = 60;
+  const MAX_COLUMNS = 20;
+  const MAX_PICTURE_TEXT = 36 * 1024 * 1024;
+  const PICTURE_ID = /^pic-[0-9a-f]{32}$/;
+  const PICTURE_DATA = /^data:(?:image\/(?:png|jpeg|gif)|video\/(?:mp4|webm));base64,[A-Za-z0-9+/]/;
+  const isColour = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+  const isMaybeColour = value => value === null || isColour(value);
+  const isSwitch = value => typeof value === 'boolean';
+  const isPicture = value => typeof value === 'string' && PICTURE_ID.test(value);
+  const isSize = value => Number.isInteger(value) && value >= 8 && value <= 120;
+  const isWords = most => value => typeof value === 'string' && value.length <= most;
+  const isCells = value =>
+    Array.isArray(value) &&
+    value.length >= 1 &&
+    value.length <= MAX_ROWS &&
+    value.every(row => Array.isArray(row) && row.length >= 1 && row.length <= MAX_COLUMNS && row.length === value[0].length && row.every(isWords(2000)));
+
+  const KINDS = {
+    picture: {
+      name: 'Picture',
+      size: [480, 320],
+      start: {},
+      rules: { picture: isPicture }
+    },
+    video: {
+      name: 'Video',
+      size: [640, 360],
+      start: {},
+      rules: { video: isPicture, poster: isPicture }
+    },
+    text: {
+      name: 'Text box',
+      size: [420, 90],
+      start: {
+        text: '',
+        size: 18,
+        bold: false,
+        italic: false,
+        underline: false,
+        colour: null,
+        fill: null,
+        align: 'left',
+        list: null
+      },
+      rules: {
+        text: isWords(20000),
+        size: isSize,
+        bold: isSwitch,
+        italic: isSwitch,
+        underline: isSwitch,
+        colour: isMaybeColour,
+        fill: isMaybeColour,
+        align: value => ['left', 'center', 'right'].includes(value),
+        list: value => [null, 'bullet', 'number'].includes(value)
+      }
+    },
+    table: {
+      name: 'Table',
+      size: [760, 200],
+      start: {
+        cells: [
+          ['', '', ''],
+          ['', '', ''],
+          ['', '', '']
+        ],
+        header: true,
+        accent: '#B24A00',
+        size: 16
+      },
+      rules: {
+        cells: isCells,
+        header: isSwitch,
+        accent: isColour,
+        size: isSize
+      }
+    },
+    chart: {
+      name: 'Chart',
+      size: [680, 400],
+      start: {
+        kind: 'column',
+        title: '',
+        cells: [
+          ['', 'Series 1', 'Series 2', 'Series 3'],
+          ['Category 1', '4.3', '2.4', '2'],
+          ['Category 2', '2.5', '4.4', '2'],
+          ['Category 3', '3.5', '1.8', '3'],
+          ['Category 4', '4.5', '2.8', '5']
+        ]
+      },
+      rules: {
+        kind: value => charts.TYPES.some(([id]) => id === value),
+        title: isWords(200),
+        cells: isCells
+      }
+    }
+  };
+  const TYPES = Object.freeze(Object.keys(KINDS));
+  const isContent = type => Object.hasOwn(KINDS, type);
+  const fieldsOf = type => Object.keys(KINDS[type].rules);
+  const needed = { picture: ['picture'], video: ['video'] };
+
+  function check(object) {
+    const { name, rules, start } = KINDS[object.type];
+    for (const field of [...Object.keys(start), ...(needed[object.type] || [])]) {
+      if (object[field] === undefined) throw new Error(`The ${name.toLowerCase()} on this slide is not complete.`);
+    }
+    for (const [field, isGood] of Object.entries(rules)) {
+      if (object[field] !== undefined && !isGood(object[field])) throw new Error(`The ${name.toLowerCase()} on this slide is not valid: ${field}.`);
+    }
+  }
+
+  // What a new one looks like, in the middle of the slide.
+  function begin(type, given, offset = 0) {
+    const { name, size, start } = KINDS[type];
+    const width = given.width ?? size[0];
+    const height = given.height ?? size[1];
+    const shift = offset % 120;
+    return {
+      x: Math.max(0, Math.min(1280 - width, Math.round((1280 - width) / 2) + shift)),
+      y: Math.max(0, Math.min(720 - height, Math.round((720 - height) / 2) + shift)),
+      width,
+      height,
+      rotation: 0,
+      label: name,
+      ...JSON.parse(JSON.stringify(start)),
+      ...given
+    };
+  }
+
+  function changeLines(cells, change, kind, at) {
+    if (kind === 'row') {
+      if (change === 'delete' && cells.length === 1) throw new Error('A table needs at least one row.');
+      const next = cells.map(row => [...row]);
+      if (change === 'insert')
+        next.splice(
+          at,
+          0,
+          cells[0].map(() => '')
+        );
+      else next.splice(at, 1);
+      return next;
+    }
+    if (change === 'delete' && cells[0].length === 1) throw new Error('A table needs at least one column.');
+    return cells.map(row => (change === 'insert' ? row.toSpliced(at, 0, '') : row.toSpliced(at, 1)));
+  }
+
+  const readNumber = words => {
+    const plain = words.trim().replace(/^[$£€]|[,\s]/g, '');
+    if (/^-?(?:\d+\.?\d*|\.\d+)%$/.test(plain)) return Number(plain.slice(0, -1)) / 100;
+    return /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(plain) ? Number(plain) : words;
+  };
+  const chartRange = cells => ({
+    top: 0,
+    left: 0,
+    bottom: cells.length - 1,
+    right: cells[0].length - 1
+  });
+  const chartData = ({ cells }) => {
+    const { categories, series } = charts.readData(chartRange(cells), (row, col) => readNumber(cells[row][col]));
+    return { categories, series };
+  };
+
+  /* ---------- pictures ---------- */
+  // Slides hold a short name for each picture. The pictures themselves are kept once, beside the slides.
+  function checkPictures(value) {
+    if (value === undefined) return {};
+    const isRecord = value !== null && typeof value === 'object' && !Array.isArray(value);
+    const entries = isRecord ? Object.entries(value) : [];
+    const isGood = isRecord && entries.every(([id, data]) => PICTURE_ID.test(id) && typeof data === 'string' && PICTURE_DATA.test(data.slice(0, 60)));
+    if (!isGood) throw new Error('This presentation holds a picture that Brightdesk cannot use.');
+    if (entries.reduce((total, [, data]) => total + data.length, 0) > MAX_PICTURE_TEXT)
+      throw new Error('The pictures and videos in this presentation are too large together.');
+    return Object.fromEntries(entries);
+  }
+  const picturesOf = slides => [
+    ...new Set(slides.flatMap(slide => (slide.objects || []).flatMap(item => [item.picture, item.video, item.poster]).filter(Boolean)))
+  ];
+
+  /* ---------- find and replace ---------- */
+  function replaceWords(slides, find, put, { matchCase = false, wholeWord = false } = {}) {
+    if (!find) return 0;
+    const exact = find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(wholeWord ? `(?<![\\p{L}\\p{N}_])${exact}(?![\\p{L}\\p{N}_])` : exact, matchCase ? 'gu' : 'giu');
+    let count = 0;
+    const swap = words =>
+      words.replace(pattern, () => {
+        count += 1;
+        return put;
+      });
+    for (const slide of slides) {
+      for (const part of ['title', 'body', 'notes']) if (slide[part]) slide[part] = swap(slide[part]);
+      for (const item of slide.objects || []) {
+        if (item.text) item.text = swap(item.text);
+        if (item.type === 'chart' && item.title) item.title = swap(item.title);
+        if (item.cells) item.cells = item.cells.map(row => row.map(swap));
+      }
+    }
+    return count;
+  }
+  const wordsOf = item => {
+    if (item.type === 'text') return item.text;
+    if (item.cells) return [item.title, ...item.cells.map(row => row.join('\t'))].filter(Boolean).join('\n');
+    return '';
+  };
+
+  return Object.freeze({
+    TYPES,
+    MAX_ROWS,
+    MAX_COLUMNS,
+    MAX_PICTURE_TEXT,
+    PICTURE_ID,
+    nameOf: type => KINDS[type].name,
+    isContent,
+    fieldsOf,
+    check,
+    begin,
+    changeLines,
+    chartData,
+    checkPictures,
+    picturesOf,
+    replaceWords,
+    wordsOf
+  });
+});
