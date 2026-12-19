@@ -1,17 +1,21 @@
 // Pictures, text boxes, tables, charts and videos on a slide: what each one may hold.
 ((root, factory) => {
   const isNode = typeof module === 'object' && module.exports;
-  const api = factory(isNode ? require('./sheet-charts.js') : root.BrightdeskSheetCharts, isNode ? require('./shape-library.js') : root.BrightdeskShapeLibrary);
+  const api = factory(
+    isNode ? require('./sheet-charts.js') : root.BrightdeskSheetCharts,
+    isNode ? require('./shape-library.js') : root.BrightdeskShapeLibrary,
+    isNode ? require('./slide-diagrams.js') : root.BrightdeskSlideDiagrams
+  );
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BrightdeskSlideContent = api;
-})(typeof window === 'undefined' ? globalThis : window, (charts, shapes) => {
+})(typeof window === 'undefined' ? globalThis : window, (charts, shapes, diagrams) => {
   'use strict';
 
   const MAX_ROWS = 60;
   const MAX_COLUMNS = 20;
   const MAX_PICTURE_TEXT = 36 * 1024 * 1024;
   const PICTURE_ID = /^pic-[0-9a-f]{32}$/;
-  const PICTURE_DATA = /^data:(?:image\/(?:png|jpeg|gif)|video\/(?:mp4|webm));base64,[A-Za-z0-9+/]/;
+  const PICTURE_DATA = /^data:(?:image\/(?:png|jpeg|gif)|video\/(?:mp4|webm)|audio\/(?:mpeg|mp4|wav|ogg|webm));base64,[A-Za-z0-9+/]/;
   const isColour = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
   const isMaybeColour = value => value === null || isColour(value);
   const isSwitch = value => typeof value === 'boolean';
@@ -65,6 +69,13 @@
       start: {},
       rules: { video: isPicture, poster: isPicture }
     },
+    sound: {
+      name: 'Sound',
+      size: [90, 90],
+      // auto: starts with its slide. across: goes on over the next slides. hide: no loudspeaker in the show.
+      start: { auto: true, loop: false, across: false, hide: false },
+      rules: { sound: isPicture, auto: isSwitch, loop: isSwitch, across: isSwitch, hide: isSwitch }
+    },
     text: {
       name: 'Text box',
       size: [420, 90],
@@ -113,6 +124,12 @@
         size: isSize
       }
     },
+    diagram: {
+      name: 'Diagram',
+      size: [900, 420],
+      start: { kind: 'process', text: diagrams.startOf('process'), accent: '#B24A00', colours: 'one' },
+      rules: { kind: diagrams.has, text: diagrams.check, accent: isColour, colours: value => ['one', 'many'].includes(value) }
+    },
     chart: {
       name: 'Chart',
       size: [680, 400],
@@ -137,7 +154,7 @@
   const TYPES = Object.freeze(Object.keys(KINDS));
   const isContent = type => Object.hasOwn(KINDS, type);
   const fieldsOf = type => Object.keys(KINDS[type].rules);
-  const needed = { form: ['form'], picture: ['picture'], video: ['video'] };
+  const needed = { form: ['form'], picture: ['picture'], video: ['video'], sound: ['sound'] };
 
   function check(object) {
     const { name, rules, start } = KINDS[object.type];
@@ -209,11 +226,13 @@
     const isGood = isRecord && entries.every(([id, data]) => PICTURE_ID.test(id) && typeof data === 'string' && PICTURE_DATA.test(data.slice(0, 60)));
     if (!isGood) throw new Error('This presentation holds a picture that Brightdesk cannot use.');
     if (entries.reduce((total, [, data]) => total + data.length, 0) > MAX_PICTURE_TEXT)
-      throw new Error('The pictures and videos in this presentation are too large together.');
+      throw new Error('The pictures, videos and sounds in this presentation are too large together.');
     return Object.fromEntries(entries);
   }
   const picturesOf = slides => [
-    ...new Set(slides.flatMap(slide => (slide.objects || []).flatMap(item => [item.picture, item.video, item.poster]).filter(Boolean)))
+    ...new Set(
+      slides.flatMap(slide => [slide.voice, ...(slide.objects || []).flatMap(item => [item.picture, item.video, item.poster, item.sound])].filter(Boolean))
+    )
   ];
 
   /* ---------- find and replace ---------- */
@@ -238,7 +257,7 @@
     return count;
   }
   const wordsOf = item => {
-    if (item.type === 'text' || item.type === 'form') return item.text;
+    if (['text', 'form', 'diagram'].includes(item.type)) return item.text;
     if (item.cells) return [item.title, ...item.cells.map(row => row.join('\t'))].filter(Boolean).join('\n');
     return '';
   };

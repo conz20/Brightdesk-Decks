@@ -980,11 +980,11 @@ async function presentSlides() {
   const doc = activeDoc();
   try {
     const result = await window.brightdesk.startPresentation({
+      ...window.BrightdeskDeckMedia.forShow(doc.slides || []),
       title: doc.title || 'Untitled presentation',
       current: doc.current,
       theme: state.slideTheme,
       language: state.displayLanguage,
-      slides: doc.slides || [],
       master: doc.master,
       pictures: window.BrightdeskDeckTools.collect()
     });
@@ -1511,7 +1511,7 @@ function exportPayload(){
   };
   return {kind:'notes',title,text:$('notes-editor').value||''};
 }
-async function exportCurrent(){try{const result=await window.brightdesk.exportFile(exportPayload());if(result?.canceled)return;setStatus('Exported successfully');}catch(error){alert(`Export failed: ${error.message}`);}}
+async function exportCurrent(){try{const result=await window.brightdesk.exportFile(await window.BrightdeskDeckMedia.forOffice(exportPayload()));if(result?.canceled)return;setStatus('Exported successfully');}catch(error){alert(`Export failed: ${error.message}`);}}
 async function exportPdf(){try{const result=await window.brightdesk.exportPdf({title:$('doc-title').value});if(!result?.canceled)setStatus('PDF exported');}catch(error){alert(`PDF export failed: ${error.message}`);}}
 function importProject(data){
   if (launchAppId && data?.kind && data.kind !== launchAppId) throw new Error(`This Brightdesk ${appLabel(launchAppId)} installation opens ${appLabel(launchAppId)} files only.`);

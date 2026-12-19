@@ -45,7 +45,9 @@ function render(data) {
 function drawSlide(data, slide) {
   window.BrightdeskSlideShapesRenderer.renderSlideShapes(stage, slide.objects || [], { decorative: true, playing: true });
   window.BrightdeskSlideMotionView.groupsOf(stage).forEach((group, index) => {
-    if (slide.objects?.[index]?.link) group.style.cssText += ';cursor:pointer;pointer-events:auto';
+    const item = slide.objects?.[index];
+    if (item?.link || item?.type === 'sound') group.style.cssText += ';cursor:pointer;pointer-events:auto';
+    if (item?.hide) group.style.display = 'none';
   });
   stage.dataset.layout = slide.layout || 'title-and-content';
   stage.dataset.theme = ['lavender', 'midnight', 'paper'].includes(data.theme) ? data.theme : 'lavender';
@@ -55,6 +57,7 @@ function drawSlide(data, slide) {
   window.BrightdeskSlideTextStyle.drawShowSlide(stage, slide, window.BrightdeskSlidesService.getSlideLayoutDefinition(slide.layout), data.theme, audienceTitle, audienceBody);
   window.BrightdeskSlideMaster.paint(stage, { master: data.master, theme: data.theme, slide, index: data.current, title: audienceTitle, readPicture: id => pictures[id] });
   void window.BrightdeskSlideMotionView.showStep(stage, slide, data.step || 0);
+  window.BrightdeskSlideSounds?.show(slide, id => pictures[id]);
   counter.textContent = `${data.current + 1} / ${data.slides.length}`;
   // The slide master may already show the number in the same corner.
   counter.hidden = data.master?.number === true;
@@ -70,16 +73,17 @@ window.BrightdeskShowKeys.listen({
   send: control => window.brightdeskAudience.sendControl(control),
   end: () => window.brightdeskAudience.end()
 });
-// A click on something with a link follows it. Any other click goes to the next slide.
-function linkedAt(event) {
+// A click on something with a link follows it, and a click on a loudspeaker is for its sound. Any other click goes to the next slide.
+function clickedAt(event) {
   const group = event.target.closest?.('.slide-shapes-layer > g');
   const index = group ? window.BrightdeskSlideMotionView.groupsOf(stage).indexOf(group) : -1;
-  return snapshot?.slides[snapshot.current].objects?.[index]?.link ? index : -1;
+  return { index, item: snapshot?.slides[snapshot.current].objects?.[index] };
 }
 stage.addEventListener('click', event => {
-  const index = linkedAt(event);
-  if (index < 0) control('next');
-  else window.brightdeskAudience.sendControl({ action: 'link', index });
+  const { index, item } = clickedAt(event);
+  if (item?.link) window.brightdeskAudience.sendControl({ action: 'link', index });
+  else if (item?.type === 'sound') window.BrightdeskSlideSounds.press(item, index);
+  else control('next');
 });
 
 // The address of a web link, with a button to copy it. It goes away by itself.

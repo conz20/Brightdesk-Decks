@@ -8,6 +8,7 @@ const { XMLParser } = require('fast-xml-parser');
 const charts = require('./sheet-charts.js');
 const content = require('./slide-content.js');
 const deckMotion = require('./deck-pptx-motion.js');
+const soundPicture = require('./sound-picture.js');
 const extras = require('./deck-pptx-extras.js');
 const slideMaster = require('./slide-master.js');
 const slidesService = require('./slides-service.js');
@@ -67,6 +68,10 @@ function addChart(slide, pptx, item, place, { ink, fontFace }) {
 
 const isDark = colour => [1, 3, 5].reduce((sum, place, index) => sum + parseInt(colour.slice(place, place + 2), 16) * [0.299, 0.587, 0.114][index], 0) < 140;
 const WRITE = {
+  // Only its place is written here. The diagram itself is put there when the file is finished.
+  diagram(slide, pptx, item, place) {
+    slide.addShape(pptx.ShapeType.rect, { ...place, objectName: 'Diagram' });
+  },
   form(slide, pptx, item, place, { ink, fontFace }) {
     const options = {
       ...place,
@@ -112,6 +117,12 @@ const WRITE = {
       objectName: item.label,
       ...(pictures[item.poster] ? { cover: pictures[item.poster] } : {})
     });
+    return true;
+  },
+  sound(slide, pptx, item, place, { pictures }) {
+    const extn = endingOf(pictures[item.sound] || '');
+    if (!extn) return false;
+    slide.addMedia({ type: 'audio', data: pictures[item.sound], extn, ...place, objectName: item.label, cover: soundPicture });
     return true;
   },
   text(slide, pptx, item, place, { ink, fontFace }) {
@@ -172,10 +183,18 @@ function addContent(slide, pptx, item, look) {
   return WRITE[item.type](slide, pptx, item, place, look) !== false;
 }
 
+// PptxGenJS writes a sound as if it were a video.
+const nameSounds = (xml, ids) =>
+  xml.replace(/<p:pic>[^]*?<\/p:pic>/g, picture =>
+    ids.has(/<p:cNvPr id="(\d+)"/.exec(picture)?.[1]) ? picture.replace('<a:videoFile', '<a:audioFile') : picture
+  );
+
 // PptxGenJS leaves an empty value where a chart has a gap, and PowerPoint asks to repair that.
 // Transitions and effects are added here too, because PptxGenJS has neither.
 async function finish(data, written = [], sections = undefined) {
   const zip = await JSZip.loadAsync(data);
+  const types = await zip.file('[Content_Types].xml').async('string');
+  zip.file('[Content_Types].xml', types.replaceAll('"audio/mp3"', '"audio/mpeg"').replaceAll('"audio/m4a"', '"audio/mp4"'));
   for (const name of Object.keys(zip.files).filter(item => /^ppt\/charts\/chart\d+\.xml$/.test(item))) {
     const xml = await zip.file(name).async('string');
     zip.file(name, xml.replace(/<c:pt idx="\d+"><c:v><\/c:v><\/c:pt>/g, ''));
@@ -187,7 +206,8 @@ async function finish(data, written = [], sections = undefined) {
     const rels = await extras.openRels(zip, name);
     const idOf = item => (objects.includes(item.id) ? 2 + parts + objects.indexOf(item.id) : null);
     const slides = written.map(one => one.slide);
-    zip.file(name, extras.writeThings(xml, { slide, slides, idOf, relate: rels.add }));
+    const sounds = new Set([...(slide.objects || []).filter(item => item.type === 'sound').map(idOf), idOf({ id: 'voice' })].map(String));
+    zip.file(name, extras.writeThings(nameSounds(xml, sounds), { slide, slides, idOf, relate: rels.add }));
     rels.save();
   }
   await extras.addComments(
@@ -330,7 +350,14 @@ async function readLinks(zip, part) {
   return links;
 }
 
+const SOUND_ENDINGS = { mpeg: 'mp3', mp4: 'm4a', wav: 'wav', ogg: 'ogg', webm: 'webm' };
+const endingOf = data => SOUND_ENDINGS[/^data:audio\/(\w+)/.exec(data)?.[1]];
+
 const MEDIA = {
+  '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -419,10 +446,12 @@ const withoutExtras = xml =>
 // Gives each thing its place in the file. The numbers PowerPoint gives them are not always different.
 function numberThings(tree, xml) {
   let depth = 0;
-  const spots = { 'p:sp': [], 'p:pic': [], 'p:graphicFrame': [], 'p:cxnSp': [] };
+  const spots = { 'p:sp': [], 'p:pic': [], 'p:graphicFrame': [], 'p:cxnSp': [], 'p:grpSp': [] };
   for (const { 0: tag, 1: close, 2: name, index } of xml.matchAll(/<(\/?)(p:grpSp|p:sp|p:pic|p:graphicFrame|p:cxnSp)(?=[\s>])[^>]*>/g)) {
-    if (name === 'p:grpSp') depth += close ? -1 : 1;
-    else if (!close && !depth && !tag.endsWith('/>')) spots[name].push(index);
+    if (name === 'p:grpSp') {
+      if (!close && !depth) spots[name].push(index);
+      depth += close ? -1 : 1;
+    } else if (!close && !depth && !tag.endsWith('/>')) spots[name].push(index);
   }
   for (const [name, list] of Object.entries(spots)) {
     (tree[name] || []).forEach((item, index) => {
@@ -467,9 +496,12 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
   numberThings(tree, xml);
   const look = slideMaster.lookOf(design?.master, design?.theme || 'paper');
   const effects = deckMotion.readEffects(given);
+  const sounds = deckMotion.readSounds(given);
+  const timing = deckMotion.readTiming(given);
+  let voice = null;
   const effectAt = new Map();
   const clicks = [];
-  for (const kind of ['p:sp', 'p:pic', 'p:graphicFrame', 'p:cxnSp']) {
+  for (const kind of ['p:sp', 'p:pic', 'p:graphicFrame', 'p:cxnSp', 'p:grpSp']) {
     for (const item of tree[kind] || []) {
       const about = Object.values(item).find(value => value?.['p:cNvPr'])?.['p:cNvPr'];
       if (about?.number) clicks.push(about);
@@ -580,7 +612,14 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
     const image = await readMedia(zip, links.get(at(item, 'p:blipFill', 'a:blip', '@_r:embed')), pictures);
     const video = await readMedia(zip, links.get(at(item, 'p:nvPicPr', 'p:nvPr', 'a:videoFile', '@_r:link')), pictures);
     const transform = readTransform(item['p:spPr'], slideSize);
-    if (video)
+    const about = at(item, 'p:nvPicPr', 'p:nvPr') || {};
+    const sound = await readMedia(zip, links.get(at(about, 'a:audioFile', '@_r:link') || at(about, 'a:wavAudioFile', '@_r:embed')), pictures);
+    if (sound) {
+      const { isVoice, ...how } = sounds.get(at(item, 'p:nvPicPr', 'p:cNvPr').number) || { auto: false };
+      if (isVoice) voice = sound;
+      else
+        add(id, 'sound', transform, { sound, auto: false, loop: false, across: false, hide: false, ...how, label: (words || name || 'Sound').slice(0, 500) });
+    } else if (video)
       add(id, 'video', transform, {
         video,
         ...(image ? { poster: image } : {}),
@@ -610,7 +649,11 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
     else skipped += 1;
   }
 
-  skipped += (tree['p:grpSp'] || []).length;
+  for (const group of tree['p:grpSp'] || []) {
+    const diagram = extras.readDiagram(group, linesOf);
+    if (diagram) add(at(group, 'p:nvGrpSpPr', 'p:cNvPr', '@_id'), 'diagram', readTransform(group['p:grpSpPr'], slideSize), diagram);
+    else skipped += 1;
+  }
   const shapes = readShapes(
     {
       'p:cSld': {
@@ -652,7 +695,7 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
   // Things keep the order they are stacked in.
   found.sort((one, two) => Number(one.id) - Number(two.id) || (one.shape ? -1 : 0) - (two.shape ? -1 : 0));
   for (const item of found) {
-    if (effectAt.has(item.id)) item.animate = effectAt.get(item.id);
+    if (effectAt.has(item.id)) Object.assign(item, effectAt.get(item.id));
     if (linkOf.has(item.id)) item.link = linkOf.get(item.id);
     item.number = numberOf.get(item.id);
   }
@@ -668,7 +711,8 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
   const fontFamily = font === (design?.master?.font || 'Inter') ? null : font;
   for (const item of found) if (['text', 'form'].includes(item.type) && item.given.font === font) delete item.given.font;
 
-  if (!isKnown) return { found, skipped, isKnown, fontFamily, comments };
+  const pace = { ...(timing ? { timing } : {}), ...(voice ? { voice } : {}) };
+  if (!isKnown) return { found, skipped, isKnown, fontFamily, comments, pace };
   if (!slidesService.SLIDE_LAYOUTS.includes(layout)) layout = places.body ? 'title-and-content' : places.title ? 'title-only' : 'blank';
   const style = {};
   for (const role of ['title', 'body']) {
@@ -684,6 +728,7 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
     layout,
     fontFamily,
     comments,
+    pace,
     title: places.title?.words || '',
     body: places.body?.words || '',
     ...(transition ? { transition } : {}),
@@ -697,4 +742,9 @@ const readDesign = async (zip, names, pictures) => ({
 });
 const readSections = (zip, names, slides) => extras.readSections(zip, names, slides, { parse, readTargets });
 
-module.exports = { nameOf, partName, addContent, finish, readSlide, readDesign, readSections, joinLines: extras.joinLines };
+// The voice recorded for a slide. It lies in the corner, out of sight in the show.
+function addVoice(slide, pptx, voice, pictures) {
+  return WRITE.sound(slide, pptx, { sound: voice, label: 'Brightdesk recording' }, { x: 12.75, y: 6.95, w: 0.45, h: 0.45 }, { pictures });
+}
+
+module.exports = { nameOf, partName, addContent, addVoice, finish, readSlide, readDesign, readSections, joinLines: extras.joinLines };

@@ -24,11 +24,14 @@ const { getUpdaterPreferences } = require('./update-policy');
 const { preparePresentation, prepareAudiencePresentation } = require('./presentation-session');
 const { follow: followLink } = require('./slide-links');
 const { advance: advanceShow } = require('./slide-motion');
+const { createPace } = require('./show-timing');
+const { createVideoService, writeWhole } = require('./video-service');
 let mainWindow;
 let agreementWindow;
 let presenterWindow;
 let audienceWindow;
 let presentationState = null;
+let presentationPace = null;
 let presentationSessionId = 0;
 let closingPresentation = false;
 let termsAccepted = false;
@@ -83,10 +86,24 @@ function broadcastPresentation() {
   }
 }
 
+// The show is at a new slide or effect. Timings are written down, and the next step is planned.
+function notePresentationPlace() {
+  presentationPace?.at(presentationState);
+  if (presentationState.mode === 'record' && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('presentation:moved', { index: presentationState.current });
+}
+function movePresentation(control) {
+  if (!presentationState) return;
+  Object.assign(presentationState, advanceShow(presentationState, presentationState.slides, control));
+  broadcastPresentation();
+  notePresentationPlace();
+}
+
 function endPresentation() {
   if (closingPresentation || !presentationState) return;
   closingPresentation = true;
-  const finalIndex = presentationState.current;
+  const { current: finalIndex, mode } = presentationState;
+  const timings = presentationPace?.finish() || [];
+  presentationPace = null;
   presentationState = null;
   presentationSessionId += 1;
   const presenter = presenterWindow;
@@ -100,7 +117,7 @@ function endPresentation() {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.show();
     mainWindow.focus();
-    mainWindow.webContents.send('presentation:ended', { current: finalIndex });
+    mainWindow.webContents.send('presentation:ended', { current: finalIndex, mode, timings });
   }
 }
 
@@ -192,7 +209,8 @@ async function createPresentationWindows(snapshot, sessionId) {
 
 ipcMain.handle('presentation:start', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
-  const snapshot = preparePresentation(payload);
+  const mode = ['rehearse', 'record'].includes(payload?.mode) ? payload.mode : 'show';
+  const snapshot = { ...preparePresentation(payload), mode };
   if (presentationState) {
     return { ok: true, alreadyRunning: true, displayMode: audienceWindow && audienceWindow.isFullScreen() ? 'extended-display' : 'side-by-side' };
   }
@@ -200,7 +218,12 @@ ipcMain.handle('presentation:start', async (event, payload) => {
   const sessionId = ++presentationSessionId;
   presentationState = snapshot;
   try {
-    return await createPresentationWindows(snapshot, sessionId);
+    const started = await createPresentationWindows(snapshot, sessionId);
+    if (started.ok && presentationState) {
+      presentationPace = createPace({ slides: snapshot.slides, useTimings: mode === 'show', goOn: () => movePresentation({ action: 'next' }) });
+      notePresentationPlace();
+    }
+    return started;
   } catch (error) {
     if (presentationSessionId === sessionId) endPresentation();
     throw error;
@@ -218,8 +241,7 @@ ipcMain.on('presentation:control', (event, control) => {
       if (does?.goTo === undefined) return;
       control = { action: 'goTo', index: does.goTo };
     }
-    Object.assign(presentationState, advanceShow(presentationState, presentationState.slides, control));
-    broadcastPresentation();
+    movePresentation(control);
   } catch {
     // Ignore malformed presentation controls from an isolated renderer.
   }
@@ -482,6 +504,25 @@ ipcMain.handle('decks:pictures', async (event, given) => {
   const result = await dialog.showOpenDialog(mainWindow, { title: 'Choose a folder for the pictures', properties: ['openDirectory', 'createDirectory'] });
   if (result.canceled || !result.filePaths[0]) return { canceled: true };
   return { canceled: false, count: await savePictures(result.filePaths[0], cleanFileName(given?.title || 'Presentation'), given?.images) };
+});
+const videoService = standaloneAppId === 'slides' ? createVideoService({ BrowserWindow, ipcMain }) : null;
+ipcMain.handle('decks:video', async (event, payload, choices) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!videoService) throw new Error('Videos are made only in Brightdesk Decks.');
+  if (videoService.isBusy()) throw new Error('Another video is being made. Wait until it is finished.');
+  const show = prepareAudiencePresentation(preparePresentation(payload));
+  const result = await dialog.showSaveDialog(mainWindow, { defaultPath: `${cleanFileName(payload?.title || 'Presentation')}.mp4`, filters: [{ name: 'MP4 video', extensions: ['mp4'] }] });
+  if (result.canceled || !result.filePath) return { canceled: true };
+  const tell = part => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('decks:video-progress', part); };
+  tell(0);
+  const data = await videoService.make(show, choices, tell);
+  if (!data) return { canceled: true };
+  await writeWhole(ensureExtension(result.filePath, 'mp4'), data);
+  return { canceled: false };
+});
+ipcMain.handle('decks:video-cancel', event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  videoService?.cancel();
 });
 ipcMain.handle('project:save', async (event, project) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');

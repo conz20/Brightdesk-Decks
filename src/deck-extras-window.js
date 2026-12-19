@@ -38,6 +38,8 @@ html.bd-slides .deck-crop-shade { position: absolute; box-shadow: 0 0 0 4000px r
 html.bd-slides .deck-crop-clip { position: absolute; inset: 0; overflow: hidden; }
 html.bd-slides .deck-crop-frame span { position: absolute; width: 16px; height: 16px; margin: -8px; background: #fff; border: 2px solid #1f1f24; border-radius: 3px; }
 html.bd-slides .deck-crop-row { display: flex; flex-wrap: wrap; gap: 12px; }
+html.bd-slides .deck-record-clock { margin: 10px 0; font-size: 34px; font-variant-numeric: tabular-nums; text-align: center; }
+html.bd-slides .bd-dialog progress { width: 100%; height: 14px; margin: 12px 0; accent-color: var(--bd-accent2); }
 html.bd-slides .deck-comment-mark { position: absolute; z-index: 6; display: grid; place-items: center; box-sizing: border-box; width: 26px; height: 24px; min-height: 0; margin: 0; padding: 0; color: #3a2a00; background: #ffd75e; border: 1.5px solid #8a6500; border-radius: 7px 7px 7px 1px; font: 600 12px/1 Inter, sans-serif; cursor: pointer; translate: -50% -50%; }
 html.bd-slides .deck-comment-mark.is-done { opacity: .5; }
 html.bd-slides .deck-comment-mark.is-current { outline: 3px solid var(--bd-accent2); }
@@ -758,10 +760,11 @@ html.bd-slides .is-sorter .deck-section { grid-column: 1 / -1; }`;
     sections.tidy(deck());
     drawSections(workspace);
     workspace.querySelectorAll('.deck-comments').forEach(item => item.remove());
-    if (isOpen) {
+    const open = isOpen ? drawPane() : window.BrightdeskDeckMotionTools.drawList();
+    if (open) {
       pane.hidden = true;
       workspace.classList.add('has-pane');
-      workspace.append(drawPane());
+      workspace.append(open);
     }
     (slideNow().comments || []).forEach((item, index) => {
       const mark = frame().make('button', {

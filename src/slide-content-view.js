@@ -20,6 +20,7 @@
 .slide-table.has-header tr:first-child td { color: #fff; background: var(--table-accent); font-weight: 700; }
 .slide-content-box[contenteditable], .slide-table [contenteditable] { cursor: text; outline: 0; user-select: text; }
 .slide-table [contenteditable]:focus { box-shadow: inset 0 0 0 2px #2b52c0; }
+.slide-form-text.is-left { text-align: left; }
 .slide-form-text { display: grid; align-content: center; padding: 5px 10px; text-align: center; }
 .slide-chart { --chart-ink: currentColor; --chart-quiet: currentColor; --chart-grid: rgb(128 128 128 / .28); --chart-axis: rgb(128 128 128 / .7); --chart-surface: var(--slide-surface, #fff); }`;
   if (typeof CSSStyleSheet === 'function') {
@@ -97,6 +98,32 @@
       place.append(page(object, box));
       return place;
     },
+    diagram(object) {
+      const place = svg('g');
+      for (const part of window.BrightdeskSlideDiagrams.partsOf(object)) {
+        const holder = svg('g', { transform: `translate(${part.x} ${part.y}) rotate(${part.rotation} ${part.width / 2} ${part.height / 2})` });
+        const d =
+          window.BrightdeskSlideDiagrams.wayOf(part)?.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${(x * part.width) / 100} ${(y * part.height) / 100}`) ||
+          library.pathsOf(part.form, part.width, part.height).d;
+        holder.append(
+          svg('path', { d, fill: part.fill, 'fill-opacity': part.seeThrough || 1, stroke: part.stroke || 'none', 'stroke-width': part.strokeWidth })
+        );
+        if (part.text) {
+          const box = document.createElement('div');
+          box.className = `slide-content-box slide-form-text${part.align === 'left' ? ' is-left' : ''}`;
+          box.textContent = part.text;
+          Object.assign(box.style, {
+            fontSize: `${(part.size * 4) / 3}px`,
+            color: isDark(part.fill) ? '#FFFFFF' : '#1F1F24',
+            paddingInline: `${part.inset + 8}px`,
+            ...(part.isLow ? { alignContent: 'end' } : {})
+          });
+          holder.append(page(part, box));
+        }
+        place.append(holder);
+      }
+      return place;
+    },
     picture(object) {
       const data = readPicture(object.picture);
       if (!data) return missing(object, 'This picture could not be found');
@@ -157,6 +184,22 @@
         svg('path', {
           d: `M${x - size * 0.35} ${y - size * 0.5}L${x + size * 0.55} ${y}L${x - size * 0.35} ${y + size * 0.5}Z`,
           fill: '#fff'
+        })
+      );
+      return place;
+    },
+    sound(object) {
+      const size = Math.min(object.width, object.height);
+      const place = svg('g', { transform: `translate(${(object.width - size) / 2} ${(object.height - size) / 2}) scale(${size / 24})` });
+      place.append(
+        svg('circle', { cx: 12, cy: 12, r: 11.5, fill: '#B24A00' }),
+        svg('path', { d: 'M6 10v4h2.700L12.500 17V7L8.700 10z', fill: '#fff' }),
+        svg('path', {
+          d: 'M14.800 9.500a3.500 3.500 0 0 1 0 5M16.700 7.500a6.400 6.400 0 0 1 0 9',
+          fill: 'none',
+          stroke: '#fff',
+          'stroke-width': 1.3,
+          'stroke-linecap': 'round'
         })
       );
       return place;

@@ -1,0 +1,3 @@
+/* A video shows only the slides: no counter and no pointer. */
+.audience-counter { display: none; }
+html, body { overflow: hidden; cursor: none; }

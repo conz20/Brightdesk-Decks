@@ -93,7 +93,8 @@
       entries: [
         { keys: 'F5', does: 'From beginning', builtIn: true },
         { keys: 'Shift+F5', does: 'From this slide', builtIn: true },
-        { keys: 'Alt+F5', does: 'With your notes in front of you', run: () => void presentSlides() }
+        { keys: 'Alt+F5', does: 'With your notes in front of you', run: () => void presentSlides() },
+        { keys: 'Mod+Shift+F5', does: 'Rehearse timings', run: () => void window.BrightdeskDeckMedia.rehearse() }
       ]
     },
     {

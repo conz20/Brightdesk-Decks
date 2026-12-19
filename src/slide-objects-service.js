@@ -36,6 +36,7 @@
     'rotation',
     'groupId',
     'animate',
+    'acts',
     'link'
   ]);
   const CONNECTOR_FIELDS = new Set([
@@ -55,6 +56,7 @@
     'to',
     'groupId',
     'animate',
+    'acts',
     'link'
   ]);
   const UPDATE_FIELDS = new Set([
@@ -77,6 +79,7 @@
     'endY',
     'endArrow',
     'animate',
+    'acts',
     'link',
     'startArrow',
     'kind',
@@ -84,7 +87,7 @@
     'to',
     ...content.TYPES.flatMap(content.fieldsOf)
   ]);
-  const BOX_FIELDS = ['id', 'type', 'x', 'y', 'width', 'height', 'label', 'rotation', 'groupId', 'animate', 'link'];
+  const BOX_FIELDS = ['id', 'type', 'x', 'y', 'width', 'height', 'label', 'rotation', 'groupId', 'animate', 'acts', 'link'];
   const CONTENT_FIELDS = new Map(content.TYPES.map(type => [type, new Set([...BOX_FIELDS, ...content.fieldsOf(type)])]));
 
   let fallbackIdCounter = 0;
@@ -134,6 +137,7 @@
       throw new Error('The slide object has an invalid group identity.');
     }
     motion.checkEffect(shape.animate);
+    motion.checkActs(shape.acts);
     links.check(shape.link);
     if (shape.type === 'connector') {
       connectors.check(shape);

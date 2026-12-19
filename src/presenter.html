@@ -12,7 +12,7 @@
 <body>
   <header class="presenter-topbar">
     <div class="brand"><img src="branding/mark.svg" alt=""><div><strong>brightdesk</strong><span data-i18n="presenterView">PRESENTER VIEW</span></div></div>
-    <div class="session-meta"><span id="slide-counter" aria-live="polite">Slide 1 of 1</span><button id="end-presentation" class="end-button" data-i18n="endShow" type="button">End show</button></div>
+    <div class="session-meta"><span id="show-mode" class="show-mode" hidden></span><span id="show-clock" role="timer" aria-live="off">0:00 · 0:00</span><span id="slide-counter" aria-live="polite">Slide 1 of 1</span><button id="end-presentation" class="end-button" data-i18n="endShow" type="button">End show</button></div>
   </header>
   <main class="presenter-layout">
     <section class="current-panel" aria-labelledby="current-heading">
@@ -44,8 +44,10 @@
   <script src="slide-shapes-renderer.js"></script>
   <script src="sheet-charts.js"></script>
   <script src="shape-library.js"></script>
+  <script src="slide-diagrams.js"></script>
   <script src="slide-content.js"></script>
   <script src="slide-motion.js"></script>
+  <script src="show-timing.js"></script>
   <script src="slide-connectors.js"></script>
   <script src="slide-links.js"></script>
   <script src="slide-objects-service.js"></script>

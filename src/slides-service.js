@@ -10,6 +10,7 @@
   const isNodeModule = typeof module === 'object' && module?.exports;
   const slideMotion = isNodeModule ? require('./slide-motion') : window.BrightdeskSlideMotion;
   const slideMaster = isNodeModule ? require('./slide-master') : window.BrightdeskSlideMaster;
+  const showTiming = isNodeModule ? require('./show-timing') : window.BrightdeskShowTiming;
   const slideComments = isNodeModule ? require('./slide-comments') : window.BrightdeskSlideComments;
   const slideSections = isNodeModule ? require('./slide-sections') : window.BrightdeskSlideSections;
   if (!slideTextStyle) throw new Error('Brightdesk slide text style service was not loaded.');
@@ -88,6 +89,7 @@
     }
     slideTextStyle.validateTextStyle(slide.textStyle);
     slideMotion.checkTransition(slide.transition);
+    showTiming.check(slide);
     slideComments?.check(slide.comments);
   }
 

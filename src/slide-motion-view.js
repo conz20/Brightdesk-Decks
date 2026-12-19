@@ -122,45 +122,112 @@
       { scale: 1, opacity: 1 }
     ]
   };
-  // The thing itself keeps its place, so the effect moves everything inside it.
-  function enter(group, item) {
-    if (isStill() || item.animate.kind === 'appear') return Promise.resolve();
+  // The thing itself keeps its place, so effects work on everything inside it.
+  function insideOf(group, item) {
+    const found = group.querySelector(':scope > .slide-motion-inside');
+    if (found) return found;
     const inside = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    inside.setAttribute('class', 'slide-motion-inside');
     inside.append(...group.childNodes);
     group.append(inside);
     const [x, y] = item.type === 'connector' ? [(item.startX + item.endX) / 2, (item.startY + item.endY) / 2] : [item.width / 2, item.height / 2];
     inside.style.transformOrigin = `${x}px ${y}px`;
-    if (item.animate.kind === 'wipe') inside.style.transformBox = 'fill-box';
-    const frames =
-      item.animate.kind === 'fly'
-        ? [
-            {
-              translate: `0 ${760 - (item.y ?? Math.min(item.startY, item.endY))}px`
-            },
-            { translate: '0 0' }
-          ]
-        : EFFECTS[item.animate.kind];
-    return inside.animate(frames, { duration: 500, easing: EASE, fill: 'backwards' }).finished.catch(() => {});
+    return inside;
+  }
+  const below = item => `0 ${760 - (item.y ?? Math.min(item.startY, item.endY))}px`;
+  const finished = animation => animation.finished.catch(() => {});
+
+  function enter(group, item) {
+    if (isStill() || item.animate.kind === 'appear') return Promise.resolve();
+    const inside = insideOf(group, item);
+    inside.style.transformBox = item.animate.kind === 'wipe' ? 'fill-box' : '';
+    const frames = item.animate.kind === 'fly' ? [{ translate: below(item) }, { translate: '0 0' }] : EFFECTS[item.animate.kind];
+    return finished(inside.animate(frames, { duration: 500, easing: EASE, fill: 'backwards' }));
+  }
+
+  // Each of these starts and ends with the look the thing has at rest.
+  const POINTS_OUT = {
+    pulse: [[{ scale: 1.15, offset: 0.5 }], 500],
+    spin: [[{ rotate: '0deg' }, { rotate: '360deg' }], 1000],
+    grow: [[{ scale: 1, offset: 0 }], 700],
+    teeter: [[0, 4, -4, 4, -4, 0].map(turn => ({ rotate: `${turn}deg` })), 800],
+    dim: [[{ opacity: 1, offset: 0 }], 400]
+  };
+  const GOES = {
+    fade: [{ opacity: 0, offset: 1 }],
+    wipe: [{ clipPath: 'inset(0)' }, { clipPath: 'inset(0 0 0 100%)' }],
+    zoom: [{ scale: 0, opacity: 0, offset: 1 }]
+  };
+  async function leave(group, item, { kind }) {
+    const hide = () => (group.style.visibility = 'hidden');
+    if (isStill() || kind === 'disappear') {
+      hide();
+      return;
+    }
+    group.style.visibility = '';
+    const inside = insideOf(group, item);
+    inside.style.transformBox = kind === 'wipe' ? 'fill-box' : '';
+    const frames = kind === 'fly' ? [{ translate: below(item), offset: 1 }] : GOES[kind];
+    const going = inside.animate(frames, { duration: 500, easing: EASE, fill: 'forwards' });
+    try {
+      await going.finished;
+    } catch {
+      return; // The show went on before it was gone.
+    }
+    hide();
+    going.cancel();
+  }
+  function travel(group, act) {
+    const points = window.BrightdeskSlideMotion.pathPoints(act).map(([x, y]) => ({ translate: `${x}px ${y}px` }));
+    return finished(group.animate(points, { duration: 1500, easing: EASE }));
+  }
+  // Plays one effect of one thing. `what` is in, emphasis, path or exit.
+  function play(group, item, what) {
+    if (what === 'in') return enter(group, item);
+    const act = item.acts[what];
+    if (what === 'exit') return leave(group, item, act);
+    if (isStill()) return Promise.resolve();
+    if (what === 'path') return travel(group, act);
+    const inside = insideOf(group, item);
+    inside.style.transformBox = '';
+    const [frames, duration] = POINTS_OUT[act.kind];
+    return finished(inside.animate(frames, { duration, easing: EASE }));
+  }
+  // How a thing looks once the effects up to now are over.
+  function rest(group, item, events) {
+    const has = (what, kind) => events.find(event => event.what === what && (!kind || event.effect.kind === kind))?.effect;
+    const inside = insideOf(group, item);
+    for (const part of [group, inside]) part.getAnimations().forEach(animation => animation.cancel());
+    const moved = has('path');
+    group.style.translate = moved && moved.kind !== 'loop' ? `${moved.dx}px ${moved.dy}px` : '';
+    inside.style.scale = has('emphasis', 'grow') ? '1.5' : '';
+    inside.style.opacity = has('emphasis', 'dim') ? '0.5' : '';
   }
   // Shows the things of one step, with their effects when the show moves forward.
-  function showStep(stage, slide, step, { play = false } = {}) {
+  function showStep(stage, slide, step, { play: isPlaying = false } = {}) {
     const motion = window.BrightdeskSlideMotion;
-    const entering = [];
+    const running = [];
+    const events = motion.eventsOf(slide);
     groupsOf(stage).forEach((group, index) => {
       const item = slide.objects[index];
+      const own = events.filter(event => event.item === item);
       if (!item) return;
-      const isShown = motion.isShown(slide, item, step);
-      const wasHidden = group.style.visibility === 'hidden';
-      group.style.visibility = isShown ? '' : 'hidden';
-      if (play && isShown && wasHidden) entering.push(enter(group, item));
+      if (item.acts)
+        rest(
+          group,
+          item,
+          own.filter(event => event.step <= step)
+        );
+      group.style.visibility = motion.isShown(slide, item, step) ? '' : 'hidden';
+      if (isPlaying) for (const event of own) if (event.step === step) running.push(play(group, item, event.what));
     });
-    return Promise.allSettled(entering);
+    return Promise.allSettled(running);
   }
 
   window.BrightdeskSlideMotionView = Object.freeze({
     change,
     showStep,
-    enter,
+    play,
     groupsOf
   });
 })();
