@@ -27,6 +27,16 @@
     const to = Math.min(slides.length - 1, Math.max(0, current + step));
     if (to !== current) reorderSlide(current, to);
   }
+  // Tab goes round everything on the slide, as it does in other presentation programs.
+  function chooseNext(by) {
+    const objects = activeDoc().slides[activeDoc().current].objects || [];
+    if (!objects.length) return;
+    const now = objects.findIndex(object => object.id === state.selectedSlideObjectId);
+    const start = by > 0 ? -1 : 0;
+    selectSlideShape(objects[((now < 0 ? start : now) + by + objects.length) % objects.length].id);
+    renderToolbar();
+  }
+  const onSlide = event => event.target === document.body || Boolean(event.target.closest?.('#slide-wrap, #slides-wrap, .slide-stage'));
   function chooseAll() {
     const objects = activeDoc().slides[activeDoc().current].objects || [];
     if (!objects.length) return;
@@ -71,6 +81,8 @@
         { keys: 'Mod+Shift+]', does: 'Bring forward', press: 'Bring forward' },
         { keys: 'Mod+Shift+[', does: 'Send backward', press: 'Send backward' },
         { keys: 'Mod+A', does: 'Choose everything on the slide', run: chooseAll, notWriting: true },
+        { keys: 'Tab', does: 'Choose the next thing on the slide', run: () => chooseNext(1), notWriting: true, when: onSlide },
+        { keys: 'Shift+Tab', does: 'Choose the thing before', run: () => chooseNext(-1), notWriting: true, when: onSlide },
         { keys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], does: 'Move what is chosen', builtIn: true },
         { keys: 'Delete', does: 'Delete what is chosen', builtIn: true }
       ]
@@ -104,7 +116,10 @@
         { keys: 'Mod+F', does: 'Find', press: 'Find' },
         { keys: 'F7', does: 'Spelling', press: 'Spelling' },
         { keys: 'Shift+F9', does: 'Ruler', press: 'Ruler' },
-        { keys: 'Mod+Alt+O', does: 'Fit the slide to the window', press: 'Fit' }
+        { keys: 'Mod+Alt+O', does: 'Fit the slide to the window', press: 'Fit' },
+        { keys: ['Mod++', 'Mod+='], does: 'Zoom in', press: 'Zoom in' },
+        { keys: 'Mod+-', does: 'Zoom out', press: 'Zoom out' },
+        { keys: 'Mod+Shift+E', does: 'Email as text', press: 'Email text' }
       ]
     }
   ];
