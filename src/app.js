@@ -1540,7 +1540,7 @@ function importProject(data){
     }
     state.docs.slides.deckcraftModelJson = data.deckcraftModelJson;
     state.docs.slides.deckcraftSourceSnapshot = data.deckcraftSourceSnapshot
-      || deckcraftAdapter.createNativeSourceSnapshot(state.docs.slides.slides || []);
+      || deckcraftAdapter.createNativeSourceSnapshot(state.docs.slides.slides || [], data);
   }
 
   if(kind==='notes')state.docs.notes={title:data.title||'Imported note',text:data.text||''};

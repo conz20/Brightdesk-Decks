@@ -723,12 +723,13 @@ async function openOfficeFile(filePath) {
       const notes = await readPowerPointSpeakerNotes(zip, name);
       totalNotesBytes += Buffer.byteLength(notes, 'utf8');
       if (totalNotesBytes > MAX_PRESENTATION_NOTES_BYTES) throw new Error('The imported presentation speaker notes exceed the 1 MB total limit.');
+      const ownFont = read.fontFamily ? { fontFamily: read.fontFamily } : {};
       if (read.isKnown) {
         const { title, body, layout, textStyle, transition } = read;
-        fallbackSlides.push({ title, body, notes, layout, objects: importedObjects.objects, ...(textStyle ? { textStyle } : {}), ...(transition ? { transition } : {}) });
+        fallbackSlides.push({ title, body, notes, layout, objects: importedObjects.objects, ...ownFont, ...(textStyle ? { textStyle } : {}), ...(transition ? { transition } : {}) });
       } else {
         const texts = collectXmlText(parser.parse(xml.replace(/<p:graphicFrame>[^]*?<\/p:graphicFrame>/g, ''))).filter(Boolean);
-        fallbackSlides.push({ title: texts[0] || ('Slide ' + (fallbackSlides.length + 1)), body: texts.slice(1).join('\n'), notes, layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: importedObjects.objects });
+        fallbackSlides.push({ title: texts[0] || ('Slide ' + (fallbackSlides.length + 1)), body: texts.slice(1).join('\n'), notes, layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: importedObjects.objects, ...ownFont });
       }
       known.push(read.isKnown);
     }
@@ -743,7 +744,7 @@ async function openOfficeFile(filePath) {
         }
         slides = adapter.mapNativeSlideSummaries(deckcraftNativeImport.slides, slides);
         if (adapter.isCompleteNativeImport(deckcraftNativeImport) && deckcraftNativeImport.slides.length === slides.length) {
-          nativePayload = { nativeSlideSummaries: deckcraftNativeImport.slides, deckcraftModelJson: deckcraftNativeImport.presentationJson, deckcraftSourceSnapshot: adapter.createNativeSourceSnapshot(slides) };
+          nativePayload = { nativeSlideSummaries: deckcraftNativeImport.slides, deckcraftModelJson: deckcraftNativeImport.presentationJson, deckcraftSourceSnapshot: adapter.createNativeSourceSnapshot(slides, design) };
         } else {
           warnings.push('DeckCraft reported an incomplete or limited import. Brightdesk will use its editable compatibility exporter rather than re-exporting a partial native model.');
         }

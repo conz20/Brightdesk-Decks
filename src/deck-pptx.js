@@ -10,6 +10,7 @@ const content = require('./slide-content.js');
 const deckMotion = require('./deck-pptx-motion.js');
 const slideMaster = require('./slide-master.js');
 const slidesService = require('./slides-service.js');
+const slideTypography = require('./slide-typography.js');
 const textStyle = require('./slide-text-style.js');
 
 const nameOf = data => `pic-${crypto.createHash('sha256').update(data).digest('hex').slice(0, 32)}`;
@@ -183,7 +184,7 @@ function lookOf(body) {
   const run = at(paragraph, 'a:r', 0, 'a:rPr') || {};
   const lines = paragraph['a:pPr'] || {};
   const look = {};
-  if (run['@_sz']) look.size = Math.max(8, Math.min(96, Math.round(Number(run['@_sz']) / 100)));
+  if (run['@_sz']) look.size = Math.max(8, Math.min(96, Math.round(Number(run['@_sz']) / 50) / 2));
   for (const [name, key] of [
     ['bold', '@_b'],
     ['italic', '@_i']
@@ -204,6 +205,61 @@ function ownLook(look, part, layout, { background, ink, titleInk }) {
   const usualInk = part === 'title' ? titleInk : ink;
   const isOwn = ([name, value]) => value !== usual[name] && !(name === 'colour' && (value === usualInk || !deckMotion.canBeRead(value, background)));
   return Object.fromEntries(Object.entries(look).filter(isOwn));
+}
+
+// PowerPoint keeps three fonts for the same words: one for Latin letters, one for Chinese, Japanese
+// and Korean, and one for scripts such as Arabic, Hebrew, Hindi and Thai. The words decide which is used.
+const EAST_ASIAN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Bopomofo}]/u;
+const COMPLEX =
+  /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Gurmukhi}\p{Script=Gujarati}\p{Script=Oriya}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Kannada}\p{Script=Malayalam}\p{Script=Sinhala}\p{Script=Thai}\p{Script=Lao}\p{Script=Tibetan}\p{Script=Myanmar}\p{Script=Khmer}]/u;
+const ROLES = { title: 'title', ctrTitle: 'title', body: 'body', subTitle: 'body', obj: 'body' };
+const firstLevel = style => at(style, 'a:lvl1pPr', 'a:defRPr');
+
+// The choice nearest to the words wins: the words, their box, the slide layout, the master, then the theme.
+function fontOf(body, design, role) {
+  const run = (body?.['a:p'] || []).flatMap(item => item?.['a:r'] || []).find(item => plain(item['a:t']).trim());
+  const words = plain(run?.['a:t']);
+  const places = [run?.['a:rPr'], firstLevel(body?.['a:lstStyle']), ...(design.styles[role] || [])];
+  const find = script => {
+    const chosen = places.map(place => at(place, `a:${script}`, '@_typeface')).find(Boolean) || (role === 'title' ? '+mj' : '+mn');
+    const [, part] = /^\+(mj|mn)/.exec(chosen) || [];
+    return part ? at(design.fonts, part === 'mj' ? 'a:majorFont' : 'a:minorFont', `a:${script}`, '@_typeface') : chosen;
+  };
+  const own = EAST_ASIAN.test(words) ? find('ea') : COMPLEX.test(words) ? find('cs') : null;
+  return slideTypography.normalizeFontFamily(own || find('latin'));
+}
+
+// The fonts a slide takes from its layout, master and theme. Slides share these, so each is read once for a file.
+const designsRead = new WeakMap();
+async function readFontDesign(zip, links) {
+  if (!designsRead.has(zip)) designsRead.set(zip, new Map());
+  const known = designsRead.get(zip);
+  const linked = (from, folder) => [...from.values()].find(target => target.includes(`/${folder}/`));
+  const open = async part => {
+    const file = part && zip.file(part);
+    return file && (file._data?.uncompressedSize || 0) <= 4 * 1024 * 1024 ? parse(await file.async('string')) : {};
+  };
+  const layout = linked(links, 'slideLayouts') || '';
+  if (!known.has(layout)) {
+    const master = layout ? linked(await readLinks(zip, layout), 'slideMasters') : '';
+    const theme = master ? linked(await readLinks(zip, master), 'theme') : '';
+    const layoutXml = at(await open(layout), 'p:sldLayout');
+    const masterXml = at(await open(master), 'p:sldMaster');
+    const boxIn = (xml, role) =>
+      (at(xml, 'p:cSld', 'p:spTree', 'p:sp') || []).find(shape => {
+        const holder = at(shape, 'p:nvSpPr', 'p:nvPr', 'p:ph');
+        return holder !== undefined && ROLES[holder['@_type'] || 'body'] === role;
+      });
+    const stylesFor = role => [
+      ...[layoutXml, masterXml].map(xml => firstLevel(at(boxIn(xml, role), 'p:txBody', 'a:lstStyle'))),
+      firstLevel(at(masterXml, 'p:txStyles', `p:${role}Style`))
+    ];
+    known.set(layout, {
+      fonts: at(await open(theme), 'a:theme', 'a:themeElements', 'a:fontScheme'),
+      styles: { title: stylesFor('title'), body: stylesFor('body') }
+    });
+  }
+  return known.get(layout);
 }
 
 async function readLinks(zip, part) {
@@ -337,6 +393,8 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
     }
   }
   const links = await readLinks(zip, part);
+  const fontDesign = await readFontDesign(zip, links);
+  const fonts = {};
   const found = [];
   let skipped = 0;
   const places = {};
@@ -368,18 +426,13 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
         ? own[1] === PART_NAMES.title
           ? 'title'
           : 'body'
-        : {
-            title: 'title',
-            ctrTitle: 'title',
-            body: 'body',
-            subTitle: 'body',
-            obj: 'body'
-          }[kind];
+        : ROLES[kind];
       isKnown = true;
       if (own) layout = own[2];
       else if (kind === 'ctrTitle') layout = 'title-slide';
       if (!role) continue;
       const words = linesOf(body);
+      if (words.trim()) fonts[role] ??= fontOf(body, fontDesign, role);
       places[role] = places[role] ? { ...places[role], words: `${places[role].words}\n${words}` } : { words, look: lookOf(body) };
       continue;
     }
@@ -392,12 +445,15 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
       if (!isBox) shapesOnly.push(bare);
     }
     if (!words.trim()) continue;
+    const font = fontOf(body, fontDesign, 'box');
+    fonts.box ??= font;
     const wordLook = lookOf(body);
     if (wordLook.colour && (wordLook.colour === look.ink || !deckMotion.canBeRead(wordLook.colour, fill || look.background))) delete wordLook.colour;
     add(id, 'text', readTransform(shape['p:spPr'], slideSize), {
       text: words.slice(0, 20000),
       size: 18,
       ...wordLook,
+      ...(font ? { font } : {}),
       fill: !isBox && form && form !== 'rect' ? null : fill,
       label: name || 'Text box'
     });
@@ -457,12 +513,19 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
   if (!isKnown && found.length && !/<a:t>/.test(xml.replace(/<p:graphicFrame>[^]*?<\/p:graphicFrame>/g, ''))) isKnown = true;
   if (!isKnown && /<p:spTree>/.test(xml) && !(tree['p:sp'] || []).length && !found.length) isKnown = true;
 
-  if (!isKnown) return { found, skipped, isKnown };
+  // The slide takes the font of its main text. A title or text box with another font keeps its own.
+  // What the slide would show anyway is left out, so it still follows the slide master.
+  const font = fonts.body || fonts.title || fonts.box || null;
+  const fontFamily = font === (design?.master?.font || 'Inter') ? null : font;
+  for (const item of found) if (item.type === 'text' && item.given.font === font) delete item.given.font;
+
+  if (!isKnown) return { found, skipped, isKnown, fontFamily };
   if (!slidesService.SLIDE_LAYOUTS.includes(layout)) layout = places.body ? 'title-and-content' : places.title ? 'title-only' : 'blank';
   const style = {};
   for (const role of ['title', 'body']) {
     if (!places[role]) continue;
     const own = ownLook(places[role].look, role, layout, look);
+    if (fonts[role] && fonts[role] !== font) own.font = fonts[role];
     if (Object.keys(own).length) style[role] = own;
   }
   return {
@@ -470,6 +533,7 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
     skipped,
     isKnown,
     layout,
+    fontFamily,
     title: places.title?.words || '',
     body: places.body?.words || '', ...(transition ? { transition } : {}), ...(Object.keys(style).length ? { textStyle: style } : {})
   };

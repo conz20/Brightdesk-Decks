@@ -15,7 +15,8 @@
   const isMaybeColour = value => value === null || isColour(value);
   const isSwitch = value => typeof value === 'boolean';
   const isPicture = value => typeof value === 'string' && PICTURE_ID.test(value);
-  const isSize = value => Number.isInteger(value) && value >= 8 && value <= 120;
+  const isFont = value => typeof value === 'string' && /^[\p{L}\p{N}][\p{L}\p{N} .&+_-]{0,79}$/u.test(value);
+  const isSize = value => typeof value === 'number' && Number.isInteger(value * 2) && value >= 8 && value <= 120;
   const isWords = most => value => typeof value === 'string' && value.length <= most;
   const isCells = value =>
     Array.isArray(value) &&
@@ -59,7 +60,9 @@
         colour: isMaybeColour,
         fill: isMaybeColour,
         align: value => ['left', 'center', 'right'].includes(value),
-        list: value => [null, 'bullet', 'number'].includes(value)
+        list: value => [null, 'bullet', 'number'].includes(value),
+        // Only a text box whose font differs from its slide has one.
+        font: isFont
       }
     },
     table: {
