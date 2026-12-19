@@ -114,6 +114,7 @@
       name: 'View and find',
       entries: [
         { keys: 'Mod+F', does: 'Find', press: 'Find' },
+        { keys: 'Mod+H', does: 'Find and replace', press: 'Replace' },
         { keys: 'F7', does: 'Spelling', press: 'Spelling' },
         { keys: 'Shift+F9', does: 'Ruler', press: 'Ruler' },
         { keys: 'Mod+Alt+O', does: 'Fit the slide to the window', press: 'Fit' },

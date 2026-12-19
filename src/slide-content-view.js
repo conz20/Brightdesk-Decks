@@ -1,0 +1,160 @@
+// Draws pictures, text boxes, tables, charts and videos. The editor, small pictures, slide show, paper and PDF all use this.
+(() => {
+  'use strict';
+
+  const SVG = 'http://www.w3.org/2000/svg';
+  const CHART_SCALE = 1.6;
+  const content = window.BrightdeskSlideContent;
+  const charts = window.BrightdeskSheetCharts;
+  let readPicture = () => undefined;
+
+  const STYLES = `
+.slide-content-box { box-sizing: border-box; width: 100%; height: 100%; margin: 0; line-height: 1.2; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; }
+.slide-text-box { padding: 5px 10px; }
+.slide-text-box.has-list { padding-left: 10px; }
+.slide-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; color: #1f1f24; line-height: 1.2; }
+.slide-table td { box-sizing: border-box; padding: 4px 10px; border: 1px solid #fff; background: color-mix(in srgb, var(--table-accent) 9%, #fff); overflow: hidden; overflow-wrap: anywhere; text-align: left; vertical-align: middle; white-space: pre-wrap; }
+.slide-table tr:nth-child(even) td { background: color-mix(in srgb, var(--table-accent) 20%, #fff); }
+.slide-table.has-header tr:first-child td { color: #fff; background: var(--table-accent); font-weight: 700; }
+.slide-content-box[contenteditable], .slide-table [contenteditable] { cursor: text; outline: 0; user-select: text; }
+.slide-table [contenteditable]:focus { box-shadow: inset 0 0 0 2px #2b52c0; }
+.slide-chart { --chart-ink: currentColor; --chart-quiet: currentColor; --chart-grid: rgb(128 128 128 / .28); --chart-axis: rgb(128 128 128 / .7); --chart-surface: var(--slide-surface, #fff); }`;
+  if (typeof CSSStyleSheet === 'function') {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(STYLES);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  }
+
+  function svg(name, values = {}) {
+    const element = document.createElementNS(SVG, name);
+    for (const [key, value] of Object.entries(values)) element.setAttribute(key, String(value));
+    return element;
+  }
+  function page(object, child) {
+    const holder = svg('foreignObject', {
+      x: 0,
+      y: 0,
+      width: object.width,
+      height: object.height
+    });
+    holder.append(child);
+    return holder;
+  }
+  function missing(object, words) {
+    const place = svg('g');
+    const text = svg('text', {
+      x: object.width / 2,
+      y: object.height / 2,
+      fill: '#5c5c66',
+      'font-size': 18,
+      'text-anchor': 'middle'
+    });
+    text.textContent = words;
+    place.append(
+      svg('rect', {
+        width: object.width,
+        height: object.height,
+        fill: '#e9e9ee'
+      }),
+      text
+    );
+    return place;
+  }
+  const image = (object, data) =>
+    svg('image', {
+      width: object.width,
+      height: object.height,
+      preserveAspectRatio: 'none',
+      href: data
+    });
+
+  const DRAW = {
+    picture(object) {
+      const data = readPicture(object.picture);
+      return data ? image(object, data) : missing(object, 'This picture could not be found');
+    },
+    video(object, { playing }) {
+      const data = readPicture(object.video);
+      const poster = object.poster && readPicture(object.poster);
+      if (playing && data) {
+        const player = document.createElement('video');
+        Object.assign(player, {
+          src: data,
+          controls: true,
+          autoplay: true,
+          playsInline: true
+        });
+        if (poster) player.poster = poster;
+        player.style.cssText = 'display:block;width:100%;height:100%;background:#000;object-fit:contain;pointer-events:auto';
+        // A click on the video is for the video, not for the next slide.
+        for (const name of ['click', 'pointerdown', 'keydown']) player.addEventListener(name, event => event.stopPropagation());
+        return page(object, player);
+      }
+      const place = svg('g');
+      place.append(
+        poster
+          ? image(object, poster)
+          : svg('rect', {
+              width: object.width,
+              height: object.height,
+              fill: '#1f1f24'
+            })
+      );
+      const size = Math.min(object.width, object.height, 180) * 0.22;
+      const [x, y] = [object.width / 2, object.height / 2];
+      place.append(
+        svg('circle', {
+          cx: x,
+          cy: y,
+          r: size,
+          fill: '#000',
+          'fill-opacity': 0.6
+        }),
+        svg('path', {
+          d: `M${x - size * 0.35} ${y - size * 0.5}L${x + size * 0.55} ${y}L${x - size * 0.35} ${y + size * 0.5}Z`,
+          fill: '#fff'
+        })
+      );
+      return place;
+    },
+    text(object) {
+      const box = document.createElement('div');
+      window.BrightdeskSlideTextStyle.paint(box, object, object.text);
+      box.className = `slide-content-box slide-text-box${object.list ? ' has-list' : ''}`;
+      box.style.fontSize = `${(object.size * 4) / 3}px`;
+      box.style.background = object.fill || 'none';
+      return page(object, box);
+    },
+    table(object) {
+      const table = document.createElement('table');
+      table.className = `slide-table${object.header ? ' has-header' : ''}`;
+      table.style.setProperty('--table-accent', object.accent);
+      table.style.fontSize = `${(object.size * 4) / 3}px`;
+      for (const row of object.cells) {
+        const line = table.insertRow();
+        for (const words of row) line.insertCell().textContent = words;
+      }
+      return page(object, table);
+    },
+    chart(object) {
+      const size = {
+        width: object.width / CHART_SCALE,
+        height: object.height / CHART_SCALE
+      };
+      const markup = charts.draw({ type: object.kind, title: object.title }, content.chartData(object), size);
+      const drawing = document.importNode(new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement, true);
+      drawing.setAttribute('width', object.width);
+      drawing.setAttribute('height', object.height);
+      drawing.setAttribute('class', 'slide-chart');
+      return drawing;
+    }
+  };
+
+  window.BrightdeskSlideContentView = Object.freeze({
+    draw: (object, choices = {}) => DRAW[object.type](object, choices),
+    // The editor reads pictures from this computer, and the slide show from what it was given.
+    readPicturesFrom(read) {
+      readPicture = read;
+    }
+  });
+})();

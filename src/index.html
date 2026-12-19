@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; font-src 'self' brightdesk-font:; connect-src 'none'; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; font-src 'self' brightdesk-font:; media-src data:; connect-src 'none'; object-src 'none'; base-uri 'self';">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
   <title>Brightdesk Decks</title>
@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="vendor/brightdesk-design-system/placeholder.css" />
   <link rel="stylesheet" href="frame/frame-window.css" media="screen" />
   <link rel="stylesheet" href="decks-window.css" media="screen" />
+  <link rel="stylesheet" href="deck-tools.css" media="screen" />
   <link rel="stylesheet" href="frame/frame-print.css" media="print" />
   <link rel="stylesheet" href="decks-print.css" media="print" />
 </head>
@@ -131,9 +132,15 @@
   <script src="vendor/brightdesk-common-libs/shape-geometry.js"></script>
   <script src="slide-object-transform-service.js"></script>
   <script src="slide-shapes-renderer.js"></script>
+  <script src="sheet-charts.js"></script>
+  <script src="slide-content.js"></script>
+  <script src="slide-motion.js"></script>
   <script src="slide-objects-service.js"></script>
   <script src="vendor/deckcraft/easing.js"></script>
   <script src="slide-text-style.js"></script>
+  <script src="slide-content-view.js"></script>
+  <script src="slide-master.js"></script>
+  <script src="slide-motion-view.js"></script>
   <script src="slides-service.js"></script>
   <script src="slide-typography.js"></script>
   <script src="deckcraft-presentation-adapter.js"></script>
@@ -151,6 +158,9 @@
   <script src="deck-rulers.js"></script>
   <script src="decks-print-layouts.js"></script>
   <script src="decks-handouts-window.js"></script>
+  <script src="deck-pictures.js"></script>
+  <script src="deck-tools.js"></script>
+  <script src="deck-motion-tools.js"></script>
   <script src="decks-window.js"></script>
   <script src="frame/shortcuts.js"></script>
   <script src="decks-shortcuts.js"></script>

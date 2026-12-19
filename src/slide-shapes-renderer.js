@@ -19,12 +19,13 @@
         && (shape.startX !== shape.endX || shape.startY !== shape.endY)
         && COLOUR.test(shape.stroke) && Number.isFinite(shape.strokeWidth) && shape.strokeWidth >= 0 && shape.strokeWidth <= 24;
     }
-    if (!['rectangle', 'ellipse', 'polygon', 'star'].includes(shape.type)) return false;
+    const isContent = root.BrightdeskSlideContent?.isContent(shape.type) === true;
+    if (!isContent && !['rectangle', 'ellipse', 'polygon', 'star'].includes(shape.type)) return false;
     if (![shape.x, shape.y, shape.width, shape.height].every(value => typeof value === 'number' && Number.isFinite(value))) return false;
     if (shape.x < 0 || shape.y < 0 || shape.width <= 0 || shape.height <= 0
       || shape.x + shape.width > WIDTH || shape.y + shape.height > HEIGHT) return false;
     if (shape.rotation !== undefined && (!Number.isFinite(shape.rotation) || shape.rotation < -180 || shape.rotation > 180)) return false;
-    return COLOUR.test(shape.fill) && COLOUR.test(shape.stroke)
+    return isContent || COLOUR.test(shape.fill) && COLOUR.test(shape.stroke)
       && Number.isFinite(shape.strokeWidth) && shape.strokeWidth >= 0 && shape.strokeWidth <= 24;
   }
 
@@ -148,7 +149,15 @@
     }
 
     group.setAttribute('transform', groupTransform(shape));
-    const path = createElement('path', {
+    const isContent = root.BrightdeskSlideContent?.isContent(shape.type) === true;
+    if (isContent) {
+      group.append(root.BrightdeskSlideContentView.draw(shape, { playing: options.playing === true }));
+      if (options.interactive !== true && !selected) return;
+    }
+    // A clear sheet over a picture or table takes the clicks, so it moves like any shape.
+    const path = isContent
+      ? createElement('rect', { width: shape.width, height: shape.height, fill: 'transparent', 'pointer-events': 'all' })
+      : createElement('path', {
       d: createPath(shape),
       fill: shape.fill,
       stroke: shape.stroke,
@@ -165,6 +174,11 @@
       path.setAttribute('aria-pressed', selected ? 'true' : 'false');
       if (selected) path.classList.add('is-selected');
       path.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && selected && isContent && typeof options.onEdit === 'function') {
+          event.preventDefault();
+          options.onEdit(shape.id);
+          return;
+        }
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
           if (typeof options.onSelect === 'function') options.onSelect(shape.id, event);
@@ -247,6 +261,10 @@
     group.append(rotate);
   }
 
+  let lastPress = { id: null, time: 0 };
+  // The audience gets shapes without names, and none of those is ever chosen.
+  const isChosen = (shape, { selectedId, selectedIds }) => shape.id !== undefined && (shape.id === selectedId || (Array.isArray(selectedIds) && selectedIds.includes(shape.id)));
+
   function renderSlideShapes(container, shapes, options = {}) {
     if (!container || typeof container.append !== 'function') return null;
     const previous = container.querySelector(':scope > .slide-shapes-layer');
@@ -268,11 +286,13 @@
     for (const shape of shapes.slice(0, 100)) {
       if (!safeShape(shape)) continue;
       const group = createElement('g', { 'data-shape-id': shape.id });
-      const selected = shape.id === options.selectedId || (Array.isArray(options.selectedIds) && options.selectedIds.includes(shape.id));
+      const selected = isChosen(shape, options);
       drawShapeGroup(group, shape, selected, {
         interactive,
         onSelect: options.onSelect,
-        onTransform: options.onTransform
+        onTransform: options.onTransform,
+        onEdit: options.onEdit,
+        playing: options.playing
       });
       groups.set(shape.id, group);
       svg.append(group);
@@ -296,7 +316,10 @@
         const handleNode = target.closest && target.closest('[data-transform-handle]');
         const handle = handleNode ? handleNode.getAttribute('data-transform-handle') : null;
 
-        const alreadySelected = shape.id === options.selectedId || (Array.isArray(options.selectedIds) && options.selectedIds.includes(shape.id));
+        // The slide is drawn again after the first press, so a double click is counted here.
+        const isSecond = !handle && lastPress.id === shape.id && event.timeStamp - lastPress.time < 500;
+        lastPress = { id: shape.id, time: event.timeStamp };
+        const alreadySelected = isChosen(shape, options);
         if (event.shiftKey || event.ctrlKey || event.metaKey) {
           if (typeof options.onSelect === 'function') options.onSelect(shape.id, event);
           return;
@@ -320,6 +343,7 @@
           action,
           handle,
           group,
+          isSecond,
           lastPatch: null
         };
         if (typeof svg.setPointerCapture === 'function' && event.pointerId !== undefined) {
@@ -349,13 +373,15 @@
         } else if (gesture.action === 'move') {
           patch = transforms.moveShapeFromPointer(gesture.original, gesture.start, current);
         } else if (gesture.action === 'resize') {
-          patch = transforms.resizeShapeFromPointer(gesture.original, gesture.handle, gesture.start, current);
+          patch = transforms.resizeShapeFromPointer(gesture.original, gesture.handle, gesture.start, current, { keepShape: ['picture', 'video'].includes(gesture.original.type) });
         } else {
           patch = { rotation: transforms.rotateShapeFromPointer(gesture.original, gesture.start, current) };
         }
         const preview = { ...gesture.original, ...patch };
         gesture.lastPatch = patch;
-        drawShapeGroup(gesture.group, preview, true, { interactive: false });
+        // Moving and turning only change the place, so large pictures stay smooth.
+        if (gesture.original.type !== 'connector' && gesture.action !== 'resize') gesture.group.setAttribute('transform', groupTransform(preview));
+        else drawShapeGroup(gesture.group, preview, true, { interactive: false });
         if (typeof options.onPreview === 'function') options.onPreview(gesture.id, preview);
       }
 
@@ -369,14 +395,17 @@
           drawShapeGroup(completed.group, completed.original, true, {
             interactive,
             onSelect: options.onSelect,
-            onTransform: options.onTransform
+            onTransform: options.onTransform,
+            onEdit: options.onEdit
           });
         }
         if (event && event.pointerId !== undefined && typeof svg.releasePointerCapture === 'function') {
           try { if (svg.hasPointerCapture(event.pointerId)) svg.releasePointerCapture(event.pointerId); } catch { /* Ignore unavailable capture. */ }
         }
+        if (commit && completed.isSecond && !completed.lastPatch && typeof options.onEdit === 'function') options.onEdit(completed.id);
       }
 
+      
       svg.addEventListener('pointerdown', startGesture);
       svg.addEventListener('pointermove', updateGesture);
       svg.addEventListener('pointerup', event => finishGesture(event, true));
