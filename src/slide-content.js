@@ -1,9 +1,10 @@
 // Pictures, text boxes, tables, charts and videos on a slide: what each one may hold.
 ((root, factory) => {
-  const api = factory(typeof module === 'object' && module.exports ? require('./sheet-charts.js') : root.BrightdeskSheetCharts);
+  const isNode = typeof module === 'object' && module.exports;
+  const api = factory(isNode ? require('./sheet-charts.js') : root.BrightdeskSheetCharts, isNode ? require('./shape-library.js') : root.BrightdeskShapeLibrary);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BrightdeskSlideContent = api;
-})(typeof window === 'undefined' ? globalThis : window, charts => {
+})(typeof window === 'undefined' ? globalThis : window, (charts, shapes) => {
   'use strict';
 
   const MAX_ROWS = 60;
@@ -24,12 +25,39 @@
     value.length <= MAX_ROWS &&
     value.every(row => Array.isArray(row) && row.length >= 1 && row.length <= MAX_COLUMNS && row.length === value[0].length && row.every(isWords(2000)));
 
+  // How much of each side of a picture is cut away.
+  const isCrop = value =>
+    value !== null &&
+    typeof value === 'object' &&
+    Object.keys(value).length === 4 &&
+    ['left', 'top', 'right', 'bottom'].every(side => typeof value[side] === 'number' && value[side] >= 0 && value[side] < 1) &&
+    value.left + value.right <= 0.98 &&
+    value.top + value.bottom <= 0.98;
+  const isForm = value => typeof value === 'string' && shapes.has(value);
+
   const KINDS = {
+    form: {
+      name: 'Shape',
+      size: [280, 180],
+      start: { fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3, text: '', size: 18, bold: false, italic: false, colour: null },
+      rules: {
+        form: isForm,
+        fill: isMaybeColour,
+        stroke: isColour,
+        strokeWidth: value => typeof value === 'number' && value >= 0 && value <= 24,
+        text: isWords(2000),
+        size: isSize,
+        bold: isSwitch,
+        italic: isSwitch,
+        colour: isMaybeColour,
+        font: isFont
+      }
+    },
     picture: {
       name: 'Picture',
       size: [480, 320],
       start: {},
-      rules: { picture: isPicture }
+      rules: { picture: isPicture, crop: isCrop, mask: isForm }
     },
     video: {
       name: 'Video',
@@ -109,7 +137,7 @@
   const TYPES = Object.freeze(Object.keys(KINDS));
   const isContent = type => Object.hasOwn(KINDS, type);
   const fieldsOf = type => Object.keys(KINDS[type].rules);
-  const needed = { picture: ['picture'], video: ['video'] };
+  const needed = { form: ['form'], picture: ['picture'], video: ['video'] };
 
   function check(object) {
     const { name, rules, start } = KINDS[object.type];
@@ -210,7 +238,7 @@
     return count;
   }
   const wordsOf = item => {
-    if (item.type === 'text') return item.text;
+    if (item.type === 'text' || item.type === 'form') return item.text;
     if (item.cells) return [item.title, ...item.cells.map(row => row.join('\t'))].filter(Boolean).join('\n');
     return '';
   };

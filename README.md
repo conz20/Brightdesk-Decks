@@ -92,11 +92,17 @@ These are configured build targets, not confirmation that a package has passed i
 - **Charts**: column, stacked column, bar, line, area, pie, doughnut and scatter, with their own small table of numbers. Cells copied from a spreadsheet can be pasted in.
 - **Videos** (MP4 and WebM, up to 24 MB) that play when their slide is shown.
 - **Find and replace** in titles, text, notes, text boxes, tables and charts, and two more slide layouts: Title only and Blank.
+- **More than 150 shapes** with words inside, in a gallery with a search box: arrows, flowchart shapes, stars, banners, callouts and more. Change one shape into another and keep its words and colours.
+- **Lines that stay joined**: straight, elbow and curved lines with arrows at either end. Drag an end onto the side of something and the line follows when you move it.
+- **Crop pictures** by dragging, to fixed proportions, or into any shape. Nothing is thrown away, so you can bring the rest back.
+- **Links** on anything you can choose: click it in the slide show to go to another slide, end the show, or show a web or email address with a button to copy it. PowerPoint files keep the links. Decks itself does not go online.
+- **Comments** on slides, with answers and Resolve. The audience never sees them.
+- **Sections** for long presentations: name them, close them, move them, or delete them with their slides.
 - **Transitions**: Morph, Fade, Push, Wipe, Split, Cover, Uncover and Zoom, with their own time and a preview. Morph moves the things a slide shares with the slide before. Duplicate a slide and move things on the copy.
 - **Animations**: things come in on a click with Appear, Fade, Fly in, Wipe or Zoom, in the order you choose. A small number on the slide shows the order. People who ask their computer for less movement see no movement.
 - **Slide master**: one background, title colour, text colour, font, footer, date, slide number and logo for every slide.
 - Save every slide as a PNG picture from File, then Export.
-- PowerPoint files keep all of these as real PowerPoint pictures, text boxes, tables, charts, videos, transitions, animations and slide master, and Decks reads them back. The title and text of a slide made in PowerPoint keep their size, colour and alignment.
+- PowerPoint files keep all of these as real PowerPoint pictures, shapes, joined lines, text boxes, tables, charts, videos, links, comments, sections, transitions, animations and slide master, and Decks reads them back. The title and text of a slide made in PowerPoint keep their size, colour and alignment.
 - See rulers in centimetres along the top and left of the slide. Turn them on or off in the View tab.
 - Right-click the bottom bar to choose what it shows. Tick or untick slide number, word count, Caps Lock, Num Lock, Notes, view shortcuts and zoom. The choice is remembered on this device.
 - Words sit in the same place and at the same size on the screen, in a PDF and in the PowerPoint file. A PDF has one slide on each page.

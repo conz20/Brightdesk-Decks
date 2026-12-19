@@ -162,6 +162,7 @@
     pane.hidden = !selectedSlideObject();
     workspace.classList.toggle('has-pane', !pane.hidden);
     workspace.append(pane);
+    window.BrightdeskDeckExtras.arrange({ workspace, stage, pane });
 
     const doc = deck();
     workspace.querySelectorAll('.slide-thumbnail-item').forEach((item, index) => {
@@ -435,27 +436,15 @@
   }
 
   const SHAPES = [
-    ['rectangle', 'Rectangle', () => insertSlideShape('rectangle')],
+    ['rectangle', 'Rectangle'],
     ['ellipse', 'Ellipse', () => insertSlideShape('ellipse')],
-    [
-      'triangle',
-      'Triangle',
-      () =>
-        insertSlideShape('polygon', {
-          sides: 3,
-          label: t('slides.shapeTriangle')
-        })
-    ],
+    ['triangle', 'Triangle', () => insertSlideShape('polygon', { sides: 3, label: t('slides.shapeTriangle') })],
     ['star', 'Star', () => insertSlideShape('star')],
-    [
-      'arrow',
-      'Arrow',
-      () => {
-        insertSlideConnector();
-        updateSelectedSlideShape(state.selectedSlideObjectId, { endArrow: true });
-      }
-    ]
-  ];
+    ['line', 'Line'],
+    ['arrow', 'Arrow'],
+    ['elbow', 'Elbow arrow']
+  ].map(([icon, caption, pick]) => [icon, caption, pick || (() => window.BrightdeskDeckExtras.insertForm(caption))]);
+  const openShapes = () => window.BrightdeskDeckExtras.openShapes();
 
   const colours = (button, caption, key) =>
     menu(
@@ -472,18 +461,7 @@
     );
 
   function addShapeStyles(toolbar, item) {
-    large(
-      group(toolbar, 'Insert shapes'),
-      'rectangle',
-      'Shapes',
-      button =>
-        menu(
-          button,
-          'Shapes',
-          SHAPES.map(([, caption, pick]) => ({ caption, pick }))
-        ),
-      { menu: true }
-    );
+    large(group(toolbar, 'Insert shapes'), 'rectangle', 'Shapes', openShapes);
     const styles = stack(group(toolbar, 'Shape styles'));
     tool(styles, {
       icon: 'fill',
@@ -547,20 +525,10 @@
         action: deleteSlide,
         disabled: deck().slides.length < 2
       });
+      window.BrightdeskDeckExtras.addSectionTool(stack(slides));
       addFontTools(toolbar);
       const drawing = group(toolbar, 'Drawing');
-      large(
-        drawing,
-        'rectangle',
-        'Shapes',
-        button =>
-          menu(
-            button,
-            'Shapes',
-            SHAPES.map(([, caption, pick]) => ({ caption, pick }))
-          ),
-        { menu: true }
-      );
+      large(drawing, 'rectangle', 'Shapes', openShapes);
       const editing = group(toolbar, 'Editing');
       large(editing, 'find', 'Find', () => void findWords());
       large(editing, 'replace', 'Replace', window.BrightdeskDeckTools.replaceDialog);
@@ -577,6 +545,7 @@
       });
       const shapes = group(toolbar, 'Shapes');
       SHAPES.forEach(([icon, caption, action]) => large(shapes, icon, caption, action));
+      large(shapes, 'grid', 'All shapes', openShapes, { hint: 'More than 150 shapes, with a search box' });
       window.BrightdeskDeckTools.addInsertTools(toolbar);
       large(group(toolbar, 'Every slide'), 'pageNumber', 'Footer and number', window.BrightdeskDeckMotionTools.masterDialog);
     },
@@ -607,6 +576,7 @@
         dictionaries: state.installedDictionaries.length,
         words: 'the slides'
       });
+      window.BrightdeskDeckExtras.addCommentTools(toolbar);
     },
     view(toolbar) {
       frame.addAppearance(toolbar);
@@ -631,6 +601,7 @@
       if (own) own(toolbar, item);
       else addShapeStyles(toolbar, item);
 
+      window.BrightdeskDeckExtras.addLinkTool(group(toolbar, 'Links'));
       const arrange = group(toolbar, 'Arrange');
       large(arrange, 'forward', 'Bring forward', () => moveSelectedSlideShape('forward'));
       large(arrange, 'backward', 'Send backward', () => moveSelectedSlideShape('backward'));

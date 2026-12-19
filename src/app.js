@@ -920,6 +920,7 @@ function reorderSlide(fromIndex, toIndex) {
   const doc = activeDoc();
   try {
     doc.slides = slideService.moveSlide(doc.slides, fromIndex, toIndex);
+    window.BrightdeskSlideSections.settle(doc, fromIndex, toIndex);
     doc.current = toIndex;
     persist();
     renderSlides();
@@ -1505,7 +1506,7 @@ function exportPayload(){
   if(state.app==='pages')return {kind:'pages',title,html:editor.innerHTML,blocks:collectDocxBlocks()};
   if(state.app==='sheets')return {kind:'sheets',title,rows:doc.cells||[]};
   if(state.app==='slides')return {
-    kind:'slides', title, theme:state.slideTheme, slides:doc.slides||[], ...(doc.master ? { master: doc.master } : {}), pictures: window.BrightdeskDeckTools.collect(),
+    kind:'slides', title, theme:state.slideTheme, slides:doc.slides||[], ...(doc.master ? { master: doc.master } : {}), ...(doc.sections ? { sections: doc.sections } : {}), pictures: window.BrightdeskDeckTools.collect(),
     ...(typeof doc.deckcraftModelJson === 'string' ? { deckcraftModelJson: doc.deckcraftModelJson, deckcraftSourceSnapshot: doc.deckcraftSourceSnapshot } : {})
   };
   return {kind:'notes',title,text:$('notes-editor').value||''};
@@ -1527,7 +1528,7 @@ function importProject(data){
   if (!installedApp(kind)) { state.installedApps.push(kind); state.setupComplete = true; saveAppSetup(); }
   if(kind==='pages')state.docs.pages={title:data.title||'Imported document',html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`};
   if(kind==='sheets')state.docs.sheets={title:data.title||'Imported spreadsheet',cells:(data.cells||[]).map(row=>row.map(v=>String(v??'')))};
-  if(kind==='slides')state.docs.slides={title:data.title||'Imported presentation',slides:data.slides||clone(defaults.slides.slides),current:0,theme:data.theme||'paper',...(data.master?{master:data.master}:{})};
+  if(kind==='slides')state.docs.slides={title:data.title||'Imported presentation',slides:data.slides||clone(defaults.slides.slides),current:0,theme:data.theme||'paper',...(data.master?{master:data.master}:{}),...(data.sections?{sections:data.sections}:{})};
 
   if (typeof data.deckcraftModelJson === 'string') {
     const deckcraftAdapter = window.BrightdeskDeckCraftAdapter;

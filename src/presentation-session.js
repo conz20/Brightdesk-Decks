@@ -36,18 +36,24 @@ function preparePresentation(payload) {
   const slides = [];
   let notesBytes = 0;
   for (const slide of payload.slides) {
-    if (!isPlainObject(slide)
-      || (slide.title !== undefined && typeof slide.title !== 'string')
-      || (slide.body !== undefined && typeof slide.body !== 'string')
-      || (slide.notes !== undefined && typeof slide.notes !== 'string')
-      || (slide.id !== undefined && typeof slide.id !== 'string')
-      || (slide.fontFamily !== undefined && typeof slide.fontFamily !== 'string')
-      || (slide.layout !== undefined && !SLIDE_LAYOUTS.has(slide.layout))) {
+    if (
+      !isPlainObject(slide) ||
+      (slide.title !== undefined && typeof slide.title !== 'string') ||
+      (slide.body !== undefined && typeof slide.body !== 'string') ||
+      (slide.notes !== undefined && typeof slide.notes !== 'string') ||
+      (slide.id !== undefined && typeof slide.id !== 'string') ||
+      (slide.fontFamily !== undefined && typeof slide.fontFamily !== 'string') ||
+      (slide.layout !== undefined && !SLIDE_LAYOUTS.has(slide.layout))
+    ) {
       throw new Error('The presentation contains an invalid slide.');
     }
 
-    try { validateTextStyle(slide.textStyle); motion.checkTransition(slide.transition); }
-    catch { throw new Error('The presentation contains an invalid slide.'); }
+    try {
+      validateTextStyle(slide.textStyle);
+      motion.checkTransition(slide.transition);
+    } catch {
+      throw new Error('The presentation contains an invalid slide.');
+    }
 
     const notes = slide.notes || '';
     notesBytes += Buffer.byteLength(notes, 'utf8');
@@ -60,15 +66,15 @@ function preparePresentation(payload) {
       throw new Error('The presentation contains an invalid slide.');
     }
     const safeObjects = objects.map(shape => {
-      try { slideObjectsService.validateSlideObject(shape); }
-      catch { throw new Error('The presentation contains an invalid slide.'); }
+      try {
+        slideObjectsService.validateSlideObject(shape);
+      } catch {
+        throw new Error('The presentation contains an invalid slide.');
+      }
       return { ...shape, rotation: shape.rotation === undefined ? 0 : shape.rotation };
     });
 
-    const fontFamily = typeof slide.fontFamily === 'string'
-      && FONT_NAME_PATTERN.test(slide.fontFamily)
-      ? slide.fontFamily
-      : '';
+    const fontFamily = typeof slide.fontFamily === 'string' && FONT_NAME_PATTERN.test(slide.fontFamily) ? slide.fontFamily : '';
     slides.push({
       id: typeof slide.id === 'string' ? slide.id.slice(0, 100) : '',
       title: slide.title || '',
@@ -109,7 +115,7 @@ function prepareAudiencePresentation(snapshot) {
   const hasMorph = snapshot.slides.some(slide => slide.transition?.kind === 'morph');
   const extra = shape => {
     if (hasMorph && !numbers.has(shape.id)) numbers.set(shape.id, numbers.size + 1);
-    return { ...(shape.animate ? { animate: shape.animate } : {}), ...(hasMorph ? { key: numbers.get(shape.id) } : {}) };
+    return { ...(shape.animate ? { animate: shape.animate } : {}), ...(shape.link ? { link: true } : {}), ...(hasMorph ? { key: numbers.get(shape.id) } : {}) };
   };
   return {
     ...(snapshot.step ? { step: snapshot.step } : {}),
@@ -121,31 +127,46 @@ function prepareAudiencePresentation(snapshot) {
       title: slide.title || '',
       body: slide.body || '',
       layout: SLIDE_LAYOUTS.has(slide.layout) ? slide.layout : DEFAULT_SLIDE_LAYOUT,
-      objects: Array.isArray(slide.objects) ? slide.objects.slice(0, slideObjectsService.MAX_SLIDE_OBJECTS).map(shape => {
-        if (shape.type === 'connector') {
-          return {
-            type: 'connector',
-            startX: shape.startX, startY: shape.startY,
-            endX: shape.endX, endY: shape.endY,
-            stroke: shape.stroke, strokeWidth: shape.strokeWidth,
-            ...(shape.endArrow === undefined ? {} : { endArrow: shape.endArrow }),
-            ...extra(shape)
-          };
-        }
-        if (content.isContent(shape.type)) {
-          const { id: _id, label: _label, groupId: _groupId, ...shown } = shape;
-          return { ...shown, ...extra(shape) };
-        }
-        const safeShape = {
-          type: shape.type, x: shape.x, y: shape.y, width: shape.width, height: shape.height,
-          fill: shape.fill, stroke: shape.stroke, strokeWidth: shape.strokeWidth,
-          rotation: shape.rotation === undefined ? 0 : shape.rotation
-        };
-        for (const key of ['sides', 'points', 'depth', 'cornerRadius']) {
-          if (shape[key] !== undefined) safeShape[key] = shape[key];
-        }
-        return { ...safeShape, ...extra(shape) };
-      }) : [],
+      objects: Array.isArray(slide.objects)
+        ? slide.objects.slice(0, slideObjectsService.MAX_SLIDE_OBJECTS).map(shape => {
+            if (shape.type === 'connector') {
+              return {
+                type: 'connector',
+                startX: shape.startX,
+                startY: shape.startY,
+                endX: shape.endX,
+                endY: shape.endY,
+                stroke: shape.stroke,
+                strokeWidth: shape.strokeWidth,
+                ...(shape.endArrow === undefined ? {} : { endArrow: shape.endArrow }),
+            ...(shape.startArrow === undefined ? {} : { startArrow: shape.startArrow }),
+            ...(shape.kind === undefined ? {} : { kind: shape.kind }),
+                ...(shape.from ? { from: { side: shape.from.side } } : {}),
+                ...(shape.to ? { to: { side: shape.to.side } } : {}),
+                ...extra(shape)
+              };
+            }
+            if (content.isContent(shape.type)) {
+              const { id: _id, label: _label, groupId: _groupId, ...shown } = shape;
+              return { ...shown, ...extra(shape) };
+            }
+            const safeShape = {
+              type: shape.type,
+              x: shape.x,
+              y: shape.y,
+              width: shape.width,
+              height: shape.height,
+              fill: shape.fill,
+              stroke: shape.stroke,
+              strokeWidth: shape.strokeWidth,
+              rotation: shape.rotation === undefined ? 0 : shape.rotation
+            };
+            for (const key of ['sides', 'points', 'depth', 'cornerRadius']) {
+              if (shape[key] !== undefined) safeShape[key] = shape[key];
+            }
+            return { ...safeShape, ...extra(shape) };
+          })
+        : [],
       fontFamily: slide.fontFamily || '',
       ...(slide.transition ? { transition: slide.transition } : {}),
       ...(slide.textStyle ? { textStyle: slide.textStyle } : {})

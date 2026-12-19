@@ -22,6 +22,7 @@ const { BUILTIN_LANGUAGES, validateLanguagePack, getBuiltinLanguage } = require(
 const { DictionaryService } = require('./dictionary-service');
 const { getUpdaterPreferences } = require('./update-policy');
 const { preparePresentation, prepareAudiencePresentation } = require('./presentation-session');
+const { follow: followLink } = require('./slide-links');
 const { advance: advanceShow } = require('./slide-motion');
 let mainWindow;
 let agreementWindow;
@@ -209,6 +210,14 @@ ipcMain.handle('presentation:start', async (event, payload) => {
 ipcMain.on('presentation:control', (event, control) => {
   if (!isPresentationSender(event) || !presentationState) return;
   try {
+    if (control?.action === 'link') {
+      const does = followLink(presentationState.slides, presentationState.current, control.index);
+      // Decks does not go online by itself, so the address is shown to copy.
+      if (does?.open) event.sender.send('presentation:address', does.open);
+      if (does?.end) endPresentation();
+      if (does?.goTo === undefined) return;
+      control = { action: 'goTo', index: does.goTo };
+    }
     Object.assign(presentationState, advanceShow(presentationState, presentationState.slides, control));
     broadcastPresentation();
   } catch {
