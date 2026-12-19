@@ -76,6 +76,10 @@ function setSlideFont(element, fontFamily) {
     : 'Inter, system-ui, sans-serif';
 }
 
+function paintMaster(stage, data, slide, index, title) {
+  window.BrightdeskSlideMaster.paint(stage, { master: data.master, theme: data.theme, slide, index, title, readPicture: id => pictures[id] });
+}
+
 function drawStage(stage, slide, theme, title, body) {
   window.BrightdeskSlideTextStyle.drawShowSlide(stage, slide, window.BrightdeskSlidesService.getSlideLayoutDefinition(slide.layout), theme, title, body);
 }
@@ -94,6 +98,8 @@ function render(data) {
   setTheme(currentStage, data.theme);
   setSlideFont(currentStage, current.fontFamily);
   drawStage(currentStage, current, data.theme, currentTitle, currentBody);
+  paintMaster(currentStage, data, current, data.current, currentTitle);
+  window.BrightdeskSlideMotionView.showStep(currentStage, current, data.step || 0);
 
   if (next) {
     window.BrightdeskSlideShapesRenderer.renderSlideShapes(nextStage, next.objects || [], { decorative: true });
@@ -109,9 +115,11 @@ function render(data) {
   setTheme(nextStage, data.theme);
   setSlideFont(nextStage, next?.fontFamily || '');
   drawStage(nextStage, next || { title: words.endTitle, body: words.endBody, layout: 'title-and-content' }, data.theme, nextTitle, nextBody);
+  paintMaster(nextStage, data, next || { title: words.endTitle, layout: 'title-slide' }, data.current + 1, nextTitle);
   counter.textContent = words.slideCounter.replace('{current}', String(data.current + 1)).replace('{total}', String(data.slides.length));
-  $('previous-slide').disabled = data.current === 0;
-  $('next-slide').disabled = data.current === data.slides.length - 1;
+  const step = data.step || 0;
+  $('previous-slide').disabled = data.current === 0 && step === 0;
+  $('next-slide').disabled = data.current === data.slides.length - 1 && step >= window.BrightdeskSlideMotion.stepsOf(current);
 }
 
 function control(action) {

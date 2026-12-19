@@ -7,6 +7,8 @@ const LANGUAGES = new Set(['en-AU', 'de-DE', 'es-ES', 'fr-FR']);
 const FONT_NAME_PATTERN = /^[a-z0-9 _,'"-]{1,80}$/i;
 const SLIDE_LAYOUTS = new Set(require('./slides-service').SLIDE_LAYOUTS);
 const content = require('./slide-content');
+const motion = require('./slide-motion');
+const master = require('./slide-master');
 const DEFAULT_SLIDE_LAYOUT = 'title-and-content';
 const slideObjectsService = require('./slide-objects-service');
 const { validateTextStyle } = require('./slide-text-style');
@@ -44,7 +46,7 @@ function preparePresentation(payload) {
       throw new Error('The presentation contains an invalid slide.');
     }
 
-    try { validateTextStyle(slide.textStyle); }
+    try { validateTextStyle(slide.textStyle); motion.checkTransition(slide.transition); }
     catch { throw new Error('The presentation contains an invalid slide.'); }
 
     const notes = slide.notes || '';
@@ -75,6 +77,7 @@ function preparePresentation(payload) {
       objects: safeObjects,
       notes,
       fontFamily,
+      ...(slide.transition ? { transition: slide.transition } : {}),
       ...(slide.textStyle ? { textStyle: slide.textStyle } : {})
     });
   }
@@ -84,9 +87,12 @@ function preparePresentation(payload) {
     throw new Error('The presentation has an invalid selected slide.');
   }
 
+  master.check(payload.master);
   return {
     title: typeof payload.title === 'string' ? payload.title.slice(0, 1000) : 'Untitled presentation',
     current,
+    step: 0,
+    ...(payload.master ? { master: payload.master } : {}),
     theme: THEMES.has(payload.theme) ? payload.theme : 'lavender',
     language: LANGUAGES.has(payload.language) ? payload.language : 'en-AU',
     slides,
@@ -98,7 +104,16 @@ function prepareAudiencePresentation(snapshot) {
   if (!isPlainObject(snapshot) || !Array.isArray(snapshot.slides)) {
     throw new Error('The audience presentation snapshot is invalid.');
   }
+  // Morph needs to know which things are the same on two slides. They get plain numbers instead of their names.
+  const numbers = new Map();
+  const hasMorph = snapshot.slides.some(slide => slide.transition?.kind === 'morph');
+  const extra = shape => {
+    if (hasMorph && !numbers.has(shape.id)) numbers.set(shape.id, numbers.size + 1);
+    return { ...(shape.animate ? { animate: shape.animate } : {}), ...(hasMorph ? { key: numbers.get(shape.id) } : {}) };
+  };
   return {
+    ...(snapshot.step ? { step: snapshot.step } : {}),
+    ...(snapshot.master ? { master: snapshot.master } : {}),
     current: snapshot.current,
     theme: snapshot.theme,
     ...(snapshot.pictures ? { pictures: snapshot.pictures } : {}),
@@ -113,12 +128,13 @@ function prepareAudiencePresentation(snapshot) {
             startX: shape.startX, startY: shape.startY,
             endX: shape.endX, endY: shape.endY,
             stroke: shape.stroke, strokeWidth: shape.strokeWidth,
-            ...(shape.endArrow === undefined ? {} : { endArrow: shape.endArrow })
+            ...(shape.endArrow === undefined ? {} : { endArrow: shape.endArrow }),
+            ...extra(shape)
           };
         }
         if (content.isContent(shape.type)) {
           const { id: _id, label: _label, groupId: _groupId, ...shown } = shape;
-          return shown;
+          return { ...shown, ...extra(shape) };
         }
         const safeShape = {
           type: shape.type, x: shape.x, y: shape.y, width: shape.width, height: shape.height,
@@ -128,9 +144,10 @@ function prepareAudiencePresentation(snapshot) {
         for (const key of ['sides', 'points', 'depth', 'cornerRadius']) {
           if (shape[key] !== undefined) safeShape[key] = shape[key];
         }
-        return safeShape;
+        return { ...safeShape, ...extra(shape) };
       }) : [],
       fontFamily: slide.fontFamily || '',
+      ...(slide.transition ? { transition: slide.transition } : {}),
       ...(slide.textStyle ? { textStyle: slide.textStyle } : {})
     }))
   };

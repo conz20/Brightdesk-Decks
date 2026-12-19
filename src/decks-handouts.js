@@ -1,6 +1,8 @@
 'use strict';
 
 // Makes a Word document with the slides and their notes, or with lines to write on.
+const fs = require('node:fs/promises');
+const path = require('node:path');
 const docx = require('docx');
 
 const LAYOUTS = [
@@ -129,4 +131,22 @@ async function makeHandouts({ title, layout, slides }) {
   );
 }
 
-module.exports = { LAYOUTS, makeHandouts };
+// Saves one picture for each slide. A file that is already there is never replaced.
+async function savePictures(folder, name, images) {
+  if (!Array.isArray(images) || !images.length || images.length > 2000 || !images.every(isPicture)) throw new Error('The slides could not be drawn as pictures.');
+  const digits = String(images.length).length;
+  for (const [index, image] of images.entries()) {
+    const start = `${name} slide ${String(index + 1).padStart(digits, '0')}`;
+    for (let copy = 1; ; copy += 1) {
+      try {
+        await fs.writeFile(path.join(folder, `${start}${copy > 1 ? ` (${copy})` : ''}.png`), image, { flag: 'wx' });
+        break;
+      } catch (error) {
+        if (error.code !== 'EEXIST' || copy > 999) throw error;
+      }
+    }
+  }
+  return images.length;
+}
+
+module.exports = { LAYOUTS, makeHandouts, savePictures };

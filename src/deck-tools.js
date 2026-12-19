@@ -14,7 +14,7 @@
   let editing = null;
 
   /* ---------- pictures of this and other presentations ---------- */
-  const usedPictures = () => content.picturesOf(state.docs.slides.slides);
+  const usedPictures = () => [...content.picturesOf(state.docs.slides.slides), state.docs.slides.master?.logo].filter(Boolean);
   const collect = () => (pictures ? pictures.collect(usedPictures()) : {});
 
   async function begin(shelfName) {
@@ -600,6 +600,7 @@
 
   window.BrightdeskDeckTools = Object.freeze({
     begin,
+    pictureAt: id => pictures?.get(id),
     listen,
     collect,
     takePictures,
@@ -607,6 +608,10 @@
     tabName: item => NAMES[item?.type] || 'Shape Format',
     addInsertTools,
     addPictures,
+    pickPicture: async () => {
+      const [file] = await pickFiles(PICTURE_FILES);
+      return file ? (await readPicture(file)).id : null;
+    },
     startEditing,
     finishEditing,
     replaceDialog,

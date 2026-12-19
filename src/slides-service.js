@@ -11,6 +11,9 @@ const slideObjectsService = typeof module === 'object' && module?.exports
 const slideTextStyle = typeof module === 'object' && module?.exports
   ? require('./slide-text-style')
   : window.BrightdeskSlideTextStyle;
+const isNodeModule = typeof module === 'object' && module?.exports;
+const slideMotion = isNodeModule ? require('./slide-motion') : window.BrightdeskSlideMotion;
+const slideMaster = isNodeModule ? require('./slide-master') : window.BrightdeskSlideMaster;
 if (!slideTextStyle) throw new Error('Brightdesk slide text style service was not loaded.');
 if (!slideObjectsService) throw new Error('Brightdesk slide object service was not loaded.');
 const DEFAULT_SLIDE_LAYOUT = 'title-and-content';
@@ -84,6 +87,7 @@ function validateSlide(slide) {
     throw new Error('The Brightdesk slide contains invalid speaker notes.');
   }
   slideTextStyle.validateTextStyle(slide.textStyle);
+  slideMotion.checkTransition(slide.transition);
 }
 
 function createSlide(input = {}, options = {}) {
@@ -134,6 +138,7 @@ function normalizePresentation(presentation, options = {}) {
     throw new Error('The Brightdesk Decks presentation has an invalid slide collection.');
   }
 
+  slideMaster.check(presentation.master);
   const createId = typeof options.createId === 'function' ? options.createId : createSlideId;
   let changed = false;
 

@@ -79,7 +79,11 @@ These are configured build targets, not confirmation that a package has passed i
 - **Charts**: column, stacked column, bar, line, area, pie, doughnut and scatter, with their own small table of numbers. Cells copied from a spreadsheet can be pasted in.
 - **Videos** (MP4 and WebM, up to 24 MB) that play when their slide is shown.
 - **Find and replace** in titles, text, notes, text boxes, tables and charts, and two more slide layouts: Title only and Blank.
-- PowerPoint files keep all of these as real PowerPoint pictures, text boxes, tables, charts and videos, and Decks reads them back. The title and text of a slide made in PowerPoint keep their size, colour and alignment.
+- **Transitions**: Morph, Fade, Push, Wipe, Split, Cover, Uncover and Zoom, with their own time and a preview. Morph moves the things a slide shares with the slide before. Duplicate a slide and move things on the copy.
+- **Animations**: things come in on a click with Appear, Fade, Fly in, Wipe or Zoom, in the order you choose. A small number on the slide shows the order. People who ask their computer for less movement see no movement.
+- **Slide master**: one background, title colour, text colour, font, footer, date, slide number and logo for every slide.
+- Save every slide as a PNG picture from File, then Export.
+- PowerPoint files keep all of these as real PowerPoint pictures, text boxes, tables, charts, videos, transitions, animations and slide master, and Decks reads them back. The title and text of a slide made in PowerPoint keep their size, colour and alignment.
 - See rulers in centimetres along the top and left of the slide. Turn them on or off in the View tab.
 - Right-click the bottom bar to choose what it shows. Tick or untick slide number, word count, Caps Lock, Num Lock, Notes, view shortcuts and zoom. The choice is remembered on this device.
 - Words sit in the same place and at the same size on the screen, in a PDF and in the PowerPoint file. A PDF has one slide on each page.
@@ -108,7 +112,7 @@ The print preview uses PDF.js 6.5.438 from Mozilla (Apache License 2.0), kept in
 - Start Presenter View from the Slide Show ribbon. Presenter View shows the current and next slide plus private speaker notes; the separate audience window shows only the current slide. Use the arrow keys or navigation buttons to move through the deck and Esc to end the show.
 - Import and export supported PowerPoint files; unsupported advanced objects and formatting may not be preserved.
 
-**Known boundaries:** Speaker notes are plain text at this stage; rich note formatting and presenter annotations are not yet included.  Decks remains an early slide-editor foundation: grouped shapes from PowerPoint files, cropped pictures, transitions, animation, slide masters and full PowerPoint round-trip fidelity are not promised.
+**Known boundaries:** Speaker notes are plain text at this stage; rich note formatting and presenter annotations are not yet included.  Decks remains an early slide-editor foundation: grouped shapes from PowerPoint files, cropped pictures, other PowerPoint animations and full PowerPoint round-trip fidelity are not promised.
 ## Desktop installers
 
 | Platform | Installer |

@@ -19,7 +19,8 @@ const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension } = req
 const { BUILTIN_LANGUAGES, validateLanguagePack, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
 const { getUpdaterPreferences } = require('./update-policy');
-const { preparePresentation, prepareAudiencePresentation, applyPresentationControl } = require('./presentation-session');
+const { preparePresentation, prepareAudiencePresentation } = require('./presentation-session');
+const { advance: advanceShow } = require('./slide-motion');
 let mainWindow;
 let agreementWindow;
 let presenterWindow;
@@ -206,11 +207,7 @@ ipcMain.handle('presentation:start', async (event, payload) => {
 ipcMain.on('presentation:control', (event, control) => {
   if (!isPresentationSender(event) || !presentationState) return;
   try {
-    presentationState.current = applyPresentationControl(
-      presentationState.current,
-      presentationState.slides.length,
-      control
-    );
+    Object.assign(presentationState, advanceShow(presentationState, presentationState.slides, control));
     broadcastPresentation();
   } catch {
     // Ignore malformed presentation controls from an isolated renderer.
@@ -466,6 +463,14 @@ ipcMain.handle('decks:handouts', async (event, handouts) => {
   if (result.canceled || !result.filePath) return { canceled: true };
   await fs.writeFile(ensureExtension(result.filePath, 'docx'), data);
   return { canceled: false };
+});
+ipcMain.handle('decks:pictures', async (event, given) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (standaloneAppId !== 'slides') throw new Error('Slides are saved as pictures only in Brightdesk Decks.');
+  const { savePictures } = require('./decks-handouts');
+  const result = await dialog.showOpenDialog(mainWindow, { title: 'Choose a folder for the pictures', properties: ['openDirectory', 'createDirectory'] });
+  if (result.canceled || !result.filePaths[0]) return { canceled: true };
+  return { canceled: false, count: await savePictures(result.filePaths[0], cleanFileName(given?.title || 'Presentation'), given?.images) };
 });
 ipcMain.handle('project:save', async (event, project) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');

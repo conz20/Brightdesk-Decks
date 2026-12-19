@@ -1,8 +1,9 @@
 (function attachBrightdeskSlideObjects(root, factory) {
-  const api = factory(typeof module === 'object' && module !== null && module.exports ? require('./slide-content') : root.BrightdeskSlideContent);
+  const isNode = typeof module === 'object' && module !== null && module.exports;
+  const api = factory(isNode ? require('./slide-content') : root.BrightdeskSlideContent, isNode ? require('./slide-motion') : root.BrightdeskSlideMotion);
   if (typeof module === 'object' && module !== null && module.exports) module.exports = api;
   if (root && typeof root.document === 'object') root.BrightdeskSlideObjectsService = Object.freeze(api);
-})(typeof globalThis === 'object' ? globalThis : this, function buildBrightdeskSlideObjectsService(content) {
+})(typeof globalThis === 'object' ? globalThis : this, function buildBrightdeskSlideObjectsService(content, motion) {
   'use strict';
 const MAX_SLIDE_WIDTH = 1280;
 const MAX_SLIDE_HEIGHT = 720;
@@ -12,14 +13,15 @@ const SLIDE_OBJECT_TYPES = Object.freeze([...SLIDE_SHAPE_TYPES, 'connector', ...
 const GROUP_ID_PATTERN = /^group-[a-z0-9][a-z0-9_-]{7,95}$/i;
 const SHAPE_ID_PATTERN = /^shape-[a-z0-9][a-z0-9_-]{7,95}$/i;
 const SAFE_COLOUR_PATTERN = /^#[0-9a-f]{6}$/i;
-const SHAPE_FIELDS = new Set(['id', 'type', 'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth', 'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation', 'groupId']);
-const CONNECTOR_FIELDS = new Set(['id', 'type', 'startX', 'startY', 'endX', 'endY', 'stroke', 'strokeWidth', 'label', 'endArrow', 'groupId']);
+const SHAPE_FIELDS = new Set(['id', 'type', 'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth', 'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation', 'groupId', 'animate']);
+const CONNECTOR_FIELDS = new Set(['id', 'type', 'startX', 'startY', 'endX', 'endY', 'stroke', 'strokeWidth', 'label', 'endArrow', 'groupId', 'animate']);
 const UPDATE_FIELDS = new Set([
   'x', 'y', 'width', 'height', 'fill', 'stroke', 'strokeWidth',
   'label', 'cornerRadius', 'sides', 'points', 'depth', 'rotation', 'startX', 'startY', 'endX', 'endY', 'endArrow',
+  'animate',
   ...content.TYPES.flatMap(content.fieldsOf)
 ]);
-const BOX_FIELDS = ['id', 'type', 'x', 'y', 'width', 'height', 'label', 'rotation', 'groupId'];
+const BOX_FIELDS = ['id', 'type', 'x', 'y', 'width', 'height', 'label', 'rotation', 'groupId', 'animate'];
 const CONTENT_FIELDS = new Map(content.TYPES.map(type => [type, new Set([...BOX_FIELDS, ...content.fieldsOf(type)])]));
 
 let fallbackIdCounter = 0;
@@ -68,6 +70,7 @@ function validateSlideObject(shape) {
   if (shape.groupId !== undefined && (typeof shape.groupId !== 'string' || !GROUP_ID_PATTERN.test(shape.groupId))) {
     throw new Error('The slide object has an invalid group identity.');
   }
+  motion.checkEffect(shape.animate);
   if (shape.type === 'connector') {
     for (const key of ['startX', 'startY', 'endX', 'endY']) {
       if (typeof shape[key] !== 'number' || !Number.isFinite(shape[key]) || shape[key] < 0
