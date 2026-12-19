@@ -691,6 +691,23 @@
       emailText: asText,
       printed,
       pageWord: 'slide',
+      exportItems: [
+        {
+          caption: 'Handouts',
+          about: 'Puts your slides and notes in a Word document, with the notes beside or below each slide, or lines to write on.',
+          drawing: 'handout',
+          action: 'Create',
+          pick: () =>
+            window.BrightdeskDecksHandouts.create({
+              frame,
+              title: deck().title,
+              slides: deck().slides,
+              chooseLayout: (id, chosen) => {
+                printLayout = id ? { id, chosen } : null;
+              }
+            })
+        }
+      ],
       layouts: {
         list: printLayouts.list,
         options: printLayouts.options,

@@ -455,6 +455,16 @@ ipcMain.handle('file:export', async (event, payload) => {
   await exportOfficeFile(payload, filePath);
   return { canceled: false, filePath };
 });
+ipcMain.handle('decks:handouts', async (event, handouts) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (standaloneAppId !== 'slides') throw new Error('Handouts are made only in Brightdesk Decks.');
+  const { makeHandouts } = require('./decks-handouts');
+  const data = await makeHandouts({ title: handouts?.title, layout: handouts?.layout, slides: handouts?.slides });
+  const result = await dialog.showSaveDialog(mainWindow, { defaultPath: `${cleanFileName(handouts.title || 'Presentation')} handouts.docx`, filters: [{ name: 'Word document', extensions: ['docx'] }] });
+  if (result.canceled || !result.filePath) return { canceled: true };
+  await fs.writeFile(ensureExtension(result.filePath, 'docx'), data);
+  return { canceled: false };
+});
 ipcMain.handle('project:save', async (event, project) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(project?.title || 'Brightdesk project') + '.bdesk', filters: [{ name: 'Brightdesk project', extensions: ['bdesk'] }] });
