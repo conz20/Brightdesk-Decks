@@ -627,7 +627,16 @@
   }
 
   /* ---------- paper, PDF and email ---------- */
+  const printLayouts = window.BrightdeskDecksPrintLayouts;
+  let printLayout = null;
+
   function printed() {
+    const drawn = printedSlides();
+    if (!printLayout) return drawn;
+    return printLayouts.build({ ...printLayout, slides: deck().slides, make, drawSlide: index => drawn[index] });
+  }
+
+  function printedSlides() {
     return deck().slides.map(slide => {
       const title = make('div', { className: 'slide-title' });
       const body = make('div', { className: 'slide-body' });
@@ -651,7 +660,20 @@
   // Moving between slides is not a change to save.
   const read = () => JSON.stringify(state.docs, (key, value) => (key === 'current' ? undefined : value));
 
+  const readDeck = () => JSON.stringify(state.docs.slides, (key, value) => (key === 'current' ? undefined : value));
+  function showDeck(presentation) {
+    state.docs.slides = presentation;
+    slideService.normalizePresentation(deck());
+    deck().current = 0;
+    state.selectedSlideObjectIds = [];
+    state.slideTheme = THEMES.some(([id]) => id === deck().theme) ? deck().theme : 'paper';
+    render();
+  }
+
   function start() {
+    const printStyles = new CSSStyleSheet();
+    printStyles.replaceSync(printLayouts.STYLES);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, printStyles];
     state.slideTheme = THEMES.some(([id]) => id === deck().theme) ? deck().theme : 'paper';
     slideService.normalizePresentation(deck());
     frame.start({
@@ -668,6 +690,27 @@
       },
       emailText: asText,
       printed,
+      pageWord: 'slide',
+      layouts: {
+        list: printLayouts.list,
+        options: printLayouts.options,
+        choose: (id, chosen) => {
+          printLayout = id ? { id, chosen } : null;
+        }
+      },
+      facts: () => [
+        ['Slides', String(deck().slides.length)],
+        ['Slides with notes', String(deck().slides.filter(slide => slide.notes?.trim()).length)]
+      ],
+      documents: {
+        store: 'brightdesk-decks-documents',
+        caption: 'Blank presentation',
+        read: readDeck,
+        isBlank: text => JSON.parse(text).slides.every(slide => !slide.title?.trim() && !slide.body?.trim() && !slide.notes?.trim() && !slide.objects?.length),
+        blank: () => showDeck(clone(defaults.slides)),
+        restore: text => showDeck(JSON.parse(text)),
+        open: openFile
+      },
       tabs: () => window.BrightdeskProductWindow.tabs,
       currentTab: () => state.ribbonTab,
       openTab: id => {
