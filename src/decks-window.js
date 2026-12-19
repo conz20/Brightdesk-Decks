@@ -309,14 +309,22 @@
   function addFontTools(toolbar) {
     const font = stack(group(toolbar, 'Font'), 'bd-rows');
     const names = stack(font, 'bd-row');
+    // With the cursor in the title or text, the font is for those words. Otherwise it is for the whole slide.
+    const fontNow = (part && textNow().font) || slideTypography.getSlideFontFamily(slideNow()) || '';
     choice(names, {
       caption: 'Slide font',
       width: 152,
-      value: slideTypography.getSlideFontFamily(slideNow()) || '',
-      choices: [['', 'Theme font (Inter)'], ...[...new Set([slideTypography.getSlideFontFamily(slideNow()), ...slideTypography.FONT_FAMILIES])].filter(Boolean).map(name => [name, name])],
+      value: fontNow,
+      choices: [['', 'Theme font (Inter)'], ...[...new Set([fontNow, ...slideTypography.FONT_FAMILIES])].filter(Boolean).map(name => [name, name])],
       pick: family => {
+        if (part) {
+          changeText({ font: family || null });
+          return;
+        }
         const doc = deck();
         doc.slides[doc.current] = slideTypography.setSlideFontFamily(slideNow(), family);
+        for (const own of ['title', 'body']) if (slideNow().textStyle?.[own]?.font) textStyle.setTextStyle(slideNow(), own, { font: null });
+        for (const item of slideNow().objects || []) delete item.font;
         persist();
         renderSlides();
       }
@@ -325,7 +333,7 @@
     const sizes = [...new Set([...textStyle.SIZES, now.size])].sort((one, two) => one - two);
     const size = choice(names, {
       caption: 'Text size',
-      width: 58,
+      width: 74,
       value: String(now.size),
       choices: sizes.map(value => [String(value), String(value)]),
       pick: value => changeText({ size: Number(value) })

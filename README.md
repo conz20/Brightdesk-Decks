@@ -55,7 +55,7 @@ The stylesheet is packaged with the desktop product and does not load from GitHu
 
 ## Fonts and text sizes
 
-The Font and Font size boxes are drop-down lists you can scroll through or type in. Choose a font for each slide and a size for its title or text from the Home ribbon. Presentation mode and PowerPoint files use them.
+The Font and Font size boxes are drop-down lists you can scroll through or type in. Click in the title or text and choose its font and size from the Home ribbon, or choose a font with nothing selected to use it for the whole slide. Presentation mode and PowerPoint files use them. Opening a PowerPoint file keeps the fonts of its titles, text and text boxes, whether they were chosen there or come from its theme, slide master or layout.
 
 - The list holds about 2,070 free fonts: Google Fonts, Microsoft's open fonts, and fonts from SIL Global, Noto and other publishers. Fonts already on the computer appear too, including Aptos and other Microsoft fonts. Brightdesk never copies or supplies Microsoft's proprietary fonts. When a file asks for Calibri, Cambria, Arial, Times New Roman, Courier New, Georgia or Aptos and the computer does not have it, a built-in free font is drawn instead and the file keeps the name.
 - Type the name of a language, in English or as its speakers write it, to see the fonts that suit it. More than 120 languages are listed.
