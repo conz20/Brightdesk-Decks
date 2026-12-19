@@ -7,6 +7,8 @@ const JSZip = require('jszip');
 const { XMLParser } = require('fast-xml-parser');
 const charts = require('./sheet-charts.js');
 const content = require('./slide-content.js');
+const deckMotion = require('./deck-pptx-motion.js');
+const slideMaster = require('./slide-master.js');
 const slidesService = require('./slides-service.js');
 const textStyle = require('./slide-text-style.js');
 
@@ -63,23 +65,23 @@ function addChart(slide, pptx, item, place, { ink, fontFace }) {
 
 const WRITE = {
   picture(slide, pptx, item, place, { pictures }) {
-    if (pictures[item.picture])
-      slide.addImage({
+    if (!pictures[item.picture]) return false;
+    slide.addImage({
         data: pictures[item.picture],
         ...place,
         rotate: item.rotation,
-        altText: item.label
-      });
+        altText: item.label });
+    return true;
   },
   video(slide, pptx, item, place, { pictures }) {
-    if (!pictures[item.video]) return;
+    if (!pictures[item.video]) return false;
     slide.addMedia({
       type: 'video',
       data: pictures[item.video],
       ...place,
       objectName: item.label,
-      ...(pictures[item.poster] ? { cover: pictures[item.poster] } : {})
-    });
+      ...(pictures[item.poster] ? { cover: pictures[item.poster] } : {}) });
+    return true;
   },
   text(slide, pptx, item, place, { ink, fontFace }) {
     const { text, options } = textStyle.exportText(item.text, item);
@@ -136,15 +138,21 @@ function addContent(slide, pptx, item, look) {
     w: inches(item.width),
     h: inches(item.height)
   };
-  WRITE[item.type](slide, pptx, item, place, look);
+  return WRITE[item.type](slide, pptx, item, place, look) !== false;
 }
 
 // PptxGenJS leaves an empty value where a chart has a gap, and PowerPoint asks to repair that.
-async function finish(data) {
+// Transitions and effects are added here too, because PptxGenJS has neither.
+async function finish(data, written = []) {
   const zip = await JSZip.loadAsync(data);
   for (const name of Object.keys(zip.files).filter(item => /^ppt\/charts\/chart\d+\.xml$/.test(item))) {
     const xml = await zip.file(name).async('string');
     zip.file(name, xml.replace(/<c:pt idx="\d+"><c:v><\/c:v><\/c:pt>/g, ''));
+  }
+  for (const [index, { slide, parts, objects }] of written.entries()) {
+    const name = `ppt/slides/slide${index + 1}.xml`;
+    // The slide itself is number 1, then come its title and text.
+    zip.file(name, deckMotion.finishSlide(await zip.file(name).async('string'), slide, 2 + parts, objects));
   }
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
@@ -191,9 +199,11 @@ function lookOf(body) {
   return look;
 }
 // Only what differs from the slide layout is kept with a slide.
-function ownLook(look, part, layout, ink) {
+function ownLook(look, part, layout, { background, ink, titleInk }) {
   const usual = textStyle.readTextStyle({}, part, slidesService.getSlideLayoutDefinition(layout)[part]);
-  return Object.fromEntries(Object.entries(look).filter(([name, value]) => value !== usual[name] && !(name === 'colour' && value === ink)));
+  const usualInk = part === 'title' ? titleInk : ink;
+  const isOwn = ([name, value]) => value !== usual[name] && !(name === 'colour' && (value === usualInk || !deckMotion.canBeRead(value, background)));
+  return Object.fromEntries(Object.entries(look).filter(isOwn));
 }
 
 async function readLinks(zip, part) {
@@ -305,16 +315,27 @@ function numberThings(tree, xml) {
   for (const [name, list] of Object.entries(spots)) {
     (tree[name] || []).forEach((item, index) => {
       const about = Object.values(item).find(part => part?.['p:cNvPr']);
-      if (about) about['p:cNvPr']['@_id'] = String(list[index] ?? 0);
+      if (!about) return;
+      about['p:cNvPr'].number = about['p:cNvPr']['@_id'];
+      about['p:cNvPr']['@_id'] = String(list[index] ?? 0);
     });
   }
 }
 
 // Answers with the words, layout and things of one slide, or null when its title and text cannot be told apart.
-async function readSlide({ zip, part, xml: given, slideSize, pictures, readTransform, readShapes }) {
+async function readSlide({ zip, part, xml: given, slideSize, pictures, design, readTransform, readShapes }) {
   const xml = withoutExtras(given);
   const tree = at(parse(xml), 'p:sld', 'p:cSld', 'p:spTree') || {};
   numberThings(tree, xml);
+  const look = slideMaster.lookOf(design?.master, design?.theme || 'paper');
+  const effects = deckMotion.readEffects(given);
+  const effectAt = new Map();
+  for (const kind of ['p:sp', 'p:pic', 'p:graphicFrame', 'p:cxnSp']) {
+    for (const item of tree[kind] || []) {
+      const about = Object.values(item).find(value => value?.['p:cNvPr'])?.['p:cNvPr'];
+      if (effects.has(about?.number)) effectAt.set(about['@_id'], effects.get(about.number));
+    }
+  }
   const links = await readLinks(zip, part);
   const found = [];
   let skipped = 0;
@@ -371,10 +392,12 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, readTrans
       if (!isBox) shapesOnly.push(bare);
     }
     if (!words.trim()) continue;
+    const wordLook = lookOf(body);
+    if (wordLook.colour && (wordLook.colour === look.ink || !deckMotion.canBeRead(wordLook.colour, fill || look.background))) delete wordLook.colour;
     add(id, 'text', readTransform(shape['p:spPr'], slideSize), {
       text: words.slice(0, 20000),
       size: 18,
-      ...lookOf(body),
+      ...wordLook,
       fill: !isBox && form && form !== 'rect' ? null : fill,
       label: name || 'Text box'
     });
@@ -428,6 +451,8 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, readTrans
 
   // Things keep the order they are stacked in.
   found.sort((one, two) => Number(one.id) - Number(two.id) || (one.shape ? -1 : 0) - (two.shape ? -1 : 0));
+  for (const item of found) if (effectAt.has(item.id)) item.animate = effectAt.get(item.id);
+  const transition = deckMotion.readTransition(given);
   // A slide with no words at all is simply blank.
   if (!isKnown && found.length && !/<a:t>/.test(xml.replace(/<p:graphicFrame>[^]*?<\/p:graphicFrame>/g, ''))) isKnown = true;
   if (!isKnown && /<p:spTree>/.test(xml) && !(tree['p:sp'] || []).length && !found.length) isKnown = true;
@@ -437,7 +462,7 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, readTrans
   const style = {};
   for (const role of ['title', 'body']) {
     if (!places[role]) continue;
-    const own = ownLook(places[role].look, role, layout, textStyle.THEMES.paper.ink);
+    const own = ownLook(places[role].look, role, layout, look);
     if (Object.keys(own).length) style[role] = own;
   }
   return {
@@ -446,9 +471,10 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, readTrans
     isKnown,
     layout,
     title: places.title?.words || '',
-    body: places.body?.words || '',
-    ...(Object.keys(style).length ? { textStyle: style } : {})
+    body: places.body?.words || '', ...(transition ? { transition } : {}), ...(Object.keys(style).length ? { textStyle: style } : {})
   };
 }
 
-module.exports = { nameOf, partName, addContent, finish, readSlide };
+const readDesign = (zip, names, pictures) => deckMotion.readDesign({ zip, names, pictures, readLinks, readMedia, parse, linesOf });
+
+module.exports = { nameOf, partName, addContent, finish, readSlide, readDesign };

@@ -13,3 +13,12 @@ html.bd-slides .bd-dialog .deck-tick input { flex: none; width: 16px; height: 16
 html.bd-slides .theme-midnight { --slide-surface: #242746; }
 html.bd-slides .theme-lavender { --slide-surface: #f3f2fd; }
 html.bd-slides :is(.slide-object-controls, .bd-dialog) input[type="checkbox"] { accent-color: var(--bd-accent2); }
+html.bd-slides .deck-canvas { position: relative; }
+html.bd-slides .deck-preview { position: absolute; z-index: 20; overflow: hidden; background: #000; }
+html.bd-slides .deck-canvas .deck-preview .slide-stage { position: absolute; inset: 0; width: 100%; height: 100%; box-shadow: none; }
+html.bd-slides .deck-master-dialog h3 { margin: 16px 0 6px; font-size: 13.5px; font-weight: 600; }
+html.bd-slides .deck-master-colour { display: grid; grid-template-columns: 16px 1fr 54px; align-items: center; gap: 8px; min-height: 34px; }
+html.bd-slides .bd-dialog .deck-master-colour input[type="checkbox"] { width: 16px; height: 16px; min-height: 0; margin: 0; }
+html.bd-slides .bd-dialog .deck-master-colour input[type="color"] { width: 54px; height: 28px; min-height: 0; margin: 0; padding: 2px 4px; }
+html.bd-slides .deck-master-logo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+html.bd-slides .deck-master-logo span { flex: 1; min-width: 120px; }
