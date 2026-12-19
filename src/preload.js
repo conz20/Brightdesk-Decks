@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('brightdesk', {
     await ipcRenderer.invoke('window:close-ready', ready);
   }),
   useClipboard: command => ipcRenderer.invoke('window:clipboard', command),
+  saveHandouts: handouts => ipcRenderer.invoke('decks:handouts', handouts),
   listPrinters: () => ipcRenderer.invoke('print:printers'),
   printPreview: choices => ipcRenderer.invoke('print:preview', choices),
   printDocument: (choices, pages, count) => ipcRenderer.invoke('print:send', choices, pages, count),
