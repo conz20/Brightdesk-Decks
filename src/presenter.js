@@ -120,17 +120,10 @@ $('previous-slide').addEventListener('click', () => control('previous'));
 $('next-slide').addEventListener('click', () => control('next'));
 $('end-presentation').addEventListener('click', () => window.brightdeskPresenter.end());
 
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') {
-    event.preventDefault();
-    window.brightdeskPresenter.end();
-  } else if (event.key === 'ArrowRight' || event.key === 'PageDown') {
-    event.preventDefault();
-    control('next');
-  } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
-    event.preventDefault();
-    control('previous');
-  }
+window.BrightdeskShowKeys.listen({
+  snapshot: () => snapshot,
+  send: control => window.brightdeskPresenter.sendControl(control),
+  end: () => window.brightdeskPresenter.end()
 });
 
 window.brightdeskPresenter.onInit(render);

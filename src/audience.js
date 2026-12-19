@@ -34,17 +34,10 @@ function control(action) {
   window.brightdeskAudience.sendControl({ action });
 }
 
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') {
-    event.preventDefault();
-    window.brightdeskAudience.end();
-  } else if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') {
-    event.preventDefault();
-    control('next');
-  } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
-    event.preventDefault();
-    control('previous');
-  }
+window.BrightdeskShowKeys.listen({
+  snapshot: () => snapshot,
+  send: control => window.brightdeskAudience.sendControl(control),
+  end: () => window.brightdeskAudience.end()
 });
 stage.addEventListener('click', () => control('next'));
 

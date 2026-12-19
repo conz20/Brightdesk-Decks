@@ -81,9 +81,9 @@ test('audience display shows only the current slide and supports keyboard naviga
   const js = read('src/audience.js');
   assert.match(js, /drawShowSlide\(stage, slide, /);
   assertSafeSlideText(js);
-  assert.match(js, /ArrowRight/);
-  assert.match(js, /ArrowLeft/);
-  assert.match(js, /Escape/);
+  // The keys themselves are tried in show-keys.test.js.
+  assert.match(js, /BrightdeskShowKeys\.listen\(/);
+  assert.match(read('src/audience.html'), /show-keys\.js[^]*audience\.js/);
   assert.doesNotMatch(js, /speakerNotes|speaker-notes/);
 });
 
