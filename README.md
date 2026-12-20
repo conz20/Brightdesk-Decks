@@ -328,7 +328,7 @@ The program used to refuse to start when the language file on the computer diffe
 
 ### Installer icon
 
-The Windows, macOS and Linux installers use `src/branding/icons/decks.svg`. Before, they carried the default Electron icon.
+The Windows, macOS and Linux installers use the icon files in `installer/icons/`, made from `src/branding/icons/decks.svg`. Sizes up to 48 pixels use a simpler drawing, so the icon stays clear on a taskbar. The finished installers still need to be looked at on a real Windows, macOS and Linux computer.
 
 ### Recent work
 
