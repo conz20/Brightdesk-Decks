@@ -47,3 +47,15 @@ Required outcome:
 For every test, record repository, full commit SHA, build/version, OS/version/architecture, network isolation method, test procedure, result, representative fixture identifier, benchmark comparison and CI/report link. Do not store private presentations, notes or media in test logs.
 
 A repository Rust source tree, native CI build or generic CI result alone does not prove the installed Decks product uses the adapter successfully in its real workflow.
+
+## Packaged Rust evidence, 20 December 2026
+
+Commit `db4ef55b5cd5655100100aaa2b09a102ef83a7f1`, Node.js 26.14.0, Rust 1.100.1, Electron 45.8.0, GitHub-hosted runners.
+
+| Build | Result | Rust inside the packaged program |
+| --- | --- | --- |
+| [Build win desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133513) | success | No packaged check in this job |
+| [Build mac desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133501) | success | No packaged check in this job |
+| [Build linux desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133460) | success | No packaged check in this job |
+
+**Not shown by these builds:** running the installer itself, upgrading, removing, and the offline and reconnection tests in section 8 of the contract.
