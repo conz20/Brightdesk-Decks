@@ -15,6 +15,11 @@ contextBridge.exposeInMainWorld('brightdeskPresenter', {
     ipcRenderer.on('presentation:update', listener);
     return () => ipcRenderer.removeListener('presentation:update', listener);
   },
+  // What is drawn, and where the laser is.
+  onPart(callback) {
+    if (typeof callback !== 'function') return;
+    ipcRenderer.on('presentation:part', (_event, part) => callback(part));
+  },
   sendControl(control) {
     if (!control || typeof control !== 'object') return;
     ipcRenderer.send('presentation:control', control);

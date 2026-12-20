@@ -843,10 +843,14 @@ async function openOfficeFile(filePath) {
     for (const { made, link } of clicksRead) {
       const target = link.to === 'slide' && fallbackSlides[names.indexOf(link.part)];
       if (link.to !== 'slide') made.link = link;
-      else if (target) made.link = { to: 'slide', slide: target.id };
+      else if (target) {
+        const { part: _part, ...kept } = link;
+        made.link = { ...kept, slide: target.id };
+      }
     }
     const sections = await deckPptx.readSections(zip, names, fallbackSlides);
     const shows = await deckPptx.readShows(zip, names, fallbackSlides);
+    const showSetup = await deckPptx.readShowSetup(zip);
     let slides = fallbackSlides.length
       ? fallbackSlides
       : [{ title: 'Imported presentation', body: '', notes: '', layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: [] }];
@@ -895,6 +899,7 @@ async function openOfficeFile(filePath) {
       ...(design.master ? { master: design.master } : {}),
       ...(sections?.length ? { sections } : {}),
       ...(shows?.length ? { shows } : {}),
+      ...(Object.keys(showSetup || {}).length ? { showSetup } : {}),
       ...(Object.keys(pictures).length ? { pictures: slideContent.checkPictures(pictures) } : {}),
       warnings
     };
@@ -1038,7 +1043,10 @@ async function exportOfficeFile(payload, filePath) {
       if (speakerNotes.length) slide.addNotes(speakerNotes);
     }
     assertPresentationNotesLimit(payload.slides || []);
-    await fs.writeFile(filePath, await deckPptx.finish(await pptx.write({ outputType: 'nodebuffer' }), written, payload.sections, payload.shows));
+    await fs.writeFile(
+      filePath,
+      await deckPptx.finish(await pptx.write({ outputType: 'nodebuffer' }), written, payload.sections, payload.shows, payload.showSetup)
+    );
     return;
   }
   if (kind === 'pages' && ext === '.html') {

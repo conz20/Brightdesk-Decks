@@ -1,5 +1,5 @@
 // Custom shows in the Decks window: making them, changing them and starting them.
-/* global activeDoc, persist, renderToolbar, presentSlides */
+/* global activeDoc, persist, renderToolbar, presentSlides, renderSlides, slideObjectsService */
 (() => {
   'use strict';
 
@@ -7,19 +7,24 @@
   const frame = () => window.BrightdeskFrame;
   const say = words => frame().showMessage(words);
   let next = null;
+  let isReading = false;
+  const path = window.BrightdeskShowPath;
 
   // What the slide show plays: every slide, or the slides of a custom show that was just started.
   function take(doc) {
     const show = next;
     next = null;
+    const setup = { ...path.readSetup(doc.showSetup), ...(isReading ? { reading: true } : {}) };
+    isReading = false;
     const slides = show && shows.slidesOf(doc, show);
     return slides?.length
       ? {
           slides,
+          setup,
           current: 0,
           title: `${doc.title || 'Presentation'}: ${show.name}`
         }
-      : { slides: doc.slides || [], current: doc.current };
+      : { slides: doc.slides || [], current: doc.current, setup };
   }
   async function start(show) {
     if (!shows.slidesOf(activeDoc(), show).length) {
@@ -167,6 +172,80 @@
       editDialog(null);
     });
   }
+  // Reading view shows the slides in a window, for the person alone.
+  async function read() {
+    isReading = true;
+    try {
+      await presentSlides();
+    } finally {
+      isReading = false;
+    }
+  }
+  const CHOICES = [
+    ['loop', 'Start again after the last slide, until Esc is pressed'],
+    ['reading', 'Show in a window, for one person to read'],
+    ['still', 'Show without transitions and animations']
+  ];
+  function setupDialog() {
+    const { make, dialog } = frame();
+    const now = path.readSetup(activeDoc().showSetup);
+    const ticks = CHOICES.map(([name, caption]) => {
+      const box = make('input', { type: 'checkbox', checked: now[name] === true });
+      return { name, box, label: make('label', { className: 'deck-tick' }, [box, caption]) };
+    });
+    dialog({
+      title: 'Set up slide show',
+      content: [
+        make('p', { text: 'These choices belong to this presentation. Rehearse the timings to let the show go on by itself.' }),
+        ...ticks.map(({ label }) => label)
+      ],
+      action: 'Save',
+      onAction: () => {
+        const setup = path.readSetup(Object.fromEntries(ticks.map(({ name, box }) => [name, box.checked])));
+        if (Object.keys(setup).length) activeDoc().showSetup = setup;
+        else delete activeDoc().showSetup;
+        persist();
+        renderToolbar();
+        say(setup.loop ? 'The show starts again after its last slide' : 'The slide show is set up');
+      }
+    });
+  }
+
+  // After the show: what was drawn can stay on the slides.
+  function offerDrawing(drawn) {
+    if (!Array.isArray(drawn) || !drawn.length) return;
+    const { make, dialog } = frame();
+    const { slides } = activeDoc();
+    dialog({
+      title: 'Keep what you drew?',
+      content: [
+        make('p', {
+          text: `You drew on ${drawn.length} ${drawn.length === 1 ? 'slide' : 'slides'} during the show. Keep it, and it stays on the slides as drawings you can move, change and delete.`
+        })
+      ],
+      action: 'Keep',
+      onAction: () => {
+        try {
+          for (const { slide: id, strokes } of drawn) {
+            const slide = slides.find(one => one.id === id);
+            if (slide) for (const item of window.BrightdeskShowInk.toObjects(strokes)) slideObjectsService.createSlideObject(slide, 'drawn', item);
+          }
+          say('Your drawing is on the slides now');
+        } catch (error) {
+          say(error.message);
+        }
+        persist();
+        renderSlides();
+      }
+    });
+  }
+  function begin() {
+    window.brightdesk.onPresentationEnded(result => {
+      void window.BrightdeskDeckSubtitles.end();
+      offerDrawing(result?.drawn);
+    });
+  }
+
   function addShowTool(place) {
     const known = shows.read(activeDoc().shows);
     const { large, menu } = frame();
@@ -212,6 +291,9 @@ html.bd-slides .bd-dialog .deck-show-row button { min-height: 30px; margin: 0; }
   window.BrightdeskDeckShows = Object.freeze({
     take,
     start,
+    begin,
+    read,
+    setupDialog,
     openList,
     addShowTool
   });

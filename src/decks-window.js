@@ -192,6 +192,7 @@
       });
     });
     workspace.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+    window.BrightdeskDeckOutline.arrange(workspace);
     fitSlide();
     showStatus();
     window.BrightdeskDeckMotionTools.mark(stage);
@@ -547,8 +548,9 @@
         renderSlides();
       });
       const shapes = group(toolbar, 'Shapes');
-      SHAPES.forEach(([icon, caption, action]) => large(shapes, icon, caption, action));
       large(shapes, 'grid', 'All shapes', openShapes, { hint: 'More than 150 shapes, with a search box' });
+      const usual = [stack(shapes), stack(shapes), stack(shapes)];
+      SHAPES.forEach(([icon, caption, action], index) => tool(usual[Math.floor(index / 3)], { icon, caption, action, size: 'small' }));
       window.BrightdeskDeckTools.addInsertTools(toolbar);
       large(group(toolbar, 'Every slide'), 'pageNumber', 'Footer and number', window.BrightdeskDeckMotionTools.masterDialog);
     },
@@ -574,6 +576,13 @@
       large(show, 'play', 'From beginning', () => void presentFrom(0));
       large(show, 'play', 'From this slide', () => void presentSlides());
       window.BrightdeskDeckShows.addShowTool(show);
+      const setup = group(toolbar, 'Set up');
+      const { showSetup = {} } = deck();
+      large(setup, 'settings', 'Set up show', window.BrightdeskDeckShows.setupDialog, {
+        pressed: Object.keys(showSetup).length > 0,
+        hint: 'Let the show repeat, show it in a window, or show it without movement'
+      });
+      window.BrightdeskDeckSubtitles.addTool(setup);
       window.BrightdeskDeckMedia.addShowTools(toolbar);
     },
     review(toolbar) {
@@ -593,6 +602,11 @@
       const views = group(toolbar, 'Presentation views');
       large(views, 'slideLayout', 'Normal', () => showSorter(false), { pressed: !sorter });
       large(views, 'grid', 'Slide sorter', () => showSorter(true), { pressed: sorter });
+      large(views, 'list', 'Outline', window.BrightdeskDeckOutline.toggle, {
+        pressed: window.BrightdeskDeckOutline.isOpen(),
+        hint: 'The words of every slide in one list'
+      });
+      large(views, 'page', 'Reading view', () => void window.BrightdeskDeckShows.read(), { hint: 'Read the slides in a window, with their movement' });
       const show = group(toolbar, 'Show');
       large(show, 'ruler', 'Ruler', toggleRuler, { pressed: showRuler });
       large(show, 'page', 'Notes', toggleNotes, { pressed: showNotes });
@@ -611,6 +625,7 @@
       if (own) own(toolbar, item);
       else addShapeStyles(toolbar, item);
       window.BrightdeskDeckDrawing.addLooks(toolbar);
+      window.BrightdeskDeckZoom.addTools(toolbar, item);
 
       window.BrightdeskDeckExtras.addLinkTool(group(toolbar, 'Links'));
       const arrange = group(toolbar, 'Arrange');
@@ -765,6 +780,8 @@
     addBottomBar();
     window.BrightdeskDeckTools.listen(slideWrap);
     window.BrightdeskDeckMedia.begin();
+    window.BrightdeskDeckShows.begin();
+    window.BrightdeskDeckZoom.begin({ chooseLayout });
     window.BrightdeskDeckTools.begin('brightdesk-decks-documents').catch(error => {
       console.error('The pictures could not be read.', error);
       frame.showMessage('The pictures in this presentation could not be read.');

@@ -77,7 +77,7 @@
   }
 
   // Runs the timings of a show. `goOn` is called when it is time for the next effect or slide.
-  function createPace({ slides, useTimings, goOn, now, wait = setTimeout, stopWaiting = clearTimeout }) {
+  function createPace({ slides, useTimings, loop = false, goOn, now, wait = setTimeout, stopWaiting = clearTimeout }) {
     const clock = createClock(now);
     let waiting = null;
     return Object.freeze({
@@ -86,7 +86,7 @@
         waiting = null;
         clock.show(current, step);
         const slide = slides[current];
-        const isEnd = current === slides.length - 1 && step >= motion.stepsOf(slide);
+        const isEnd = !loop && current === slides.length - 1 && step >= motion.stepsOf(slide);
         const left = useTimings && !isEnd ? waitFor(slide, step, clock.secondsHere()) : null;
         if (left !== null) waiting = wait(goOn, left * 1000);
       },

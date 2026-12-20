@@ -11,6 +11,7 @@ const looks = require('./slide-looks.js');
 const commentRules = require('./slide-comments.js');
 const sectionRules = require('./slide-sections.js');
 const showRules = require('./slide-shows.js');
+const { readSetup } = require('./show-path.js');
 
 const SAFE = {
   '&': '&amp;',
@@ -356,12 +357,17 @@ const JUMPS = {
   last: 'lastslide',
   end: 'endshow'
 };
+// A Slide Zoom is an ordinary link to a slide in PowerPoint. These words tell Decks that it is one.
+const ZOOM_IN = 'Slide Zoom';
+const ZOOM_BACK = 'Slide Zoom, and back';
 function writeLink(link, slides, relate) {
   if (!link) return '';
   if (link.to === 'web') return `<a:hlinkClick xmlns:r="${REL}" r:id="${relate('hyperlink', link.address, true)}"/>`;
   if (link.to !== 'slide') return `<a:hlinkClick xmlns:r="${REL}" r:id="" action="ppaction://hlinkshowjump?jump=${JUMPS[link.to]}"/>`;
   const index = slides.findIndex(slide => slide.id === link.slide);
-  return index < 0 ? '' : `<a:hlinkClick xmlns:r="${REL}" r:id="${relate('slide', `slide${index + 1}.xml`)}" action="ppaction://hlinksldjump"/>`;
+  return index < 0
+    ? ''
+    : `<a:hlinkClick xmlns:r="${REL}" r:id="${relate('slide', `slide${index + 1}.xml`)}" action="ppaction://hlinksldjump"${link.zoom ? ` tooltip="${link.back ? ZOOM_BACK : ZOOM_IN}"` : ''}/>`;
 }
 // Links to other slides are known by their file until every slide has been read.
 function readLink(about, targets) {
@@ -374,7 +380,11 @@ function readLink(about, targets) {
     return to && { to };
   }
   const target = targets.get(click['@_r:id']);
-  if (/hlinksldjump/.test(action)) return target && { to: 'slide', part: target.target };
+  if (/hlinksldjump/.test(action)) {
+    const words = click['@_tooltip'];
+    const isZoom = [ZOOM_IN, ZOOM_BACK].includes(words);
+    return target && { to: 'slide', part: target.target, ...(isZoom ? { zoom: true } : {}), ...(words === ZOOM_BACK ? { back: true } : {}) };
+  }
   const address = target?.isOutside && links.readAddress(target.target);
   return address ? { to: 'web', address } : undefined;
 }
@@ -614,7 +624,30 @@ async function readShows(zip, names, slides, { parse, readTargets }) {
   return showRules.read(shows.filter(show => show.slides.length));
 }
 
+/* ---------- how the show runs ---------- */
+async function addSetup(zip, given) {
+  const setup = readSetup(given);
+  const file = zip.file('ppt/presProps.xml');
+  if (!file || !Object.keys(setup).length) return;
+  const xml = await file.async('string');
+  const show = `<p:showPr${setup.loop ? ' loop="1"' : ''}${setup.still ? ' showAnimation="0"' : ''}>${setup.reading ? '<p:browse showScrollbar="0"/>' : '<p:present/>'}<p:sldAll/></p:showPr>`;
+  const bare = xml.replace(/<p:showPr\b[^]*?<\/p:showPr>/, '').replace(/<p:presentationPr([^>]*)\/>/, '<p:presentationPr$1></p:presentationPr>');
+  zip.file(
+    'ppt/presProps.xml',
+    bare.replace(/(<p:presentationPr[^>]*>)/, (_, start) => start + show)
+  );
+}
+async function readShowSetup(zip, { parse }) {
+  const file = zip.file('ppt/presProps.xml');
+  const show = file && at(parse(await file.async('string')), 'p:presentationPr', 'p:showPr');
+  if (!show) return undefined;
+  const isOn = value => value === '1' || value === 'true';
+  return readSetup({ loop: isOn(show['@_loop']), still: ['0', 'false'].includes(show['@_showAnimation']), reading: 'p:browse' in show });
+}
+
 module.exports = {
+  addSetup,
+  readShowSetup,
   addShows,
   readShows,
   safe,

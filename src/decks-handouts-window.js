@@ -127,5 +127,5 @@
     }
   }
 
-  window.BrightdeskDecksHandouts = Object.freeze({ create, savePictures });
+  window.BrightdeskDecksHandouts = Object.freeze({ create, savePictures, drawSlides });
 })();

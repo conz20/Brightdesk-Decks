@@ -135,11 +135,24 @@ function drawStage(stage, slide, theme, title, body) {
   window.BrightdeskSlideTextStyle.drawShowSlide(stage, slide, window.BrightdeskSlidesService.getSlideLayoutDefinition(slide.layout), theme, title, body);
 }
 
+// The presenter can point and draw on the small slide, and the big screen shows it.
+const pens = window.BrightdeskShowPointer.create({
+  stage: currentStage,
+  send: message => window.brightdeskPresenter.sendControl(message),
+  language: () => snapshot?.language
+});
+document.querySelector('.slide-controls').insertBefore(pens.makeBar(), $('next-slide'));
+window.brightdeskPresenter.onPart(part => {
+  if (part.strokes) pens.take(part);
+  else if ('laser' in part) pens.takeLaser(part.laser);
+});
+
 function render(data) {
   if (!data || !Array.isArray(data.slides) || !data.slides.length) return;
   snapshot = data;
   if (data.pictures) pictures = data.pictures;
   applyLanguage(data.language);
+  pens.redrawBar();
   const current = data.slides[data.current];
   const next = data.slides[data.current + 1] || null;
 
@@ -171,7 +184,8 @@ function render(data) {
   showClock(data);
   const step = data.step || 0;
   $('previous-slide').disabled = data.current === 0 && step === 0;
-  $('next-slide').disabled = data.current === data.slides.length - 1 && step >= window.BrightdeskSlideMotion.stepsOf(current);
+  $('next-slide').disabled =
+    !data.setup?.loop && !data.back && data.current === data.slides.length - 1 && step >= window.BrightdeskSlideMotion.stepsOf(current);
 }
 
 // How long this slide and the whole show have taken.
@@ -209,6 +223,7 @@ $('end-presentation').addEventListener('click', () => window.brightdeskPresenter
 window.BrightdeskShowKeys.listen({
   snapshot: () => snapshot,
   send: control => window.brightdeskPresenter.sendControl(control),
+  pen: name => pens.choose(name),
   end: () => window.brightdeskPresenter.end()
 });
 
