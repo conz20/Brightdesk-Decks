@@ -73,6 +73,8 @@ module.exports = {
     icon: 'src/branding/icons/decks.svg',
     target: ['dmg', 'pkg', 'zip'],
     category: 'public.app-category.productivity',
+    entitlements: 'installer/entitlements.mac.plist',
+    entitlementsInherit: 'installer/entitlements.mac.plist',
     extendInfo: { NSMicrophoneUsageDescription: 'Brightdesk uses the microphone only when you press Dictate, record a sound or start local voice conversion.', NSCameraUsageDescription: 'Brightdesk Decks uses the camera only to show it on a slide where you put it.' },
     artifactName: 'Brightdesk-' + appSlug + '-${version}-${arch}.${ext}'
   },
