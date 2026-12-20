@@ -85,6 +85,9 @@
         { keys: 'Shift+Tab', does: 'Choose the thing before', run: () => chooseNext(-1), notWriting: true, when: onSlide },
         { keys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], does: 'Move what is chosen', builtIn: true },
         { keys: 'Delete', does: 'Delete what is chosen', builtIn: true },
+        { keys: 'Alt+F10', does: 'Selection pane', run: () => window.BrightdeskDeckDrawing.togglePane() },
+        { keys: 'Mod+Shift+C', does: 'Format Painter', run: () => window.BrightdeskDeckDrawing.startPainting('look') },
+        { keys: 'Alt+Shift+C', does: 'Animation Painter', run: () => window.BrightdeskDeckDrawing.startPainting('effects') },
         { keys: 'Mod+K', does: 'Link what is chosen', run: () => window.BrightdeskDeckExtras.linkDialog() }
       ]
     },
@@ -120,6 +123,7 @@
         { keys: 'F7', does: 'Spelling', press: 'Spelling' },
         { keys: 'Mod+Alt+M', does: 'New comment', press: 'New comment' },
         { keys: 'Shift+F9', does: 'Ruler', press: 'Ruler' },
+        { keys: 'Alt+F9', does: 'Smart guides', press: 'Smart guides' },
         { keys: 'Mod+Alt+O', does: 'Fit the slide to the window', press: 'Fit' },
         { keys: ['Mod++', 'Mod+='], does: 'Zoom in', press: 'Zoom in' },
         { keys: 'Mod+-', does: 'Zoom out', press: 'Zoom out' },

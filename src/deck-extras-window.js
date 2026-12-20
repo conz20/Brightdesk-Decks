@@ -116,7 +116,21 @@ html.bd-slides .is-sorter .deck-section { grid-column: 1 / -1; }`;
   function insertForm(name) {
     if (LINES[name]) insertLine(LINES[name]);
     else if (name === 'Rectangle') insertSlideShape('rectangle');
-    else insertSlideShape('form', { form: name, label: name });
+    else if (name.startsWith('Button: ')) {
+      const link = links.ofButton(name);
+      insertSlideShape('form', {
+        form: name,
+        label: name.replace('Button: ', 'Button, '),
+        width: 90,
+        height: 64,
+        x: 1150,
+        y: 620,
+        fill: '#E9E8FB',
+        ...(link ? { link } : {})
+      });
+      // A button that cannot know where to go asks for it.
+      if (!link && selectedSlideObject()?.form === name) linkDialog();
+    } else insertSlideShape('form', { form: name, label: name });
   }
   // Every shape in its group, with a box to look for one by name.
   function openShapes({ title = 'Shapes', groups = library.GROUPS, pick = insertForm } = {}) {
@@ -219,7 +233,7 @@ html.bd-slides .is-sorter .deck-section { grid-column: 1 / -1; }`;
       return { select, label: make('label', {}, [caption, select]) };
     };
     const ratio = choose('Proportions', RATIOS, '');
-    const groups = library.GROUPS.filter(group => group !== 'Lines' && group !== 'Callouts');
+    const groups = library.GROUPS.filter(group => !['Lines', 'Callouts', 'Action buttons'].includes(group));
     const mask = choose(
       'Shape of the picture',
       [
@@ -760,7 +774,8 @@ html.bd-slides .is-sorter .deck-section { grid-column: 1 / -1; }`;
     sections.tidy(deck());
     drawSections(workspace);
     workspace.querySelectorAll('.deck-comments').forEach(item => item.remove());
-    const open = isOpen ? drawPane() : window.BrightdeskDeckMotionTools.drawList();
+    const open = isOpen ? drawPane() : window.BrightdeskDeckMotionTools.drawList() || window.BrightdeskDeckDrawing.drawPane();
+    window.BrightdeskDeckDrawing.holdPen(stage);
     if (open) {
       pane.hidden = true;
       workspace.classList.add('has-pane');

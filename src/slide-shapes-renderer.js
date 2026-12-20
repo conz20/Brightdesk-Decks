@@ -191,21 +191,25 @@
     }
 
     group.setAttribute('transform', groupTransform(shape));
+    const looks = root.BrightdeskSlideLooks;
     const isContent = root.BrightdeskSlideContent?.isContent(shape.type) === true;
     if (isContent) {
       group.append(root.BrightdeskSlideContentView.draw(shape, { playing: options.playing === true }));
       if (options.interactive !== true && !selected) return;
     }
+    const paint = isContent ? null : looks.paint(group, shape);
     // A clear sheet over a picture or table takes the clicks, so it moves like any shape.
     const path = isContent
       ? createElement('rect', { width: shape.width, height: shape.height, fill: 'transparent', 'pointer-events': 'all' })
       : createElement('path', {
           d: createPath(shape),
-          fill: shape.fill,
+          fill: paint,
+          'fill-opacity': shape.clear ? 1 - shape.clear / 100 : undefined,
           stroke: shape.stroke,
           'stroke-width': shape.strokeWidth,
           'vector-effect': 'non-scaling-stroke'
         });
+    if (!isContent) path.style.filter = looks.filterOf(shape);
     path.classList.add('slide-shape-path');
     path.setAttribute('data-shape-path', 'true');
 
@@ -260,6 +264,23 @@
     });
     selection.classList.add('slide-shape-selection');
     group.append(selection);
+    if (shape.locked) {
+      // A small padlock instead of the handles.
+      const mark = createElement('g', { transform: `translate(${shape.width - 30} 6)`, 'pointer-events': 'none' });
+      mark.classList.add('slide-shape-lock');
+      mark.append(
+        createElement('rect', { width: 24, height: 24, rx: 5, fill: '#4C48A4' }),
+        createElement('path', {
+          d: 'M8.5 11V8.5a3.500 3.500 0 0 1 7 0V11M7 11h10v7H7z',
+          fill: 'none',
+          stroke: '#FFFFFF',
+          'stroke-width': 1.8,
+          'stroke-linejoin': 'round'
+        })
+      );
+      group.append(mark);
+      return;
+    }
     if (options.interactive !== true) return;
 
     const line = createElement('line', {
@@ -354,6 +375,13 @@
       if (!safeShape(shape)) continue;
       const group = createElement('g', { 'data-shape-id': shape.id });
       const selected = isChosen(shape, options);
+      // A hidden thing keeps its place in the order, without being drawn.
+      if (shape.hidden) {
+        group.setAttribute('display', 'none');
+        groups.set(shape.id, group);
+        svg.append(group);
+        continue;
+      }
       drawShapeGroup(group, shape, selected, {
         interactive,
         onSelect: options.onSelect,
@@ -395,6 +423,55 @@
         svg.append(layer);
       }
 
+      // The lines and even gaps a moving thing has snapped to.
+      function showGuides({ lines = [], gaps = [] } = {}) {
+        svg.querySelector('.slide-guides')?.remove();
+        if (!lines.length && !gaps.length) return;
+        const layer = createElement('g', { 'pointer-events': 'none' });
+        layer.classList.add('slide-guides');
+        const ends = ({ axis, place, from, to }, isGap) =>
+          (axis === 'x') === isGap ? { x1: from, y1: place, x2: to, y2: place } : { x1: place, y1: from, x2: place, y2: to };
+        for (const line of lines)
+          layer.append(createElement('line', { ...ends(line, false), stroke: '#D6336C', 'stroke-width': 1.5, 'stroke-dasharray': '7 4' }));
+        for (const gap of gaps) {
+          const at = ends(gap, true);
+          layer.append(createElement('line', { ...at, stroke: '#D6336C', 'stroke-width': 2 }));
+          for (const [x, y] of [
+            [at.x1, at.y1],
+            [at.x2, at.y2]
+          ])
+            layer.append(
+              createElement('line', {
+                ...(gap.axis === 'x' ? { x1: x, x2: x, y1: y - 7, y2: y + 7 } : { y1: y, y2: y, x1: x - 7, x2: x + 7 }),
+                stroke: '#D6336C',
+                'stroke-width': 2
+              })
+            );
+        }
+        svg.append(layer);
+      }
+      // What is dragged snaps to the things around it. Alt lets it go where it likes.
+      function snap(event, patch) {
+        const guides = root.BrightdeskSlideGuides;
+        showGuides();
+        if (!options.guides || !guides || event.altKey) return patch;
+        const still = shapes.filter(
+          item => !item.hidden && item.type !== 'connector' && item.id !== gesture.id && !gesture.others.includes(item) && safeShape(item)
+        );
+        const now = { ...gesture.original, ...patch };
+        if (gesture.action === 'resize') {
+          if (['picture', 'video'].includes(gesture.original.type)) return patch;
+          const { patch: next, lines } = guides.snapSize(now, gesture.handle, still);
+          showGuides({ lines });
+          return next;
+        }
+        const { dx, dy, lines, gaps } = guides.snapMove(now, still);
+        const next = { x: now.x + dx, y: now.y + dy };
+        if (next.x < 0 || next.y < 0 || next.x + now.width > WIDTH || next.y + now.height > HEIGHT) return patch;
+        showGuides({ lines, gaps });
+        return next;
+      }
+
       function startGesture(event) {
         if (event.button !== undefined && event.button !== 0) return;
         const target = event.target;
@@ -422,6 +499,10 @@
           return;
         }
 
+        if (shape.locked) {
+          if (isSecond && typeof options.onEdit === 'function') options.onEdit(shape.id);
+          return;
+        }
         const action =
           shape.type === 'connector'
             ? handle === 'start' || handle === 'end'
@@ -440,6 +521,9 @@
           handle,
           group,
           isSecond,
+          // Everything else that is chosen, or in the same group, moves along.
+          others:
+            action === 'move' ? shapes.filter(item => item !== shape && (isChosen(item, options) || (item.groupId && item.groupId === shape.groupId))) : [],
           lastPatch: null
         };
         if (typeof svg.setPointerCapture === 'function' && event.pointerId !== undefined) {
@@ -481,11 +565,14 @@
             showSites(others, site);
           }
         } else if (gesture.action === 'move') {
-          patch = transforms.moveShapeFromPointer(gesture.original, gesture.start, current);
+          patch = snap(event, transforms.moveShapeFromPointer(gesture.original, gesture.start, current));
         } else if (gesture.action === 'resize') {
-          patch = transforms.resizeShapeFromPointer(gesture.original, gesture.handle, gesture.start, current, {
-            keepShape: ['picture', 'video'].includes(gesture.original.type)
-          });
+          patch = snap(
+            event,
+            transforms.resizeShapeFromPointer(gesture.original, gesture.handle, gesture.start, current, {
+              keepShape: ['picture', 'video'].includes(gesture.original.type)
+            })
+          );
         } else {
           patch = { rotation: transforms.rotateShapeFromPointer(gesture.original, gesture.start, current) };
         }
@@ -494,12 +581,19 @@
         // Moving and turning only change the place, so large pictures stay smooth.
         if (gesture.original.type !== 'connector' && gesture.action !== 'resize') gesture.group.setAttribute('transform', groupTransform(preview));
         else drawShapeGroup(gesture.group, preview, true, { interactive: false });
+        if (gesture.action === 'move' && gesture.original.type !== 'connector')
+          for (const item of gesture.others)
+            if (item.type !== 'connector' && groups.has(item.id))
+              groups
+                .get(item.id)
+                .setAttribute('transform', groupTransform({ ...item, x: item.x + preview.x - gesture.original.x, y: item.y + preview.y - gesture.original.y }));
         if (typeof options.onPreview === 'function') options.onPreview(gesture.id, preview);
       }
 
       function finishGesture(event, commit) {
         if (!gesture) return;
         showSites([], null);
+        showGuides();
         const completed = gesture;
         gesture = null;
         if (commit && completed.lastPatch && Object.entries(completed.lastPatch).some(([key, value]) => completed.original[key] !== value)) {

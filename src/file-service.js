@@ -737,6 +737,19 @@ async function openOfficeFile(filePath) {
     assertSheetCellLimit(rows);
     return { kind: 'sheets', title: path.basename(filePath, ext), cells: rows };
   }
+  if (ext === '.ppt' || ext === '.pps') {
+    const { slides, pictures, warnings } = require('./ppt-file').openPpt(buffer);
+    assertPresentationSlideLimit(slides.length);
+    assertPresentationNotesLimit(slides);
+    return {
+      kind: 'slides',
+      title: path.basename(filePath, ext),
+      slides,
+      theme: 'paper',
+      ...(Object.keys(pictures).length ? { pictures: slideContent.checkPictures(pictures) } : {}),
+      warnings
+    };
+  }
   if (ext === '.pptx') {
     const JSZip = require('jszip');
     const { XMLParser } = require('fast-xml-parser');
@@ -781,6 +794,7 @@ async function openOfficeFile(filePath) {
           else if (item.line) linesRead.push({ line: slideObjectsService.createSlideConnector(importedObjects, item.line), from: item.from, to: item.to });
           else slideObjectsService.createSlideObject(importedObjects, item.type, item.given);
           const made = importedObjects.objects.at(-1);
+          slideObjectsService.addLook(made, item.look);
           if (item.animate) made.animate = item.animate;
           if (item.acts) made.acts = item.acts;
           if (item.link) clicksRead.push({ made, link: item.link });
@@ -832,6 +846,7 @@ async function openOfficeFile(filePath) {
       else if (target) made.link = { to: 'slide', slide: target.id };
     }
     const sections = await deckPptx.readSections(zip, names, fallbackSlides);
+    const shows = await deckPptx.readShows(zip, names, fallbackSlides);
     let slides = fallbackSlides.length
       ? fallbackSlides
       : [{ title: 'Imported presentation', body: '', notes: '', layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: [] }];
@@ -879,6 +894,7 @@ async function openOfficeFile(filePath) {
       theme: design.theme,
       ...(design.master ? { master: design.master } : {}),
       ...(sections?.length ? { sections } : {}),
+      ...(shows?.length ? { shows } : {}),
       ...(Object.keys(pictures).length ? { pictures: slideContent.checkPictures(pictures) } : {}),
       warnings
     };
@@ -898,7 +914,7 @@ async function openOfficeFile(filePath) {
     }
     return validateProject(project);
   }
-  throw new Error(`Brightdesk cannot open ${ext || 'this file type'} yet. Supported: DOCX, XLSX, CSV, PPTX, TXT, MD, HTML and BDESK.`);
+  throw new Error(`Brightdesk cannot open ${ext || 'this file type'} yet. Supported: DOCX, XLSX, CSV, PPTX, PPT, TXT, MD, HTML and BDESK.`);
 }
 function htmlToBlocks(html) {
   const stripped = String(html || '')
@@ -1022,7 +1038,7 @@ async function exportOfficeFile(payload, filePath) {
       if (speakerNotes.length) slide.addNotes(speakerNotes);
     }
     assertPresentationNotesLimit(payload.slides || []);
-    await fs.writeFile(filePath, await deckPptx.finish(await pptx.write({ outputType: 'nodebuffer' }), written, payload.sections));
+    await fs.writeFile(filePath, await deckPptx.finish(await pptx.write({ outputType: 'nodebuffer' }), written, payload.sections, payload.shows));
     return;
   }
   if (kind === 'pages' && ext === '.html') {

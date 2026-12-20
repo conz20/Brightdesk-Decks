@@ -467,7 +467,7 @@ ipcMain.handle('file:open', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openFile'],
-    filters: [{ name: 'Office files', extensions: ['docx','xlsx','xlsm','csv','tsv','pptx','txt','md','html','bdesk'] }, { name: 'All files', extensions: ['*'] }]
+    filters: [{ name: 'Office files', extensions: ['docx','xlsx','xlsm','csv','tsv','pptx','ppt','pps','txt','md','html','bdesk'] }, { name: 'All files', extensions: ['*'] }]
   });
   if (result.canceled || !result.filePaths[0]) return null;
   return openOfficeFile(result.filePaths[0]);
@@ -511,13 +511,14 @@ ipcMain.handle('decks:video', async (event, payload, choices) => {
   if (!videoService) throw new Error('Videos are made only in Brightdesk Decks.');
   if (videoService.isBusy()) throw new Error('Another video is being made. Wait until it is finished.');
   const show = prepareAudiencePresentation(preparePresentation(payload));
-  const result = await dialog.showSaveDialog(mainWindow, { defaultPath: `${cleanFileName(payload?.title || 'Presentation')}.mp4`, filters: [{ name: 'MP4 video', extensions: ['mp4'] }] });
+  const kind = choices?.kind === 'gif' ? 'gif' : 'mp4';
+  const result = await dialog.showSaveDialog(mainWindow, { defaultPath: `${cleanFileName(payload?.title || 'Presentation')}.${kind}`, filters: [{ name: kind === 'gif' ? 'Animated GIF' : 'MP4 video', extensions: [kind] }] });
   if (result.canceled || !result.filePath) return { canceled: true };
   const tell = part => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('decks:video-progress', part); };
   tell(0);
   const data = await videoService.make(show, choices, tell);
   if (!data) return { canceled: true };
-  await writeWhole(ensureExtension(result.filePath, 'mp4'), data);
+  await writeWhole(ensureExtension(result.filePath, kind), data);
   return { canceled: false };
 });
 ipcMain.handle('decks:video-cancel', event => {

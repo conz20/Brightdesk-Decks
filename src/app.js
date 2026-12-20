@@ -239,7 +239,7 @@ function selectSlideShape(id, event) {
   const doc = activeDoc();
   const slide = doc.slides[doc.current];
   const object = slide.objects.find(item => item.id === id);
-  if (!object) return;
+  if (!object || window.BrightdeskDeckDrawing.paintOn(id)) return;
   const multi = !!(event && (event.shiftKey || event.ctrlKey || event.metaKey));
   let ids;
   if (multi) {
@@ -369,7 +369,11 @@ function updateSelectedSlideShape(id, patch, input) {
   try {
     const item = slide.objects.find(object => object.id === id);
     if (!item) throw new Error(t('slides.shapeUpdateFailed'));
-    if (item.groupId && item.type === 'connector'
+    const together = state.selectedSlideObjectIds || [];
+    if (together.length > 1 && together.includes(id) && item.type !== 'connector'
+      && keys.length === 2 && keys.every(key => key === 'x' || key === 'y')) {
+      slideObjectsService.moveSlideObjectGroup(slide, together, patch.x - item.x, patch.y - item.y);
+    } else if (item.groupId && item.type === 'connector'
       && ['startX', 'startY', 'endX', 'endY'].every(key => Object.prototype.hasOwnProperty.call(patch, key))) {
       slideObjectsService.moveSlideObjectGroup(slide, id, patch.startX - item.startX, patch.startY - item.startY);
     } else if (item.groupId && item.type !== 'connector'
@@ -831,6 +835,7 @@ function renderSlides() {
     onSelect: selectSlideShape,
     onTransform: updateSelectedSlideShape,
     onEdit: id => window.BrightdeskDeckTools.startEditing(id),
+    guides: window.BrightdeskDeckDrawing.usesGuides(),
     label: t('slides.insertedShapes')
   });
 
@@ -978,11 +983,12 @@ function deleteSlide() {
 }
 async function presentSlides() {
   const doc = activeDoc();
+  const show = window.BrightdeskDeckShows.take(doc);
   try {
     const result = await window.brightdesk.startPresentation({
-      ...window.BrightdeskDeckMedia.forShow(doc.slides || []),
-      title: doc.title || 'Untitled presentation',
-      current: doc.current,
+      ...window.BrightdeskDeckMedia.forShow(show.slides),
+      title: show.title || doc.title || 'Untitled presentation',
+      current: show.current,
       theme: state.slideTheme,
       language: state.displayLanguage,
       master: doc.master,
@@ -1506,7 +1512,7 @@ function exportPayload(){
   if(state.app==='pages')return {kind:'pages',title,html:editor.innerHTML,blocks:collectDocxBlocks()};
   if(state.app==='sheets')return {kind:'sheets',title,rows:doc.cells||[]};
   if(state.app==='slides')return {
-    kind:'slides', title, theme:state.slideTheme, slides:doc.slides||[], ...(doc.master ? { master: doc.master } : {}), ...(doc.sections ? { sections: doc.sections } : {}), pictures: window.BrightdeskDeckTools.collect(),
+    kind:'slides', title, theme:state.slideTheme, slides:doc.slides||[], ...(doc.master ? { master: doc.master } : {}), ...(doc.sections ? { sections: doc.sections } : {}), ...(doc.shows ? { shows: doc.shows } : {}), pictures: window.BrightdeskDeckTools.collect(),
     ...(typeof doc.deckcraftModelJson === 'string' ? { deckcraftModelJson: doc.deckcraftModelJson, deckcraftSourceSnapshot: doc.deckcraftSourceSnapshot } : {})
   };
   return {kind:'notes',title,text:$('notes-editor').value||''};
@@ -1528,7 +1534,7 @@ function importProject(data){
   if (!installedApp(kind)) { state.installedApps.push(kind); state.setupComplete = true; saveAppSetup(); }
   if(kind==='pages')state.docs.pages={title:data.title||'Imported document',html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`};
   if(kind==='sheets')state.docs.sheets={title:data.title||'Imported spreadsheet',cells:(data.cells||[]).map(row=>row.map(v=>String(v??'')))};
-  if(kind==='slides')state.docs.slides={title:data.title||'Imported presentation',slides:data.slides||clone(defaults.slides.slides),current:0,theme:data.theme||'paper',...(data.master?{master:data.master}:{}),...(data.sections?{sections:data.sections}:{})};
+  if(kind==='slides')state.docs.slides={title:data.title||'Imported presentation',slides:data.slides||clone(defaults.slides.slides),current:0,theme:data.theme||'paper',...(data.master?{master:data.master}:{}),...(data.sections?{sections:data.sections}:{}),...(data.shows?{shows:data.shows}:{})};
 
   if (typeof data.deckcraftModelJson === 'string') {
     const deckcraftAdapter = window.BrightdeskDeckCraftAdapter;

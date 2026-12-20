@@ -7,6 +7,7 @@ const LANGUAGES = new Set(['en-AU', 'de-DE', 'es-ES', 'fr-FR']);
 const FONT_NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} .&+_-]{0,79}$/u;
 const SLIDE_LAYOUTS = new Set(require('./slides-service').SLIDE_LAYOUTS);
 const content = require('./slide-content');
+const looks = require('./slide-looks');
 const motion = require('./slide-motion');
 const showTiming = require('./show-timing');
 const master = require('./slide-master');
@@ -123,6 +124,7 @@ function prepareAudiencePresentation(snapshot) {
       ...(shape.animate ? { animate: shape.animate } : {}),
       ...(shape.acts ? { acts: shape.acts } : {}),
       ...(shape.link ? { link: true } : {}),
+      ...(shape.hidden ? { hidden: true } : {}),
       ...(hasMorph ? { key: numbers.get(shape.id) } : {})
     };
   };
@@ -156,7 +158,7 @@ function prepareAudiencePresentation(snapshot) {
               };
             }
             if (content.isContent(shape.type)) {
-              const { id: _id, label: _label, groupId: _groupId, ...shown } = shape;
+              const { id: _id, label: _label, groupId: _groupId, locked: _locked, ...shown } = shape;
               return { ...shown, ...extra(shape) };
             }
             const safeShape = {
@@ -170,7 +172,7 @@ function prepareAudiencePresentation(snapshot) {
               strokeWidth: shape.strokeWidth,
               rotation: shape.rotation === undefined ? 0 : shape.rotation
             };
-            for (const key of ['sides', 'points', 'depth', 'cornerRadius']) {
+            for (const key of ['sides', 'points', 'depth', 'cornerRadius', ...looks.FIELDS]) {
               if (shape[key] !== undefined) safeShape[key] = shape[key];
             }
             return { ...safeShape, ...extra(shape) };
