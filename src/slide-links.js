@@ -40,9 +40,12 @@
       return null;
     }
   }
+  // A Slide Zoom goes into the slide, and can come back out of it.
+  const isZoomChoice = (link, name) => link.to === 'slide' && ['zoom', 'back'].includes(name) && link[name] === true;
   function check(link) {
     if (link === undefined) return;
-    const names = link !== null && typeof link === 'object' && !Array.isArray(link) ? Object.keys(link) : [];
+    const all = link !== null && typeof link === 'object' && !Array.isArray(link) ? Object.keys(link) : [];
+    const names = all.filter(name => !isZoomChoice(link, name));
     const isGood =
       (names.length === 1 && MOVES.some(([id]) => id === link.to)) ||
       (names.length === 2 && link.to === 'web' && typeof link.address === 'string' && readAddress(link.address) === link.address) ||

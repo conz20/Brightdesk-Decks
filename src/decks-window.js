@@ -39,7 +39,7 @@
   const slideNow = () => deck().slides[deck().current];
 
   /* ---------- the same places, sizes and look as the slide show and the PowerPoint file ---------- */
-  const layoutOf = slide => slideService.getSlideLayoutDefinition(slide.layout || slideService.DEFAULT_SLIDE_LAYOUT);
+  const layoutOf = slide => slideService.getLayoutOf(slide);
   const paintMaster = (stage, slide, title) =>
     window.BrightdeskSlideMaster.paint(stage, {
       master: deck().master,
@@ -80,6 +80,7 @@
     textStyle.drawSlide(slide, layoutOf(slide), stage.querySelector('.slide-title'), stage.querySelector('.slide-body'), { own: true });
     paintMaster(stage, slide, stage.querySelector('.slide-title'));
     drawMarks(stage, slide);
+    window.BrightdeskDeckDesign.drawPlaces(stage);
   }
 
   /* ---------- screen ---------- */
@@ -192,6 +193,7 @@
       });
     });
     workspace.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+    window.BrightdeskDeckOutline.arrange(workspace);
     fitSlide();
     showStatus();
     window.BrightdeskDeckMotionTools.mark(stage);
@@ -369,16 +371,15 @@
       menu: true,
       disabled: !part,
       action: button =>
-        menu(
-          button,
-          'Text colour',
-          [['Theme colour', null], ...COLOURS].map(([caption, colour]) => ({
+        menu(button, 'Text colour', [
+          ...[['Theme colour', null], ...COLOURS].map(([caption, colour]) => ({
             caption,
             swatch: colour || '',
             current: now.colour === colour,
             pick: () => changeText({ colour })
-          }))
-        )
+          })),
+          ...window.BrightdeskDeckWords.moreColours(colour => changeText({ colour }), now.colour)
+        ])
     });
     const paragraph = stack(group(toolbar, 'Paragraph'), 'bd-rows');
     const lists = stack(paragraph, 'bd-row');
@@ -446,20 +447,13 @@
   ].map(([icon, caption, pick]) => [icon, caption, pick || (() => window.BrightdeskDeckExtras.insertForm(caption))]);
   const openShapes = () => window.BrightdeskDeckExtras.openShapes();
 
-  const colours = (button, caption, key) =>
-    menu(
-      button,
-      caption,
-      COLOURS.map(([name, value]) => ({
-        caption: name,
-        swatch: value,
-        pick: () =>
-          updateSelectedSlideShape(state.selectedSlideObjectId, {
-            [key]: value,
-            ...(key === 'fill' ? { gradient: undefined } : {})
-          })
-      }))
-    );
+  const colours = (button, caption, key) => {
+    const paint = value => updateSelectedSlideShape(state.selectedSlideObjectId, { [key]: value, ...(key === 'fill' ? { gradient: undefined } : {}) });
+    menu(button, caption, [
+      ...COLOURS.map(([name, value]) => ({ caption: name, swatch: value, pick: () => paint(value) })),
+      ...window.BrightdeskDeckWords.moreColours(paint, selectedSlideObject()?.[key])
+    ]);
+  };
 
   function addShapeStyles(toolbar, item) {
     large(group(toolbar, 'Insert shapes'), 'rectangle', 'Shapes', openShapes);
@@ -506,9 +500,16 @@
           ['title-and-content', t('slides.layoutTitleContent')],
           ['section-header', t('slides.layoutSectionHeader')],
           ['title-only', 'Title only'],
-          ['blank', 'Blank']
+          ['blank', 'Blank'],
+          ...window.BrightdeskDeckDesign.layouts().map(own => [own.id, own.name])
         ],
         pick: layout => {
+          const own = window.BrightdeskDeckDesign.layouts().find(({ id }) => id === layout);
+          if (own) {
+            window.BrightdeskDeckDesign.useLayout(own);
+            return;
+          }
+          delete slideNow().places;
           slideService.setSlideLayout(slideNow(), layout);
           persist();
           renderSlides();
@@ -540,17 +541,25 @@
     insert(toolbar) {
       const slides = group(toolbar, 'Slides');
       large(slides, 'slideAdd', 'New slide', addSlide);
-      large(slides, 'slideLayout', 'Title slide', () => {
-        addSlideWithContent('', '');
-        slideService.setSlideLayout(slideNow(), 'title-slide');
-        persist();
-        renderSlides();
+      const more = stack(slides);
+      tool(more, {
+        icon: 'slideLayout',
+        caption: 'Title slide',
+        size: 'small',
+        action: () => {
+          addSlideWithContent('', '');
+          slideService.setSlideLayout(slideNow(), 'title-slide');
+          persist();
+          renderSlides();
+        }
       });
+      tool(more, { icon: 'pageNumber', caption: 'Footer and number', size: 'small', action: window.BrightdeskDeckMotionTools.masterDialog });
       const shapes = group(toolbar, 'Shapes');
-      SHAPES.forEach(([icon, caption, action]) => large(shapes, icon, caption, action));
       large(shapes, 'grid', 'All shapes', openShapes, { hint: 'More than 150 shapes, with a search box' });
+      // The gallery has every other shape and line.
+      const usual = [stack(shapes), stack(shapes)];
+      SHAPES.slice(0, 6).forEach(([icon, caption, action], index) => tool(usual[Math.floor(index / 3)], { icon, caption, action, size: 'small' }));
       window.BrightdeskDeckTools.addInsertTools(toolbar);
-      large(group(toolbar, 'Every slide'), 'pageNumber', 'Footer and number', window.BrightdeskDeckMotionTools.masterDialog);
     },
     draw: toolbar => window.BrightdeskDeckDrawing.drawTab(toolbar),
     design(toolbar) {
@@ -566,6 +575,7 @@
         button.classList.add('deck-theme');
         button.querySelector('.bd-mark').style.cssText = `background:${colour};color:${id === 'midnight' ? '#fff' : '#232327'}`;
       });
+      window.BrightdeskDeckDesign.addDesignTools(toolbar);
     },
     transitions: toolbar => window.BrightdeskDeckMotionTools.transitionsTab(toolbar),
     animations: toolbar => window.BrightdeskDeckMotionTools.animationsTab(toolbar),
@@ -574,6 +584,13 @@
       large(show, 'play', 'From beginning', () => void presentFrom(0));
       large(show, 'play', 'From this slide', () => void presentSlides());
       window.BrightdeskDeckShows.addShowTool(show);
+      const setup = group(toolbar, 'Set up');
+      const { showSetup = {} } = deck();
+      large(setup, 'settings', 'Set up show', window.BrightdeskDeckShows.setupDialog, {
+        pressed: Object.keys(showSetup).length > 0,
+        hint: 'Let the show repeat, show it in a window, or show it without movement'
+      });
+      window.BrightdeskDeckSubtitles.addTool(setup);
       window.BrightdeskDeckMedia.addShowTools(toolbar);
     },
     review(toolbar) {
@@ -583,6 +600,7 @@
         words: 'the slides'
       });
       window.BrightdeskDeckExtras.addCommentTools(toolbar);
+      window.BrightdeskDeckDesign.addCheckerTool(toolbar);
     },
     view(toolbar) {
       frame.addAppearance(toolbar);
@@ -593,6 +611,11 @@
       const views = group(toolbar, 'Presentation views');
       large(views, 'slideLayout', 'Normal', () => showSorter(false), { pressed: !sorter });
       large(views, 'grid', 'Slide sorter', () => showSorter(true), { pressed: sorter });
+      large(views, 'list', 'Outline', window.BrightdeskDeckOutline.toggle, {
+        pressed: window.BrightdeskDeckOutline.isOpen(),
+        hint: 'The words of every slide in one list'
+      });
+      large(views, 'page', 'Reading view', () => void window.BrightdeskDeckShows.read(), { hint: 'Read the slides in a window, with their movement' });
       const show = group(toolbar, 'Show');
       large(show, 'ruler', 'Ruler', toggleRuler, { pressed: showRuler });
       large(show, 'page', 'Notes', toggleNotes, { pressed: showNotes });
@@ -611,6 +634,7 @@
       if (own) own(toolbar, item);
       else addShapeStyles(toolbar, item);
       window.BrightdeskDeckDrawing.addLooks(toolbar);
+      window.BrightdeskDeckZoom.addTools(toolbar, item);
 
       window.BrightdeskDeckExtras.addLinkTool(group(toolbar, 'Links'));
       const arrange = group(toolbar, 'Arrange');
@@ -765,6 +789,8 @@
     addBottomBar();
     window.BrightdeskDeckTools.listen(slideWrap);
     window.BrightdeskDeckMedia.begin();
+    window.BrightdeskDeckShows.begin();
+    window.BrightdeskDeckZoom.begin({ chooseLayout });
     window.BrightdeskDeckTools.begin('brightdesk-decks-documents').catch(error => {
       console.error('The pictures could not be read.', error);
       frame.showMessage('The pictures in this presentation could not be read.');

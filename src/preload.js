@@ -60,6 +60,7 @@ contextBridge.exposeInMainWorld('brightdesk', {
     ipcRenderer.on('decks:video-progress', listener);
     return () => ipcRenderer.removeListener('decks:video-progress', listener);
   },
+  sayInPresentation: words => ipcRenderer.send('presentation:say', words),
   onPresentationEnded(callback) {
     if (typeof callback !== 'function') return () => {};
     const listener = (_event, result) => callback(result);

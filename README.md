@@ -111,6 +111,21 @@ These are configured build targets, not confirmation that a package has passed i
 - **Selection pane**: see everything on the slide in order, name it, hide it, lock it, or move it forward and back. A locked thing cannot be moved or deleted by accident. Arrange also has Bring to front and Send to back.
 - **Action buttons**: next, back, first, last, home, end and more, already joined to what they do.
 - **Format Painter** copies the colours, outline, effects and letters of one thing to another, and **Animation Painter** copies its animations. Double-click to use them many times.
+- **Layout ideas**: up to seven other ways to show what is on a slide, such as a round picture, a coloured side, boxes, steps or a timeline. They are worked out on this computer.
+- **Your own slide layouts**: move the title and text of a slide, choose a background, add shapes or a logo, and save it as a layout for new slides.
+- **A background for one slide**: a colour, or colours that go over into each other. PowerPoint files keep it, and the places of the title and text.
+- **Photo album**: choose many pictures and get slides with one, two, four or six on each, with their names below.
+- **Remove the background** of a picture, on this computer. Rub over a part to keep it or take it away. It works best when the background has other colours than the rest.
+- **Accessibility checker**: finds slides without a title, pictures without a description, words that are small or hard to see, and tables without a header row. It shows where they are and puts most of them right.
+- **WordArt**: large words in twelve ready-made looks, with colours, edges, shadow and glow, straight or bent as an arch, circle, wave or slope. PowerPoint files keep them as real WordArt.
+- **Equations**: write maths the way you say it, such as x = (-b ± sqrt(b^2 - 4ac))/(2a), and see it at once. Alt+= opens it. In PowerPoint it is a real equation that can be changed there.
+- **More than 5,000 icons**, with a search box and filled ones too. They work offline, and each is an ordinary drawing that can be coloured, resized and merged. They come from Tabler Icons, under the MIT licence.
+- **Any colour**: every list of colours has More colours, and an eyedropper that picks a colour from anywhere on the screen.
+- **Slide Zoom**: put small pictures of other slides on a slide. A click in the show goes into the slide, and afterwards the show comes back. It can also make a slide with a list of contents. In PowerPoint the pictures are links to the slides.
+- **Laser pointer, pens and eraser during the show**, on the big screen and in Presenter View. Both show the same. Use the bar that appears when the mouse moves, or Ctrl+L, Ctrl+P, Ctrl+I, Ctrl+E and Ctrl+A. When the show ends you can keep what you drew as drawings on the slides.
+- **Live subtitles**: what you say is written over the show, in English. It is heard and written on this computer, without the internet, and not stored.
+- **Set up slide show**: let the show start again by itself until Esc is pressed, show it in a window, or show it without movement. PowerPoint files keep these choices.
+- **Reading view** plays the slides in an ordinary window for one person. **Outline view** lists the words of every slide, and what you type there is on the slide at once.
 - **Custom shows**: play only some slides, in the order you choose, without changing the presentation. PowerPoint files keep them.
 - **Save as an animated GIF** with your transitions and animations, in three sizes.
 - **Old PowerPoint files** (.ppt and .pps, from PowerPoint 97 to 2003) open with their words, looks, shapes, lines, drawings, pictures and notes. Decks tells you what it could not bring across, such as old animations. Save them as a new .pptx file.

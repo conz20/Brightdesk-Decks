@@ -21,6 +21,11 @@ contextBridge.exposeInMainWorld('brightdeskAudience', {
     ipcRenderer.on('presentation:address', listener);
     return () => ipcRenderer.removeListener('presentation:address', listener);
   },
+  // What is drawn, where the laser is, and the subtitles.
+  onPart(callback) {
+    if (typeof callback !== 'function') return;
+    ipcRenderer.on('presentation:part', (_event, part) => callback(part));
+  },
   sendControl(control) {
     if (!control || typeof control !== 'object') return;
     ipcRenderer.send('presentation:control', control);

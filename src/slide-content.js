@@ -6,11 +6,13 @@
     isNode ? require('./shape-library.js') : root.BrightdeskShapeLibrary,
     isNode ? require('./slide-diagrams.js') : root.BrightdeskSlideDiagrams,
     isNode ? require('./slide-outlines.js') : root.BrightdeskSlideOutlines,
-    isNode ? require('./slide-looks.js') : root.BrightdeskSlideLooks
+    isNode ? require('./slide-looks.js') : root.BrightdeskSlideLooks,
+    isNode ? require('./slide-word-art.js') : root.BrightdeskSlideWordArt,
+    isNode ? require('./equations.js') : root.BrightdeskEquations
   );
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BrightdeskSlideContent = api;
-})(typeof window === 'undefined' ? globalThis : window, (charts, shapes, diagrams, outlines, looks) => {
+})(typeof window === 'undefined' ? globalThis : window, (charts, shapes, diagrams, outlines, looks, wordArt, equations) => {
   'use strict';
 
   const MAX_ROWS = 60;
@@ -115,6 +117,18 @@
         font: isFont
       }
     },
+    wordart: {
+      name: 'WordArt',
+      size: [700, 180],
+      start: { text: '', size: 60, bold: true, italic: false, fill: '#B24A00', stroke: '#1F1F24', strokeWidth: 0, bend: 'none' },
+      rules: { ...SHAPE_RULES, size: value => typeof value === 'number' && value >= 8 && value <= 200, bend: wordArt.isBend }
+    },
+    equation: {
+      name: 'Equation',
+      size: [560, 150],
+      start: { size: 32, colour: null },
+      rules: { words: equations.isGood, size: isSize, colour: isMaybeColour }
+    },
     table: {
       name: 'Table',
       size: [760, 200],
@@ -165,7 +179,7 @@
   const TYPES = Object.freeze(Object.keys(KINDS));
   const isContent = type => Object.hasOwn(KINDS, type);
   const fieldsOf = type => Object.keys(KINDS[type].rules);
-  const needed = { form: ['form'], drawn: ['way'], picture: ['picture'], video: ['video'], sound: ['sound'] };
+  const needed = { form: ['form'], drawn: ['way'], picture: ['picture'], video: ['video'], sound: ['sound'], equation: ['words'] };
 
   function check(object) {
     const { name, rules, start } = KINDS[object.type];
@@ -268,7 +282,8 @@
     return count;
   }
   const wordsOf = item => {
-    if (['text', 'form', 'drawn', 'diagram'].includes(item.type)) return item.text;
+    if (['text', 'form', 'drawn', 'diagram', 'wordart'].includes(item.type)) return item.text;
+    if (item.type === 'equation') return item.words;
     if (item.cells) return [item.title, ...item.cells.map(row => row.join('\t'))].filter(Boolean).join('\n');
     return '';
   };

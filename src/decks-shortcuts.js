@@ -88,6 +88,7 @@
         { keys: 'Alt+F10', does: 'Selection pane', run: () => window.BrightdeskDeckDrawing.togglePane() },
         { keys: 'Mod+Shift+C', does: 'Format Painter', run: () => window.BrightdeskDeckDrawing.startPainting('look') },
         { keys: 'Alt+Shift+C', does: 'Animation Painter', run: () => window.BrightdeskDeckDrawing.startPainting('effects') },
+        { keys: 'Alt+=', does: 'Equation', run: () => window.BrightdeskDeckWords.equationDialog(null) },
         { keys: 'Mod+K', does: 'Link what is chosen', run: () => window.BrightdeskDeckExtras.linkDialog() }
       ]
     },
@@ -97,6 +98,7 @@
         { keys: 'F5', does: 'From beginning', builtIn: true },
         { keys: 'Shift+F5', does: 'From this slide', builtIn: true },
         { keys: 'Alt+F5', does: 'With your notes in front of you', run: () => void presentSlides() },
+        { keys: 'Alt+Shift+F5', does: 'Reading view', run: () => void window.BrightdeskDeckShows.read() },
         { keys: 'Mod+Shift+F5', does: 'Rehearse timings', run: () => void window.BrightdeskDeckMedia.rehearse() }
       ]
     },
@@ -112,6 +114,12 @@
         { keys: ['W', ','], does: 'White screen', builtIn: true },
         { keys: 'Enter', does: 'Type a slide number, then Enter to go there', builtIn: true },
         { keys: 'Mod+H', does: 'Hide or show the pointer', builtIn: true },
+        { keys: 'Mod+L', does: 'Laser pointer', builtIn: true },
+        { keys: 'Mod+P', does: 'Pen', builtIn: true },
+        { keys: 'Mod+I', does: 'Highlighter', builtIn: true },
+        { keys: 'Mod+E', does: 'Eraser', builtIn: true },
+        { keys: 'Mod+A', does: 'Arrow again', builtIn: true },
+        { keys: 'E', does: 'Rub out everything on the slide', builtIn: true },
         { keys: 'Escape', does: 'End the show', builtIn: true }
       ]
     },
@@ -121,9 +129,11 @@
         { keys: 'Mod+F', does: 'Find', press: 'Find' },
         { keys: 'Mod+H', does: 'Find and replace', press: 'Replace' },
         { keys: 'F7', does: 'Spelling', press: 'Spelling' },
+        { keys: 'Alt+F7', does: 'Check accessibility', run: () => window.BrightdeskDeckDesign.toggleChecker() },
         { keys: 'Mod+Alt+M', does: 'New comment', press: 'New comment' },
         { keys: 'Shift+F9', does: 'Ruler', press: 'Ruler' },
         { keys: 'Alt+F9', does: 'Smart guides', press: 'Smart guides' },
+        { keys: 'Mod+Shift+Tab', does: 'Outline of every slide', run: () => window.BrightdeskDeckOutline.toggle() },
         { keys: 'Mod+Alt+O', does: 'Fit the slide to the window', press: 'Fit' },
         { keys: ['Mod++', 'Mod+='], does: 'Zoom in', press: 'Zoom in' },
         { keys: 'Mod+-', does: 'Zoom out', press: 'Zoom out' },
