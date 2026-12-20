@@ -132,7 +132,7 @@ function paintMaster(stage, data, slide, index, title) {
 }
 
 function drawStage(stage, slide, theme, title, body) {
-  window.BrightdeskSlideTextStyle.drawShowSlide(stage, slide, window.BrightdeskSlidesService.getSlideLayoutDefinition(slide.layout), theme, title, body);
+  window.BrightdeskSlideTextStyle.drawShowSlide(stage, slide, window.BrightdeskSlidesService.getLayoutOf(slide), theme, title, body);
 }
 
 // The presenter can point and draw on the small slide, and the big screen shows it.

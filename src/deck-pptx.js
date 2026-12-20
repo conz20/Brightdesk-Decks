@@ -67,6 +67,8 @@ function addChart(slide, pptx, item, place, { ink, fontFace }) {
 }
 
 const equations = require('./equations.js');
+const slidePlaces = require('./slide-places.js');
+const slideLooks = require('./slide-looks.js');
 const plainWords = words => words.replace(/&(lt|gt|quot|apos|amp);/g, (_, name) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[name]);
 const isDark = colour => [1, 3, 5].reduce((sum, place, index) => sum + parseInt(colour.slice(place, place + 2), 16) * [0.299, 0.587, 0.114][index], 0) < 140;
 const WRITE = {
@@ -243,7 +245,9 @@ async function finish(data, written = [], sections = undefined, shows = undefine
     const idOf = item => (objects.includes(item.id) ? 2 + parts + objects.indexOf(item.id) : null);
     const slides = written.map(one => one.slide);
     const sounds = new Set([...(slide.objects || []).filter(item => item.type === 'sound').map(idOf), idOf({ id: 'voice' })].map(String));
-    zip.file(name, extras.writeThings(nameSounds(xml, sounds), { slide, slides, idOf, relate: rels.add }));
+    const own = slide.backdrop?.gradient;
+    const ready = own ? xml.replace(/<p:bg>[^]*?<\/p:bg>/, () => `<p:bg><p:bgPr>${slideLooks.fillXml({ gradient: own })}<a:effectLst/></p:bgPr></p:bg>`) : xml;
+    zip.file(name, extras.writeThings(nameSounds(ready, sounds), { slide, slides, idOf, relate: rels.add }));
     rels.save();
   }
   await extras.addComments(
@@ -304,6 +308,16 @@ function lookOf(body) {
   if (lines['a:buAutoNum']) look.list = 'number';
   else if (lines['a:buChar']) look.list = 'bullet';
   return look;
+}
+// A slide can have a background of its own: one colour, or colours that go over into each other.
+function readBackdrop(xml, usual) {
+  const [, inside] = /<p:bgPr[^>]*>([^]*?)<\/p:bgPr>/.exec(xml) || [];
+  if (!inside) return null;
+  const parts = parse(`<bg xmlns:a="a">${inside}</bg>`).bg;
+  const { gradient } = slideLooks.readXml(parts, colourOf);
+  if (gradient) return { gradient };
+  const colour = colourOf(parts['a:solidFill']);
+  return colour && colour.toUpperCase() !== usual.toUpperCase() ? { colour: colour.toUpperCase() } : null;
 }
 // Only what differs from the slide layout is kept with a slide.
 function ownLook(look, part, layout, { background, ink, titleInk }) {
@@ -561,6 +575,7 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
   const found = [];
   let skipped = 0;
   const places = {};
+  const spots = {};
   const shapesOnly = [];
   let isKnown = false;
   let layout = null;
@@ -591,6 +606,7 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
       else if (kind === 'ctrTitle') layout = 'title-slide';
       if (!role) continue;
       const words = linesOf(body);
+      if (words.trim() && !spots[role] && at(shape, 'p:spPr', 'a:xfrm', 'a:off') !== undefined) spots[role] = readTransform(shape['p:spPr'], slideSize);
       if (words.trim()) fonts[role] ??= fontOf(body, fontDesign, role);
       places[role] = places[role] ? { ...places[role], words: `${places[role].words}\n${words}` } : { words, look: lookOf(body) };
       continue;
@@ -778,8 +794,13 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
   if (!isKnown) return { found, skipped, isKnown, fontFamily, comments, pace };
   if (!slidesService.SLIDE_LAYOUTS.includes(layout)) layout = places.body ? 'title-and-content' : places.title ? 'title-only' : 'blank';
   const style = {};
+  const ownPlaces = {};
+  const backdrop = readBackdrop(xml, look.background);
   for (const role of ['title', 'body']) {
     if (!places[role]) continue;
+    const spot = spots[role] && slidePlaces.placeOf({ x: spots[role].x / 96, y: spots[role].y / 96, w: spots[role].width / 96, h: spots[role].height / 96 });
+    const usual = slidesService.getSlideLayoutDefinition(layout)[role];
+    if (spot && !usual.hidden && slidePlaces.isPlace(spot) && !slidePlaces.isSame(spot, slidePlaces.placeOf(usual))) ownPlaces[role] = spot;
     const own = ownLook(places[role].look, role, layout, look);
     if (fonts[role] && fonts[role] !== font) own.font = fonts[role];
     if (Object.keys(own).length) style[role] = own;
@@ -795,6 +816,8 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
     title: places.title?.words || '',
     body: places.body?.words || '',
     ...(transition ? { transition } : {}),
+    ...(Object.keys(ownPlaces).length ? { places: ownPlaces } : {}),
+    ...(backdrop ? { backdrop } : {}),
     ...(Object.keys(style).length ? { textStyle: style } : {})
   };
 }

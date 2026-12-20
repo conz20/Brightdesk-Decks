@@ -129,6 +129,7 @@
         { keys: 'Mod+F', does: 'Find', press: 'Find' },
         { keys: 'Mod+H', does: 'Find and replace', press: 'Replace' },
         { keys: 'F7', does: 'Spelling', press: 'Spelling' },
+        { keys: 'Alt+F7', does: 'Check accessibility', run: () => window.BrightdeskDeckDesign.toggleChecker() },
         { keys: 'Mod+Alt+M', does: 'New comment', press: 'New comment' },
         { keys: 'Shift+F9', does: 'Ruler', press: 'Ruler' },
         { keys: 'Alt+F9', does: 'Smart guides', press: 'Smart guides' },

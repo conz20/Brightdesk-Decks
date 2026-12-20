@@ -810,7 +810,7 @@ async function openOfficeFile(filePath) {
       if (totalNotesBytes > MAX_PRESENTATION_NOTES_BYTES) throw new Error('The imported presentation speaker notes exceed the 1 MB total limit.');
       const ownFont = read.fontFamily ? { fontFamily: read.fontFamily } : {};
       if (read.isKnown) {
-        const { title, body, layout, textStyle, transition } = read;
+        const { title, body, layout, textStyle, transition, places, backdrop } = read;
         fallbackSlides.push({
           title,
           body,
@@ -819,6 +819,8 @@ async function openOfficeFile(filePath) {
           objects: importedObjects.objects,
           ...ownFont,
           ...(textStyle ? { textStyle } : {}),
+          ...(places ? { places } : {}),
+          ...(backdrop ? { backdrop } : {}),
           ...(transition ? { transition } : {}),
           ...read.pace,
           ...(read.comments ? { comments: read.comments } : {})
@@ -1006,11 +1008,11 @@ async function exportOfficeFile(payload, filePath) {
     const written = [];
     for (const data of payload.slides || []) {
       const slide = pptx.addSlide({ masterName: masterFor(data) });
-      slide.background = { color: look.background.slice(1) };
+      slide.background = { color: (data.backdrop?.colour || look.background).slice(1) };
       const slideFontFamily = (!data.fontFamily && payload.master?.font) || slideTypography.getExportFontFamily(data);
       const objectsWritten = [];
       let partsWritten = 0;
-      const layout = slidesService.getSlideLayoutDefinition(data.layout || slidesService.DEFAULT_SLIDE_LAYOUT);
+      const layout = slidesService.getLayoutOf(data);
       for (const part of ['title', 'body']) {
         const { hidden, ...place } = layout[part];
         if (hidden) continue;

@@ -409,9 +409,9 @@ html.bd-slides .bd-dialog.deck-words-dialog { width: min(680px, 94vw); max-width
 html.bd-slides .deck-words-dialog label:not(.deck-tick) { display: grid; gap: 6px; margin-top: 10px; }
 html.bd-slides .deck-art-styles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
 html.bd-slides .bd-dialog .deck-art-styles button { height: auto; min-height: 0; margin: 0; padding: 4px; background: #ececf1; border: 2px solid transparent; border-radius: 6px; }
-html.bd-slides .bd-dialog .deck-art-styles button[aria-pressed='true'], html.bd-slides .bd-dialog .deck-icons button[aria-pressed='true'] { border-color: var(--bd-accent); }
+html.bd-slides .bd-dialog .deck-art-styles button[aria-pressed='true'], html.bd-slides .bd-dialog .deck-icons button[aria-pressed='true'] { border-color: var(--bd-accent2); }
 html.bd-slides .deck-art-styles svg { display: block; width: 100%; }
-html.bd-slides .deck-equation-preview { display: grid; place-items: center; min-height: 90px; padding: 10px; overflow: auto; background: var(--bd-canvas); border-radius: 6px; font-size: 26px; }
+html.bd-slides .deck-equation-preview { display: grid; place-items: center; min-height: 90px; padding: 10px; overflow: auto; background: var(--bd-desk); border-radius: 6px; font-size: 26px; }
 html.bd-slides .deck-equation-preview.is-problem { color: var(--bd-quiet); font-size: 14px; }
 html.bd-slides .deck-equation-parts { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
 html.bd-slides .bd-dialog .deck-equation-parts button { min-width: 34px; min-height: 32px; margin: 0; padding: 0 7px; }
@@ -419,8 +419,8 @@ html.bd-slides .deck-icon-search { display: grid; grid-template-columns: 1fr aut
 html.bd-slides .deck-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 4px; height: min(46vh, 400px); margin: 10px 0; padding: 2px; align-content: start; overflow: auto; }
 html.bd-slides .bd-dialog .deck-icons button { display: grid; place-items: center; height: auto; min-height: 0; aspect-ratio: 1; margin: 0; padding: 7px; background: none; border: 2px solid transparent; border-radius: 6px; }
 html.bd-slides .bd-dialog .deck-icons button:hover { background: var(--bd-hover); }
-html.bd-slides .deck-icons svg { width: 30px; height: 30px; fill: none; stroke: var(--bd-ink); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
-html.bd-slides .deck-icons .is-filled { fill: var(--bd-ink); stroke: none; }`;
+html.bd-slides .deck-icons svg { width: 30px; height: 30px; fill: none; stroke: var(--bd-ink2); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+html.bd-slides .deck-icons .is-filled { fill: var(--bd-ink2); stroke: none; }`;
   if (typeof CSSStyleSheet === 'function') {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(STYLES);

@@ -39,7 +39,7 @@
   const slideNow = () => deck().slides[deck().current];
 
   /* ---------- the same places, sizes and look as the slide show and the PowerPoint file ---------- */
-  const layoutOf = slide => slideService.getSlideLayoutDefinition(slide.layout || slideService.DEFAULT_SLIDE_LAYOUT);
+  const layoutOf = slide => slideService.getLayoutOf(slide);
   const paintMaster = (stage, slide, title) =>
     window.BrightdeskSlideMaster.paint(stage, {
       master: deck().master,
@@ -80,6 +80,7 @@
     textStyle.drawSlide(slide, layoutOf(slide), stage.querySelector('.slide-title'), stage.querySelector('.slide-body'), { own: true });
     paintMaster(stage, slide, stage.querySelector('.slide-title'));
     drawMarks(stage, slide);
+    window.BrightdeskDeckDesign.drawPlaces(stage);
   }
 
   /* ---------- screen ---------- */
@@ -499,9 +500,16 @@
           ['title-and-content', t('slides.layoutTitleContent')],
           ['section-header', t('slides.layoutSectionHeader')],
           ['title-only', 'Title only'],
-          ['blank', 'Blank']
+          ['blank', 'Blank'],
+          ...window.BrightdeskDeckDesign.layouts().map(own => [own.id, own.name])
         ],
         pick: layout => {
+          const own = window.BrightdeskDeckDesign.layouts().find(({ id }) => id === layout);
+          if (own) {
+            window.BrightdeskDeckDesign.useLayout(own);
+            return;
+          }
+          delete slideNow().places;
           slideService.setSlideLayout(slideNow(), layout);
           persist();
           renderSlides();
@@ -567,6 +575,7 @@
         button.classList.add('deck-theme');
         button.querySelector('.bd-mark').style.cssText = `background:${colour};color:${id === 'midnight' ? '#fff' : '#232327'}`;
       });
+      window.BrightdeskDeckDesign.addDesignTools(toolbar);
     },
     transitions: toolbar => window.BrightdeskDeckMotionTools.transitionsTab(toolbar),
     animations: toolbar => window.BrightdeskDeckMotionTools.animationsTab(toolbar),
@@ -591,6 +600,7 @@
         words: 'the slides'
       });
       window.BrightdeskDeckExtras.addCommentTools(toolbar);
+      window.BrightdeskDeckDesign.addCheckerTool(toolbar);
     },
     view(toolbar) {
       frame.addAppearance(toolbar);

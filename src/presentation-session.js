@@ -10,6 +10,7 @@ const content = require('./slide-content');
 const looks = require('./slide-looks');
 const motion = require('./slide-motion');
 const showTiming = require('./show-timing');
+const slidePlaces = require('./slide-places');
 const { readSetup } = require('./show-path');
 const master = require('./slide-master');
 const DEFAULT_SLIDE_LAYOUT = 'title-and-content';
@@ -55,6 +56,7 @@ function preparePresentation(payload) {
       validateTextStyle(slide.textStyle);
       motion.checkTransition(slide.transition);
       showTiming.check(slide);
+      slidePlaces.check(slide);
     } catch {
       throw new Error('The presentation contains an invalid slide.');
     }
@@ -90,6 +92,8 @@ function preparePresentation(payload) {
       ...(slide.transition ? { transition: slide.transition } : {}),
       ...(slide.timing ? { timing: slide.timing } : {}),
       ...(slide.voice ? { voice: slide.voice } : {}),
+      ...(slide.places ? { places: slide.places } : {}),
+      ...(slide.backdrop ? { backdrop: slide.backdrop } : {}),
       ...(slide.textStyle ? { textStyle: slide.textStyle } : {})
     });
   }
@@ -187,6 +191,8 @@ function prepareAudiencePresentation(snapshot) {
       ...(slide.transition ? { transition: slide.transition } : {}),
       ...(slide.timing ? { timing: slide.timing } : {}),
       ...(slide.voice ? { voice: slide.voice } : {}),
+      ...(slide.places ? { places: slide.places } : {}),
+      ...(slide.backdrop ? { backdrop: slide.backdrop } : {}),
       ...(slide.textStyle ? { textStyle: slide.textStyle } : {})
     }))
   };

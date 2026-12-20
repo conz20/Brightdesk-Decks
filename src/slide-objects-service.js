@@ -555,6 +555,7 @@
     MAX_SLIDE_OBJECTS,
     SLIDE_SHAPE_TYPES,
     SLIDE_OBJECT_TYPES,
+    createShapeId,
     createSlideObject,
     createSlideConnector,
     groupSlideObjects,

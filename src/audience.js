@@ -71,7 +71,7 @@ function drawSlide(data, slide) {
     typeof slide.fontFamily === 'string' && slide.fontFamily
       ? '"' + slide.fontFamily.replace(/["\\]/g, '') + '", Inter, system-ui, sans-serif'
       : 'Inter, system-ui, sans-serif';
-  window.BrightdeskSlideTextStyle.drawShowSlide(stage, slide, window.BrightdeskSlidesService.getSlideLayoutDefinition(slide.layout), data.theme, audienceTitle, audienceBody);
+  window.BrightdeskSlideTextStyle.drawShowSlide(stage, slide, window.BrightdeskSlidesService.getLayoutOf(slide), data.theme, audienceTitle, audienceBody);
   window.BrightdeskSlideMaster.paint(stage, {
     master: data.master,
     theme: data.theme,
