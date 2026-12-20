@@ -192,7 +192,7 @@ const nameSounds = (xml, ids) =>
 
 // PptxGenJS leaves an empty value where a chart has a gap, and PowerPoint asks to repair that.
 // Transitions and effects are added here too, because PptxGenJS has neither.
-async function finish(data, written = [], sections = undefined, shows = undefined) {
+async function finish(data, written = [], sections = undefined, shows = undefined, setup = undefined) {
   const zip = await JSZip.loadAsync(data);
   const types = await zip.file('[Content_Types].xml').async('string');
   zip.file('[Content_Types].xml', types.replaceAll('"audio/mp3"', '"audio/mpeg"').replaceAll('"audio/m4a"', '"audio/mp4"'));
@@ -225,6 +225,7 @@ async function finish(data, written = [], sections = undefined, shows = undefine
     written.map(one => one.slide),
     shows
   );
+  await extras.addSetup(zip, setup);
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
 
@@ -759,9 +760,11 @@ const readSections = (zip, names, slides) => extras.readSections(zip, names, sli
 
 const readShows = (zip, names, slides) => extras.readShows(zip, names, slides, { parse, readTargets });
 
+const readShowSetup = zip => extras.readShowSetup(zip, { parse });
+
 // The voice recorded for a slide. It lies in the corner, out of sight in the show.
 function addVoice(slide, pptx, voice, pictures) {
   return WRITE.sound(slide, pptx, { sound: voice, label: 'Brightdesk recording' }, { x: 12.75, y: 6.95, w: 0.45, h: 0.45 }, { pictures });
 }
 
-module.exports = { nameOf, partName, addContent, addVoice, finish, readSlide, readDesign, readSections, readShows, joinLines: extras.joinLines };
+module.exports = { nameOf, partName, addContent, addVoice, finish, readSlide, readDesign, readSections, readShows, readShowSetup, joinLines: extras.joinLines };

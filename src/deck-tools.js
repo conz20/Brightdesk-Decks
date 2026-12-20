@@ -693,7 +693,9 @@
       hint: 'Steps, cycles, organisation charts and more, made from a list'
     });
     large(group(toolbar, 'Text'), 'textBox', 'Text box', insertTextBox);
-    window.BrightdeskDeckExtras.addLinkTool(group(toolbar, 'Links'));
+    const linked = group(toolbar, 'Links');
+    window.BrightdeskDeckZoom.addInsertTool(linked);
+    window.BrightdeskDeckExtras.addLinkTool(linked);
     large(group(toolbar, 'Comments'), 'comment', 'Comment', window.BrightdeskDeckExtras.startComment);
     const media = group(toolbar, 'Media');
     large(media, 'play', 'Video', () => void insertVideo());

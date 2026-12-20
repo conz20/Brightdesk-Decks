@@ -87,6 +87,26 @@
       draw();
       return;
     }
+    // Into a small picture of a slide, or back out of it.
+    const { place: spot, out } = transition;
+    if (spot) {
+      const [left, top, wide, high] = [spot.x / 12.8, spot.y / 7.2, spot.width / 1280, spot.height / 720];
+      const small = `translate(${left}%, ${top}%) scale(${wide}, ${high})`;
+      const large = `scale(${1 / wide}, ${1 / high}) translate(${-left}%, ${-top}%)`;
+      const coming = out ? large : small;
+      const going = out ? small : large;
+      MOVES.spot = {
+        top: [
+          { transform: coming, transformOrigin: '0 0' },
+          { transform: 'none', transformOrigin: '0 0' }
+        ],
+        under: [
+          { transform: 'none', transformOrigin: '0 0' },
+          { transform: going, transformOrigin: '0 0' }
+        ],
+        oldOnTop: out
+      };
+    }
     const copy = copyOf(stage);
     copy.classList.add('slide-going');
     const place = getComputedStyle(stage);

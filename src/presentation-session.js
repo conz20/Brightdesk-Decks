@@ -10,6 +10,7 @@ const content = require('./slide-content');
 const looks = require('./slide-looks');
 const motion = require('./slide-motion');
 const showTiming = require('./show-timing');
+const { readSetup } = require('./show-path');
 const master = require('./slide-master');
 const DEFAULT_SLIDE_LAYOUT = 'title-and-content';
 const slideObjectsService = require('./slide-objects-service');
@@ -99,11 +100,13 @@ function preparePresentation(payload) {
   }
 
   master.check(payload.master);
+  const setup = readSetup(payload.setup);
   return {
     title: typeof payload.title === 'string' ? payload.title.slice(0, 1000) : 'Untitled presentation',
     current,
     step: 0,
     ...(payload.master ? { master: payload.master } : {}),
+    ...(Object.keys(setup).length ? { setup } : {}),
     theme: THEMES.has(payload.theme) ? payload.theme : 'lavender',
     language: LANGUAGES.has(payload.language) ? payload.language : 'en-AU',
     slides,
@@ -130,6 +133,8 @@ function prepareAudiencePresentation(snapshot) {
   };
   return {
     ...(snapshot.step ? { step: snapshot.step } : {}),
+    ...(snapshot.zoom ? { zoom: snapshot.zoom } : {}),
+    ...(snapshot.setup?.reading ? { reading: true } : {}),
     ...(snapshot.master ? { master: snapshot.master } : {}),
     current: snapshot.current,
     theme: snapshot.theme,

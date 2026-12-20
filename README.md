@@ -111,6 +111,11 @@ These are configured build targets, not confirmation that a package has passed i
 - **Selection pane**: see everything on the slide in order, name it, hide it, lock it, or move it forward and back. A locked thing cannot be moved or deleted by accident. Arrange also has Bring to front and Send to back.
 - **Action buttons**: next, back, first, last, home, end and more, already joined to what they do.
 - **Format Painter** copies the colours, outline, effects and letters of one thing to another, and **Animation Painter** copies its animations. Double-click to use them many times.
+- **Slide Zoom**: put small pictures of other slides on a slide. A click in the show goes into the slide, and afterwards the show comes back. It can also make a slide with a list of contents. In PowerPoint the pictures are links to the slides.
+- **Laser pointer, pens and eraser during the show**, on the big screen and in Presenter View. Both show the same. Use the bar that appears when the mouse moves, or Ctrl+L, Ctrl+P, Ctrl+I, Ctrl+E and Ctrl+A. When the show ends you can keep what you drew as drawings on the slides.
+- **Live subtitles**: what you say is written over the show, in English. It is heard and written on this computer, without the internet, and not stored.
+- **Set up slide show**: let the show start again by itself until Esc is pressed, show it in a window, or show it without movement. PowerPoint files keep these choices.
+- **Reading view** plays the slides in an ordinary window for one person. **Outline view** lists the words of every slide, and what you type there is on the slide at once.
 - **Custom shows**: play only some slides, in the order you choose, without changing the presentation. PowerPoint files keep them.
 - **Save as an animated GIF** with your transitions and animations, in three sizes.
 - **Old PowerPoint files** (.ppt and .pps, from PowerPoint 97 to 2003) open with their words, looks, shapes, lines, drawings, pictures and notes. Decks tells you what it could not bring across, such as old animations. Save them as a new .pptx file.
