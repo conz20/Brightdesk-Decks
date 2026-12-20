@@ -276,8 +276,8 @@
       return;
     }
     const group = item && placeOf(id);
-    if (!group || !['text', 'table', 'form'].includes(item.type)) return;
-    const isForm = item.type === 'form';
+    if (!group || !['text', 'table', 'form', 'drawn'].includes(item.type) || item.open) return;
+    const isForm = ['form', 'drawn'].includes(item.type);
     const isText = item.type !== 'table';
     // The handles wait until the typing is finished.
     [...group.children].slice(1).forEach(part => part.remove());
@@ -428,7 +428,9 @@
     ['Soft green', '#DDF1E4']
   ];
   const SIZES = [10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 54, 60, 72, 96];
-  const set = changes => {
+  const set = given => {
+    // A plain colour takes the place of a gradient.
+    const changes = 'fill' in given && selectedSlideObject()?.gradient ? { ...given, gradient: undefined } : given;
     updateSelectedSlideShape(state.selectedSlideObjectId, changes);
     renderToolbar();
   };
@@ -478,8 +480,9 @@
     form(toolbar, item) {
       const { group, stack, tool, large } = frame();
       const extras = window.BrightdeskDeckExtras;
+      const isDrawn = item.type === 'drawn';
       const words = group(toolbar, 'Text');
-      large(words, 'rename', 'Edit text', () => startEditing(item.id));
+      large(words, 'rename', 'Edit text', () => startEditing(item.id), { disabled: item.open === true });
       const font = stack(words, 'bd-rows');
       const top = stack(font, 'bd-row');
       addSize(top, item);
@@ -502,6 +505,7 @@
       tool(pens, { icon: 'fill', caption: 'Shape fill', size: 'small', menu: true, action: button => colourMenu(button, 'Shape fill', 'fill', 'No colour') });
       tool(pens, { icon: 'rectangle', caption: 'Shape outline', size: 'small', menu: true, action: button => colourMenu(button, 'Shape outline', 'stroke') });
       tool(pens, { icon: 'lineSpacing', caption: 'Outline width', size: 'small', menu: true, action: button => weightMenu(button, item) });
+      if (isDrawn) return;
       large(styles, 'star', 'Change shape', () =>
         extras.openShapes({
           title: 'Change shape',
@@ -510,6 +514,7 @@
         })
       );
     },
+    drawn: (toolbar, item) => tabs.form(toolbar, item),
     connector(toolbar, item) {
       const { group, stack, tool, large } = frame();
       const kinds = group(toolbar, 'Kind of line');

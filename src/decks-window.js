@@ -455,7 +455,8 @@
         swatch: value,
         pick: () =>
           updateSelectedSlideShape(state.selectedSlideObjectId, {
-            [key]: value
+            [key]: value,
+            ...(key === 'fill' ? { gradient: undefined } : {})
           })
       }))
     );
@@ -492,6 +493,7 @@
         size: 'small',
         action: () => useClipboard('copy')
       });
+      window.BrightdeskDeckDrawing.addPainter(clipboard, 'look');
       const slides = group(toolbar, 'Slides');
       large(slides, 'slideAdd', 'New slide', addSlide);
       const more = stack(slides);
@@ -529,6 +531,7 @@
       addFontTools(toolbar);
       const drawing = group(toolbar, 'Drawing');
       large(drawing, 'rectangle', 'Shapes', openShapes);
+      window.BrightdeskDeckDrawing.addArrangeMenu(drawing);
       const editing = group(toolbar, 'Editing');
       large(editing, 'find', 'Find', () => void findWords());
       large(editing, 'replace', 'Replace', window.BrightdeskDeckTools.replaceDialog);
@@ -549,6 +552,7 @@
       window.BrightdeskDeckTools.addInsertTools(toolbar);
       large(group(toolbar, 'Every slide'), 'pageNumber', 'Footer and number', window.BrightdeskDeckMotionTools.masterDialog);
     },
+    draw: toolbar => window.BrightdeskDeckDrawing.drawTab(toolbar),
     design(toolbar) {
       const themes = group(toolbar, 'Themes');
       THEMES.forEach(([id, caption, colour]) => {
@@ -569,6 +573,7 @@
       const show = group(toolbar, 'Start slide show');
       large(show, 'play', 'From beginning', () => void presentFrom(0));
       large(show, 'play', 'From this slide', () => void presentSlides());
+      window.BrightdeskDeckShows.addShowTool(show);
       window.BrightdeskDeckMedia.addShowTools(toolbar);
     },
     review(toolbar) {
@@ -591,6 +596,10 @@
       const show = group(toolbar, 'Show');
       large(show, 'ruler', 'Ruler', toggleRuler, { pressed: showRuler });
       large(show, 'page', 'Notes', toggleNotes, { pressed: showNotes });
+      large(show, 'margins', 'Smart guides', window.BrightdeskDeckDrawing.toggleGuides, {
+        pressed: window.BrightdeskDeckDrawing.usesGuides(),
+        hint: 'Things you drag snap to the edges, middles and gaps of others (Alt+F9)'
+      });
       large(group(toolbar, 'Master'), 'slideLayout', 'Slide master', window.BrightdeskDeckMotionTools.masterDialog);
     },
     help(toolbar) {
@@ -601,19 +610,12 @@
       const own = window.BrightdeskDeckTools.tabs[item?.type];
       if (own) own(toolbar, item);
       else addShapeStyles(toolbar, item);
+      window.BrightdeskDeckDrawing.addLooks(toolbar);
 
       window.BrightdeskDeckExtras.addLinkTool(group(toolbar, 'Links'));
       const arrange = group(toolbar, 'Arrange');
-      large(arrange, 'forward', 'Bring forward', () => moveSelectedSlideShape('forward'));
-      large(arrange, 'backward', 'Send backward', () => moveSelectedSlideShape('backward'));
-      const chosen = selectedSlideObjects();
-      large(arrange, 'groupItems', 'Group', groupSelectedSlideObjects, {
-        disabled: chosen.length < 2,
-        hint: 'Hold Shift and click to choose more than one shape'
-      });
-      large(arrange, 'groupItems', 'Ungroup', ungroupSelectedSlideObjects, {
-        disabled: !chosen.some(item => item.groupId)
-      });
+      window.BrightdeskDeckDrawing.addArrangeTools(arrange);
+      window.BrightdeskDeckDrawing.addMerge(arrange);
       large(group(toolbar, 'Remove'), 'trash', 'Delete', deleteSelectedSlideShape);
     }
   };
@@ -722,6 +724,13 @@
           drawing: 'slide',
           action: 'Create',
           pick: () => window.BrightdeskDeckMedia.videoDialog()
+        },
+        {
+          caption: 'Animated GIF',
+          about: 'Makes one moving picture of the slides, without sound, to put in a message or on a page.',
+          drawing: 'slide',
+          action: 'Create',
+          pick: () => window.BrightdeskDeckMedia.videoDialog('gif')
         }
       ],
       layouts: {
@@ -790,6 +799,7 @@
       const tabs = [
         ['home', 'Home'],
         ['insert', 'Insert'],
+        ['draw', 'Draw'],
         ['design', 'Design'],
         ['transitions', 'Transitions'],
         ['animations', 'Animations'],

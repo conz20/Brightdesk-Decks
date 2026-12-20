@@ -4,11 +4,13 @@
   const api = factory(
     isNode ? require('./sheet-charts.js') : root.BrightdeskSheetCharts,
     isNode ? require('./shape-library.js') : root.BrightdeskShapeLibrary,
-    isNode ? require('./slide-diagrams.js') : root.BrightdeskSlideDiagrams
+    isNode ? require('./slide-diagrams.js') : root.BrightdeskSlideDiagrams,
+    isNode ? require('./slide-outlines.js') : root.BrightdeskSlideOutlines,
+    isNode ? require('./slide-looks.js') : root.BrightdeskSlideLooks
   );
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BrightdeskSlideContent = api;
-})(typeof window === 'undefined' ? globalThis : window, (charts, shapes, diagrams) => {
+})(typeof window === 'undefined' ? globalThis : window, (charts, shapes, diagrams, outlines, looks) => {
   'use strict';
 
   const MAX_ROWS = 60;
@@ -39,23 +41,32 @@
     value.top + value.bottom <= 0.98;
   const isForm = value => typeof value === 'string' && shapes.has(value);
 
+  const SHAPE_RULES = {
+    fill: isMaybeColour,
+    stroke: isColour,
+    strokeWidth: value => typeof value === 'number' && value >= 0 && value <= 24,
+    text: isWords(2000),
+    size: isSize,
+    bold: isSwitch,
+    italic: isSwitch,
+    colour: isMaybeColour,
+    font: isFont,
+    gradient: looks.RULES.gradient,
+    clear: looks.RULES.clear
+  };
   const KINDS = {
     form: {
       name: 'Shape',
       size: [280, 180],
       start: { fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3, text: '', size: 18, bold: false, italic: false, colour: null },
-      rules: {
-        form: isForm,
-        fill: isMaybeColour,
-        stroke: isColour,
-        strokeWidth: value => typeof value === 'number' && value >= 0 && value <= 24,
-        text: isWords(2000),
-        size: isSize,
-        bold: isSwitch,
-        italic: isSwitch,
-        colour: isMaybeColour,
-        font: isFont
-      }
+      rules: { form: isForm, ...SHAPE_RULES }
+    },
+    // An outline of its own: drawn by hand, or made by merging shapes. An open one is only a line.
+    drawn: {
+      name: 'Drawing',
+      size: [280, 180],
+      start: { open: false, fill: null, stroke: '#39366E', strokeWidth: 3, text: '', size: 18, bold: false, italic: false, colour: null },
+      rules: { way: outlines.isWay, open: isSwitch, ...SHAPE_RULES }
     },
     picture: {
       name: 'Picture',
@@ -154,7 +165,7 @@
   const TYPES = Object.freeze(Object.keys(KINDS));
   const isContent = type => Object.hasOwn(KINDS, type);
   const fieldsOf = type => Object.keys(KINDS[type].rules);
-  const needed = { form: ['form'], picture: ['picture'], video: ['video'], sound: ['sound'] };
+  const needed = { form: ['form'], drawn: ['way'], picture: ['picture'], video: ['video'], sound: ['sound'] };
 
   function check(object) {
     const { name, rules, start } = KINDS[object.type];
@@ -257,7 +268,7 @@
     return count;
   }
   const wordsOf = item => {
-    if (['text', 'form', 'diagram'].includes(item.type)) return item.text;
+    if (['text', 'form', 'drawn', 'diagram'].includes(item.type)) return item.text;
     if (item.cells) return [item.title, ...item.cells.map(row => row.join('\t'))].filter(Boolean).join('\n');
     return '';
   };

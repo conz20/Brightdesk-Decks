@@ -5,9 +5,12 @@ const path = require('node:path');
 const connectors = require('./slide-connectors.js');
 const diagrams = require('./slide-diagrams.js');
 const library = require('./shape-library.js');
+const outlines = require('./slide-outlines.js');
 const links = require('./slide-links.js');
+const looks = require('./slide-looks.js');
 const commentRules = require('./slide-comments.js');
 const sectionRules = require('./slide-sections.js');
+const showRules = require('./slide-shows.js');
 
 const SAFE = {
   '&': '&amp;',
@@ -27,7 +30,7 @@ const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships
 /* ---------- shapes ---------- */
 // PowerPoint's names for shapes that look like ours.
 const PRESETS = Object.fromEntries(
-  `roundRect=Rounded rectangle;snip1Rect=One corner cut;snip2SameRect=Top corners cut;snip2DiagRect=Opposite corners cut;snipRoundRect=One corner cut, one round;round1Rect=One corner round;round2SameRect=Top corners round;round2DiagRect=Opposite corners round;rtTriangle=Right-angled triangle;parallelogram=Parallelogram;trapezoid=Trapezium;diamond=Diamond;heptagon=Heptagon;pie=Pie with a slice out;chord=Chord;teardrop=Teardrop;frame=Frame;halfFrame=Half frame;corner=L shape;diagStripe=Slanted stripe;plus=Cross;plaque=Plaque;can=Can;cube=Cube;bevel=Bevel;donut=Ring;noSmoking=Not allowed;blockArc=Half ring;foldedCorner=Folded corner;smileyFace=Smiling face;heart=Heart;lightningBolt=Lightning bolt;sun=Sun;moon=Moon;cloud=Cloud;arc=Arc;bracketPair=Pair of brackets;bracePair=Pair of braces;leftBracket=Left bracket;rightBracket=Right bracket;leftBrace=Left brace;rightBrace=Right brace;rightArrow=Right arrow;leftArrow=Left arrow;upArrow=Up arrow;downArrow=Down arrow;leftRightArrow=Left and right arrow;upDownArrow=Up and down arrow;quadArrow=Arrow four ways;leftRightUpArrow=Arrow three ways;bentArrow=Bent arrow;uturnArrow=Turn-back arrow;leftUpArrow=Left and up arrow;bentUpArrow=Corner arrow up;curvedDownArrow=Curved arrow down;curvedUpArrow=Curved arrow up;curvedLeftArrow=Curved arrow left;curvedRightArrow=Curved arrow right;stripedRightArrow=Striped arrow;notchedRightArrow=Notched arrow;homePlate=Pointed box;chevron=Chevron;rightArrowCallout=Box with right arrow;leftArrowCallout=Box with left arrow;downArrowCallout=Box with down arrow;upArrowCallout=Box with up arrow;leftRightArrowCallout=Box with two arrows;circularArrow=Round arrow;mathPlus=Plus;mathMinus=Minus;mathMultiply=Times;mathDivide=Divide;mathEqual=Equals;mathNotEqual=Not equal;flowChartProcess=Process;flowChartAlternateProcess=Other process;flowChartDecision=Decision;flowChartInputOutput=Data;flowChartPredefinedProcess=Ready-made process;flowChartInternalStorage=Internal storage;flowChartDocument=Document;flowChartMultidocument=Many documents;flowChartTerminator=Start or end;flowChartPreparation=Preparation;flowChartManualInput=Typed by hand;flowChartManualOperation=Done by hand;flowChartConnector=Connector;flowChartOffpageConnector=Connector to another page;flowChartPunchedCard=Card;flowChartPunchedTape=Punched tape;flowChartSummingJunction=Summing junction;flowChartOr=Either or;flowChartCollate=Collate;flowChartSort=Sort;flowChartExtract=Extract;flowChartMerge=Merge;flowChartOnlineStorage=Stored data;flowChartDelay=Delay;flowChartMagneticTape=Tape storage;flowChartMagneticDisk=Magnetic disk;flowChartMagneticDrum=Direct storage;flowChartDisplay=Display;irregularSeal1=Burst with few points;irregularSeal2=Burst with many points;star4=Star with 4 points;star5=Star with 5 points;star6=Star with 6 points;star7=Star with 7 points;star8=Star with 8 points;star10=Star with 10 points;star12=Star with 12 points;star16=Star with 16 points;star24=Star with 24 points;star32=Star with 32 points;ribbon=Ribbon down;ribbon2=Ribbon up;ellipseRibbon=Banner with a curve down;ellipseRibbon2=Banner with a curve up;verticalScroll=Tall scroll;horizontalScroll=Wide scroll;wave=Wave;doubleWave=Double wave;wedgeRectCallout=Speech box;wedgeRoundRectCallout=Rounded speech box;wedgeEllipseCallout=Speech bubble;cloudCallout=Thought bubble;borderCallout1=Box with a line;borderCallout2=Box with a line, one bend;borderCallout3=Box with a line, two bends;ellipse=Oval;triangle=Triangle;rect=Rectangle;pentagon=Pentagon;hexagon=Hexagon;octagon=Octagon;decagon=Decagon;dodecagon=Dodecagon`
+  `roundRect=Rounded rectangle;snip1Rect=One corner cut;snip2SameRect=Top corners cut;snip2DiagRect=Opposite corners cut;snipRoundRect=One corner cut, one round;round1Rect=One corner round;round2SameRect=Top corners round;round2DiagRect=Opposite corners round;rtTriangle=Right-angled triangle;parallelogram=Parallelogram;trapezoid=Trapezium;diamond=Diamond;heptagon=Heptagon;pie=Pie with a slice out;chord=Chord;teardrop=Teardrop;frame=Frame;halfFrame=Half frame;corner=L shape;diagStripe=Slanted stripe;plus=Cross;plaque=Plaque;can=Can;cube=Cube;bevel=Bevel;donut=Ring;noSmoking=Not allowed;blockArc=Half ring;foldedCorner=Folded corner;smileyFace=Smiling face;heart=Heart;lightningBolt=Lightning bolt;sun=Sun;moon=Moon;cloud=Cloud;arc=Arc;bracketPair=Pair of brackets;bracePair=Pair of braces;leftBracket=Left bracket;rightBracket=Right bracket;leftBrace=Left brace;rightBrace=Right brace;rightArrow=Right arrow;leftArrow=Left arrow;upArrow=Up arrow;downArrow=Down arrow;leftRightArrow=Left and right arrow;upDownArrow=Up and down arrow;quadArrow=Arrow four ways;leftRightUpArrow=Arrow three ways;bentArrow=Bent arrow;uturnArrow=Turn-back arrow;leftUpArrow=Left and up arrow;bentUpArrow=Corner arrow up;curvedDownArrow=Curved arrow down;curvedUpArrow=Curved arrow up;curvedLeftArrow=Curved arrow left;curvedRightArrow=Curved arrow right;stripedRightArrow=Striped arrow;notchedRightArrow=Notched arrow;homePlate=Pointed box;chevron=Chevron;rightArrowCallout=Box with right arrow;leftArrowCallout=Box with left arrow;downArrowCallout=Box with down arrow;upArrowCallout=Box with up arrow;leftRightArrowCallout=Box with two arrows;circularArrow=Round arrow;mathPlus=Plus;mathMinus=Minus;mathMultiply=Times;mathDivide=Divide;mathEqual=Equals;mathNotEqual=Not equal;flowChartProcess=Process;flowChartAlternateProcess=Other process;flowChartDecision=Decision;flowChartInputOutput=Data;flowChartPredefinedProcess=Ready-made process;flowChartInternalStorage=Internal storage;flowChartDocument=Document;flowChartMultidocument=Many documents;flowChartTerminator=Start or end;flowChartPreparation=Preparation;flowChartManualInput=Typed by hand;flowChartManualOperation=Done by hand;flowChartConnector=Connector;flowChartOffpageConnector=Connector to another page;flowChartPunchedCard=Card;flowChartPunchedTape=Punched tape;flowChartSummingJunction=Summing junction;flowChartOr=Either or;flowChartCollate=Collate;flowChartSort=Sort;flowChartExtract=Extract;flowChartMerge=Merge;flowChartOnlineStorage=Stored data;flowChartDelay=Delay;flowChartMagneticTape=Tape storage;flowChartMagneticDisk=Magnetic disk;flowChartMagneticDrum=Direct storage;flowChartDisplay=Display;irregularSeal1=Burst with few points;irregularSeal2=Burst with many points;star4=Star with 4 points;star5=Star with 5 points;star6=Star with 6 points;star7=Star with 7 points;star8=Star with 8 points;star10=Star with 10 points;star12=Star with 12 points;star16=Star with 16 points;star24=Star with 24 points;star32=Star with 32 points;ribbon=Ribbon down;ribbon2=Ribbon up;ellipseRibbon=Banner with a curve down;ellipseRibbon2=Banner with a curve up;verticalScroll=Tall scroll;horizontalScroll=Wide scroll;wave=Wave;doubleWave=Double wave;wedgeRectCallout=Speech box;wedgeRoundRectCallout=Rounded speech box;wedgeEllipseCallout=Speech bubble;cloudCallout=Thought bubble;borderCallout1=Box with a line;borderCallout2=Box with a line, one bend;borderCallout3=Box with a line, two bends;actionButtonBackPrevious=Button: previous;actionButtonForwardNext=Button: next;actionButtonBeginning=Button: first;actionButtonEnd=Button: last;actionButtonHome=Button: home;actionButtonReturn=Button: return;actionButtonInformation=Button: information;actionButtonHelp=Button: help;actionButtonDocument=Button: document;actionButtonSound=Button: sound;actionButtonMovie=Button: video;actionButtonBlank=Button: blank;ellipse=Oval;triangle=Triangle;rect=Rectangle;pentagon=Pentagon;hexagon=Hexagon;octagon=Octagon;decagon=Decagon;dodecagon=Dodecagon`
     .split(';')
     .map(pair => pair.split('='))
 );
@@ -37,8 +40,8 @@ const formOfName = name => (name.startsWith(FORM_NAME) && library.has(name.slice
 const MASK_NAME = 'Picture in shape: ';
 
 // The outline of a shape in PowerPoint's own drawing language, with a place for a line on every side.
-function outline(form, way) {
-  const shape = way ? { d: way } : library.get(form);
+function outline(form, way, isLine = false) {
+  const shape = way ? { d: way, open: isLine } : library.get(form);
   const draw = (d, isOpen) => {
     const steps = [...d.matchAll(/([MLCZ])([^MLCZ]*)/g)].map(([, step, words]) => {
       const numbers = words.trim()
@@ -62,6 +65,103 @@ function outline(form, way) {
     ['0', 'r', 'vc']
   ].map(([turn, x, y]) => `<a:cxn ang="${turn}"><a:pos x="${x}" y="${y}"/></a:cxn>`);
   return `<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst>${sites.join('')}</a:cxnLst><a:rect l="0" t="0" r="r" b="b"/><a:pathLst>${draw(shape.d, shape.open)}${shape.more ? draw(shape.more, true) : ''}</a:pathLst></a:custGeom>`;
+}
+
+// Reads an outline that a file holds in PowerPoint's drawing language. Null when it uses sums that are not worked out here.
+const numbersIn = (xml, ...names) => {
+  const values = names.map(name => Number(new RegExp(`\\s${name}="(-?\\d+)"`).exec(xml)?.[1] ?? NaN));
+  return values.every(Number.isFinite) ? values : null;
+};
+function readOutline(xml) {
+  const list = /<a:pathLst>([^]*?)<\/a:pathLst>/.exec(xml)?.[1];
+  if (!list) return null;
+  const [cx = 0, cy = 0] = numbersIn(/<a:ext [^>]*>/.exec(xml)?.[0] || '', 'cx', 'cy') || [];
+  const parts = [];
+  for (const [, about, steps] of list.matchAll(/<a:path\b([^>]*[^/>]|)>([^]*?)<\/a:path>/g)) {
+    const [wide, high] = numbersIn(about, 'w', 'h') || [cx, cy];
+    if (!(wide > 0 && high > 0)) return null;
+    const put = ([x, y]) => `${Math.round((x / wide) * 100000) / 1000} ${Math.round((y / high) * 100000) / 1000}`;
+    let d = '';
+    let now = [0, 0];
+    for (const [, name, inside, turn] of steps.matchAll(/<a:(moveTo|lnTo|cubicBezTo|quadBezTo)>([^]*?)<\/a:\1>|<a:arcTo\b([^>]*)\/?>|<a:close\/>/g)) {
+      if (turn !== undefined) {
+        const arc = numbersIn(turn, 'wR', 'hR', 'stAng', 'swAng');
+        if (!arc) return null;
+        const [rx, ry, from, sweep] = [arc[0], arc[1], (arc[2] / 60000) * (Math.PI / 180), (arc[3] / 60000) * (Math.PI / 180)];
+        const [ox, oy] = [now[0] - rx * Math.cos(from), now[1] - ry * Math.sin(from)];
+        const count = Math.max(1, Math.ceil(Math.abs(sweep) / (Math.PI / 2)));
+        const step = sweep / count;
+        const pull = (4 / 3) * Math.tan(step / 4);
+        for (let index = 0; index < count; index += 1) {
+          const [a, b] = [from + step * index, from + step * (index + 1)];
+          const one = [ox + rx * (Math.cos(a) - pull * Math.sin(a)), oy + ry * (Math.sin(a) + pull * Math.cos(a))];
+          const two = [ox + rx * (Math.cos(b) + pull * Math.sin(b)), oy + ry * (Math.sin(b) - pull * Math.cos(b))];
+          now = [ox + rx * Math.cos(b), oy + ry * Math.sin(b)];
+          d += `C${[one, two, now].map(put).join(' ')}`;
+        }
+        continue;
+      }
+      if (!name) {
+        d += 'Z';
+        continue;
+      }
+      const points = [...inside.matchAll(/<a:pt\b[^>]*>/g)].map(([tag]) => numbersIn(tag, 'x', 'y'));
+      if (!points.length || points.some(point => !point)) return null;
+      if (name === 'quadBezTo') {
+        const [middle, end] = points;
+        const third = (from, to) => [from[0] + ((to[0] - from[0]) * 2) / 3, from[1] + ((to[1] - from[1]) * 2) / 3];
+        d += `C${[third(now, middle), third(end, middle), end].map(put).join(' ')}`;
+      } else d += `${{ moveTo: 'M', lnTo: 'L', cubicBezTo: 'C' }[name]}${points.map(put).join(' ')}`;
+      now = points.at(-1);
+    }
+    parts.push({ d, isLine: /fill="none"/.test(about) || !d.includes('Z') });
+  }
+  const filled = parts.filter(part => !part.isLine);
+  const way = (filled.length ? filled : parts).map(part => part.d).join('');
+  return outlines.isWay(way) ? { way, open: !filled.length } : null;
+}
+
+/* ---------- gradients, effects, locks and hidden things ---------- */
+const LOCKS = [
+  ['p:cNvGrpSpPr', 'a:grpSpLocks'],
+  ['p:cNvCxnSpPr', 'a:cxnSpLocks'],
+  ['p:cNvPicPr', 'a:picLocks'],
+  ['p:cNvGraphicFramePr', 'a:graphicFrameLocks'],
+  ['p:cNvSpPr', 'a:spLocks']
+];
+function writeLock(part) {
+  const [holder, lock] = LOCKS.find(([name]) => part.includes(`<${name}`));
+  const marks = 'noMove="1" noResize="1"';
+  if (part.includes(`<${lock}`)) return part.replace(`<${lock}`, `<${lock} ${marks}`);
+  return part.replace(new RegExp(`<${holder}([^>]*?)(/?)>`), (_, about, isClosed) => `<${holder}${about}><${lock} ${marks}/>${isClosed ? `</${holder}>` : ''}`);
+}
+const FILLED = ['form', 'drawn', 'rectangle', 'ellipse', 'polygon', 'star'];
+function writeLook(part, item) {
+  let next = part;
+  if (FILLED.includes(item.type) && (item.gradient || item.clear || item.open)) {
+    const fill = item.open ? '<a:noFill/>' : looks.fillXml(item);
+    next = next.replace(/(<\/a:(?:cust|prst)Geom>)(?:<a:solidFill>[^]*?<\/a:solidFill>|<a:noFill\/>)?/, (_, end) => `${end}${fill}`);
+    if (item.open && item.clear)
+      next = next.replace(
+        /(<a:ln[^>]*><a:solidFill><a:srgbClr val="[0-9A-F]{6}")(?:\/>|>[^]*?<\/a:srgbClr>)/i,
+        (_, start) => `${start}><a:alpha val="${(100 - item.clear) * 1000}"/></a:srgbClr>`
+      );
+  }
+  const effects = looks.effectsXml(item);
+  if (effects) next = next.replace('</p:spPr>', () => `${effects}</p:spPr>`);
+  if (item.hidden) next = next.replace(/<p:cNvPr /, '<p:cNvPr hidden="1" ');
+  return item.locked ? writeLock(next) : next;
+}
+const isOn = value => ['1', 'true'].includes(value);
+// What a thing looks like beside its colour, and whether it is locked or hidden.
+function readLook(node, colourOf) {
+  const about = Object.values(node).find(part => part?.['p:cNvPr']) || {};
+  const locks = LOCKS.map(([holder, lock]) => at(about, holder, lock)).find(Boolean);
+  return {
+    ...looks.readXml(node['p:spPr'], colourOf),
+    ...(isOn(about['p:cNvPr']?.['@_hidden']) ? { hidden: true } : {}),
+    ...(isOn(locks?.['@_noMove']) ? { locked: true } : {})
+  };
 }
 
 /* ---------- lines ---------- */
@@ -229,6 +329,7 @@ function writeThings(xml, { slide, slides, idOf, relate }) {
       if (item.type === 'diagram') next = writeDiagram(item, id);
       if (item.type === 'connector') next = writeLine(item, id, idOf, objects);
       if (item.type === 'form') next = next.replace(GEOMETRY, () => outline(item.form));
+      if (item.type === 'drawn') next = next.replace(GEOMETRY, () => outline(null, item.way, item.open));
       if (item.type === 'picture' && item.crop) {
         const { left, top, right, bottom } = item.crop;
         const share = value => Math.round(value * 100000);
@@ -240,6 +341,7 @@ function writeThings(xml, { slide, slides, idOf, relate }) {
         next = next
           .replace(GEOMETRY, () => outline(item.mask))
           .replace(/(<p:cNvPr id="\d+" name=")[^"]*"/, (_, start) => `${start}${MASK_NAME}${safe(item.mask)}"`);
+      next = writeLook(next, item);
       const click = writeLink(item.link, slides, relate);
       if (click) next = next.replace(/<p:cNvPr [^>]*?(\/?)>/, (tag, isClosed) => (isClosed ? `${tag.slice(0, -2)}>${click}</p:cNvPr>` : `${tag}${click}`));
       return next;
@@ -482,7 +584,39 @@ async function readSections(zip, names, slides, { parse, readTargets }) {
   return presentation.sections;
 }
 
+/* ---------- custom shows ---------- */
+async function addShows(zip, slides, shows) {
+  const known = showRules.read(shows);
+  if (!known.length) return;
+  const name = 'ppt/presentation.xml';
+  const xml = await zip.file(name).async('string');
+  const parts = [...xml.matchAll(/<p:sldId id="\d+" r:id="([^"]+)"/g)].map(([, id]) => id);
+  const list = known.map((show, index) => {
+    const inside = show.slides.map(id => parts[slides.findIndex(slide => slide.id === id)]).filter(Boolean);
+    return `<p:custShow name="${safe(show.name)}" id="${index}"><p:sldLst>${inside.map(id => `<p:sld r:id="${id}"/>`).join('')}</p:sldLst></p:custShow>`;
+  });
+  zip.file(
+    name,
+    xml.replace(/<p:notesSz[^>]*\/>/, size => `${size}<p:custShowLst>${list.join('')}</p:custShowLst>`)
+  );
+}
+async function readShows(zip, names, slides, { parse, readTargets }) {
+  const file = zip.file('ppt/presentation.xml');
+  const xml = file ? await file.async('string') : '';
+  if (!xml.includes('<p:custShowLst')) return undefined;
+  const targets = await readTargets(zip, 'ppt/presentation.xml');
+  const shows = asList(at(parse(xml), 'p:presentation', 'p:custShowLst', 'p:custShow')).map(show => ({
+    name: show['@_name'],
+    slides: asList(at(show, 'p:sldLst', 'p:sld'))
+      .map(item => slides[names.indexOf(targets.get(item['@_r:id'])?.target)]?.id)
+      .filter(Boolean)
+  }));
+  return showRules.read(shows.filter(show => show.slides.length));
+}
+
 module.exports = {
+  addShows,
+  readShows,
   safe,
   formOfPreset,
   formOfName,
@@ -490,6 +624,8 @@ module.exports = {
   readDiagram,
   MASK_NAME,
   outline,
+  readOutline,
+  readLook,
   writeThings,
   readLine,
   joinLines,
