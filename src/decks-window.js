@@ -370,16 +370,15 @@
       menu: true,
       disabled: !part,
       action: button =>
-        menu(
-          button,
-          'Text colour',
-          [['Theme colour', null], ...COLOURS].map(([caption, colour]) => ({
+        menu(button, 'Text colour', [
+          ...[['Theme colour', null], ...COLOURS].map(([caption, colour]) => ({
             caption,
             swatch: colour || '',
             current: now.colour === colour,
             pick: () => changeText({ colour })
-          }))
-        )
+          })),
+          ...window.BrightdeskDeckWords.moreColours(colour => changeText({ colour }), now.colour)
+        ])
     });
     const paragraph = stack(group(toolbar, 'Paragraph'), 'bd-rows');
     const lists = stack(paragraph, 'bd-row');
@@ -447,20 +446,13 @@
   ].map(([icon, caption, pick]) => [icon, caption, pick || (() => window.BrightdeskDeckExtras.insertForm(caption))]);
   const openShapes = () => window.BrightdeskDeckExtras.openShapes();
 
-  const colours = (button, caption, key) =>
-    menu(
-      button,
-      caption,
-      COLOURS.map(([name, value]) => ({
-        caption: name,
-        swatch: value,
-        pick: () =>
-          updateSelectedSlideShape(state.selectedSlideObjectId, {
-            [key]: value,
-            ...(key === 'fill' ? { gradient: undefined } : {})
-          })
-      }))
-    );
+  const colours = (button, caption, key) => {
+    const paint = value => updateSelectedSlideShape(state.selectedSlideObjectId, { [key]: value, ...(key === 'fill' ? { gradient: undefined } : {}) });
+    menu(button, caption, [
+      ...COLOURS.map(([name, value]) => ({ caption: name, swatch: value, pick: () => paint(value) })),
+      ...window.BrightdeskDeckWords.moreColours(paint, selectedSlideObject()?.[key])
+    ]);
+  };
 
   function addShapeStyles(toolbar, item) {
     large(group(toolbar, 'Insert shapes'), 'rectangle', 'Shapes', openShapes);
@@ -541,18 +533,25 @@
     insert(toolbar) {
       const slides = group(toolbar, 'Slides');
       large(slides, 'slideAdd', 'New slide', addSlide);
-      large(slides, 'slideLayout', 'Title slide', () => {
-        addSlideWithContent('', '');
-        slideService.setSlideLayout(slideNow(), 'title-slide');
-        persist();
-        renderSlides();
+      const more = stack(slides);
+      tool(more, {
+        icon: 'slideLayout',
+        caption: 'Title slide',
+        size: 'small',
+        action: () => {
+          addSlideWithContent('', '');
+          slideService.setSlideLayout(slideNow(), 'title-slide');
+          persist();
+          renderSlides();
+        }
       });
+      tool(more, { icon: 'pageNumber', caption: 'Footer and number', size: 'small', action: window.BrightdeskDeckMotionTools.masterDialog });
       const shapes = group(toolbar, 'Shapes');
       large(shapes, 'grid', 'All shapes', openShapes, { hint: 'More than 150 shapes, with a search box' });
-      const usual = [stack(shapes), stack(shapes), stack(shapes)];
-      SHAPES.forEach(([icon, caption, action], index) => tool(usual[Math.floor(index / 3)], { icon, caption, action, size: 'small' }));
+      // The gallery has every other shape and line.
+      const usual = [stack(shapes), stack(shapes)];
+      SHAPES.slice(0, 6).forEach(([icon, caption, action], index) => tool(usual[Math.floor(index / 3)], { icon, caption, action, size: 'small' }));
       window.BrightdeskDeckTools.addInsertTools(toolbar);
-      large(group(toolbar, 'Every slide'), 'pageNumber', 'Footer and number', window.BrightdeskDeckMotionTools.masterDialog);
     },
     draw: toolbar => window.BrightdeskDeckDrawing.drawTab(toolbar),
     design(toolbar) {

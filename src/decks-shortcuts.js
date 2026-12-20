@@ -88,6 +88,7 @@
         { keys: 'Alt+F10', does: 'Selection pane', run: () => window.BrightdeskDeckDrawing.togglePane() },
         { keys: 'Mod+Shift+C', does: 'Format Painter', run: () => window.BrightdeskDeckDrawing.startPainting('look') },
         { keys: 'Alt+Shift+C', does: 'Animation Painter', run: () => window.BrightdeskDeckDrawing.startPainting('effects') },
+        { keys: 'Alt+=', does: 'Equation', run: () => window.BrightdeskDeckWords.equationDialog(null) },
         { keys: 'Mod+K', does: 'Link what is chosen', run: () => window.BrightdeskDeckExtras.linkDialog() }
       ]
     },

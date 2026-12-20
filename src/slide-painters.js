@@ -19,6 +19,8 @@
     text: [...LETTERS, 'fill', 'shadow', 'glow'],
     form: [...LETTERS, ...PAINTS],
     drawn: [...LETTERS, ...PAINTS],
+    wordart: [...LETTERS, ...PAINTS, 'bend'],
+    equation: ['size', 'colour', 'shadow', 'glow'],
     table: ['accent', 'size', 'header', 'shadow', 'glow'],
     diagram: ['accent', 'colours', 'shadow', 'glow']
   };
