@@ -43,8 +43,17 @@ module.exports = {
   asarUnpack: ['src/native/deckcraft/index.node'],
   files: ['src/**/*', 'package.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'TERMS_AND_CONDITIONS.txt'],
   directories: { output: path.join('release', 'apps', appId) },
-  beforePack: async () => { await require('./scripts/prepare-speech-model').prepareSpeechModel(); },
-  extraResources: [{ from: 'release/speech-model', to: 'speech-model', filter: ['**/*'] }],
+  beforePack: async () => {
+    await require('./scripts/prepare-speech-model').prepareSpeechModel();
+    const { prepareNativeHost } = require('@brightdesk/voice/prepare-native-host');
+    const voiceRuntimeDirectory = path.resolve(__dirname, 'release/voice-native-host');
+    await prepareNativeHost({ destinationDirectory: voiceRuntimeDirectory });
+    require('./scripts/verify-native-voice-runtime').verifyNativeVoiceRuntime({directory:voiceRuntimeDirectory,platform:process.platform});
+  },
+  extraResources: [
+    { from: 'release/speech-model', to: 'speech-model', filter: ['**/*'] },
+    { from: 'release/voice-native-host', to: 'native-host', filter: ['**/*'] }
+  ],
   publish: [],
   win: {
     icon: 'src/branding/icons/decks.svg',
@@ -64,7 +73,7 @@ module.exports = {
     icon: 'src/branding/icons/decks.svg',
     target: ['dmg', 'pkg', 'zip'],
     category: 'public.app-category.productivity',
-    extendInfo: { NSMicrophoneUsageDescription: 'Brightdesk uses the microphone only when you press Dictate or record a sound.', NSCameraUsageDescription: 'Brightdesk Decks uses the camera only to show it on a slide where you put it.' },
+    extendInfo: { NSMicrophoneUsageDescription: 'Brightdesk uses the microphone only when you press Dictate, record a sound or start local voice conversion.', NSCameraUsageDescription: 'Brightdesk Decks uses the camera only to show it on a slide where you put it.' },
     artifactName: 'Brightdesk-' + appSlug + '-${version}-${arch}.${ext}'
   },
   pkg: {
