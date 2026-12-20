@@ -11,7 +11,8 @@ const { canGrantSpeechMediaPermission, canCheckSpeechMediaPermission } = require
 const HEIGHT = 40;
 const DARK = { color: '#1f1f22', symbolColor: '#f1f1f4' };
 
-function createDesktopFrame({ electron, productName, accent }) {
+// `also` is a product's own, equally strict rule for something the microphone rule does not cover.
+function createDesktopFrame({ electron, productName, accent, also = () => false }) {
   const { app, dialog, ipcMain, shell, systemPreferences, utilityProcess } = electron;
   const light = { color: accent, symbolColor: '#ffffff' };
   let window = null;
@@ -94,9 +95,12 @@ function createDesktopFrame({ electron, productName, accent }) {
       mediaTypes: details?.mediaTypes
     });
     const { session } = window.webContents;
-    session.setPermissionCheckHandler((webContents, permission, _origin, details) => canCheckSpeechMediaPermission(facts(webContents, permission, details)));
+    session.setPermissionCheckHandler(
+      (webContents, permission, _origin, details) =>
+        canCheckSpeechMediaPermission(facts(webContents, permission, details)) || also(webContents, permission, details) === true
+    );
     session.setPermissionRequestHandler((webContents, permission, answer, details) =>
-      answer(canGrantSpeechMediaPermission(facts(webContents, permission, details)))
+      answer(canGrantSpeechMediaPermission(facts(webContents, permission, details)) || also(webContents, permission, details) === true)
     );
   }
 

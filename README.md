@@ -114,6 +114,12 @@ These are configured build targets, not confirmation that a package has passed i
 - **Layout ideas**: up to seven other ways to show what is on a slide, such as a round picture, a coloured side, boxes, steps or a timeline. They are worked out on this computer.
 - **Your own slide layouts**: move the title and text of a slide, choose a background, add shapes or a logo, and save it as a layout for new slides.
 - **A background for one slide**: a colour, or colours that go over into each other. PowerPoint files keep it, and the places of the title and text.
+- **A file with a password**: lock a PowerPoint or Brightdesk file the way Office does (AES-256). Locked PowerPoint files from other programs open too, after the password.
+- **Reuse slides** from another presentation: choose them by their pictures, and they take the design of yours.
+- **Compare** with another presentation: every changed, new, missing or moved slide side by side. Tick what you want to take over.
+- **Trim** a sound or video: choose where it starts and ends. The show, videos you make and PowerPoint files play only that part.
+- **Record the screen** or one window, with your voice if you like, as a video on the slide. The recording stays on this computer.
+- **Your camera on a slide**, live in the show, round or square. Decks asks first, saves nothing, and turns the camera off on slides without it. PowerPoint files leave it out.
 - **Photo album**: choose many pictures and get slides with one, two, four or six on each, with their names below.
 - **Remove the background** of a picture, on this computer. Rub over a part to keep it or take it away. It works best when the background has other colours than the rest.
 - **Accessibility checker**: finds slides without a title, pictures without a description, words that are small or hard to see, and tables without a header row. It shows where they are and puts most of them right.
