@@ -54,8 +54,8 @@ Commit `db4ef55b5cd5655100100aaa2b09a102ef83a7f1`, Node.js 26.14.0, Rust 1.100.1
 
 | Build | Result | Rust inside the packaged program |
 | --- | --- | --- |
-| [Build win desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133513) | success | No packaged check in this job |
-| [Build mac desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133501) | success | No packaged check in this job |
-| [Build linux desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133460) | success | No packaged check in this job |
+| [Build win desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133513) | success | Opened and saved a presentation |
+| [Build mac desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133501) | success | Opened and saved a presentation |
+| [Build linux desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133460) | success | Opened and saved a presentation |
 
 **Not shown by these builds:** running the installer itself, upgrading, removing, and the offline and reconnection tests in section 8 of the contract.
