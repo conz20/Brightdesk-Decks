@@ -12,6 +12,7 @@
   const slideMaster = isNodeModule ? require('./slide-master') : window.BrightdeskSlideMaster;
   const showTiming = isNodeModule ? require('./show-timing') : window.BrightdeskShowTiming;
   const slideComments = isNodeModule ? require('./slide-comments') : window.BrightdeskSlideComments;
+  const slidePlaces = isNodeModule ? require('./slide-places') : window.BrightdeskSlidePlaces;
   const slideSections = isNodeModule ? require('./slide-sections') : window.BrightdeskSlideSections;
   if (!slideTextStyle) throw new Error('Brightdesk slide text style service was not loaded.');
   if (!slideObjectsService) throw new Error('Brightdesk slide object service was not loaded.');
@@ -90,6 +91,7 @@
     slideTextStyle.validateTextStyle(slide.textStyle);
     slideMotion.checkTransition(slide.transition);
     showTiming.check(slide);
+    slidePlaces?.check(slide);
     slideComments?.check(slide.comments);
   }
 
@@ -215,6 +217,12 @@
     return SLIDE_LAYOUT_DEFINITIONS[layout];
   }
 
+  // The layout of this very slide, with the places its title and text have of their own.
+  function getLayoutOf(slide) {
+    const layout = getSlideLayoutDefinition(slide.layout);
+    return slidePlaces ? slidePlaces.layoutFor(slide, layout) : layout;
+  }
+
   function assertSlideIndex(slides, index) {
     if (!Array.isArray(slides) || !Number.isInteger(index) || index < 0 || index >= slides.length) {
       throw new Error('The slide index is outside the slide collection.');
@@ -262,6 +270,7 @@
     duplicateSlide,
     setSlideLayout,
     getSlideLayoutDefinition,
+    getLayoutOf,
     normalizePresentation,
     moveSlide,
     deleteSlide,

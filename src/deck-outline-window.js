@@ -129,11 +129,11 @@
   const STYLES = `
 html.bd-slides .deck-outline { display: grid; gap: 10px; align-content: start; margin: 0; padding: 12px 10px 24px; overflow: auto; list-style: none; }
 html.bd-slides .deck-outline li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 4px; padding: 5px; border: 1px solid transparent; border-radius: 5px; }
-html.bd-slides .deck-outline li[aria-current] { background: var(--bd-surface); border-color: var(--bd-accent); }
+html.bd-slides .deck-outline li[aria-current] { background: var(--bd-field); border-color: var(--bd-accent2); }
 html.bd-slides .deck-outline button { min-height: 24px; margin: 0; padding: 0; color: var(--bd-quiet); background: none; border: 0; font-size: 12px; cursor: pointer; }
-html.bd-slides .deck-outline textarea { display: block; width: 100%; min-height: 24px; margin: 0; padding: 3px 5px; overflow: hidden; color: var(--bd-ink); background: transparent; border: 1px solid transparent; border-radius: 4px; font: 13px/1.45 inherit; font-family: inherit; resize: none; }
+html.bd-slides .deck-outline textarea { display: block; width: 100%; min-height: 24px; margin: 0; padding: 3px 5px; overflow: hidden; color: var(--bd-ink2); background: transparent; border: 1px solid transparent; border-radius: 4px; font: 13px/1.45 inherit; font-family: inherit; resize: none; }
 html.bd-slides .deck-outline textarea:hover { border-color: var(--bd-rule); }
-html.bd-slides .deck-outline textarea:focus { background: var(--bd-surface); border-color: var(--bd-accent); outline: 0; }
+html.bd-slides .deck-outline textarea:focus { background: var(--bd-field); border-color: var(--bd-accent2); outline: 0; }
 html.bd-slides .deck-outline .deck-outline-title { font-weight: 700; }`;
   if (typeof CSSStyleSheet === 'function') {
     const sheet = new CSSStyleSheet();

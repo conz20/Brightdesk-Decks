@@ -541,10 +541,13 @@
       });
       tool(ends, { icon: 'forward', caption: 'At the end', size: 'small', pressed: item.endArrow === true, action: () => set({ endArrow: !item.endArrow }) });
     },
-    picture(toolbar) {
+    picture(toolbar, item) {
       const change = frame().group(toolbar, 'Picture');
       frame().large(change, 'picture', 'Change picture', () => void replacePicture());
       frame().large(change, 'crop', 'Crop', window.BrightdeskDeckExtras.cropDialog, { hint: 'Cut off parts of the picture, or put it in a shape' });
+      frame().large(change, 'cutout', 'Remove background', () => void window.BrightdeskDeckPicturesWindow.cutoutDialog(item), {
+        hint: 'Take out what is behind a person or thing, on this computer'
+      });
       fillSlide(change);
       addDescribe(toolbar);
     },
@@ -699,7 +702,17 @@
     const { group, large } = frame();
     large(group(toolbar, 'Tables'), 'table', 'Table', tableDialog);
     const images = group(toolbar, 'Images');
-    large(images, 'picture', 'Pictures', () => void insertPictures());
+    large(
+      images,
+      'picture',
+      'Pictures',
+      button =>
+        frame().menu(button, 'Pictures', [
+          { caption: 'From this computer…', pick: () => void insertPictures() },
+          { caption: 'Photo album…', pick: () => window.BrightdeskDeckPicturesWindow.albumDialog() }
+        ]),
+      { menu: true }
+    );
     const drawn = group(toolbar, 'Charts and diagrams');
     large(drawn, 'chart', 'Chart', () => chartDialog(null));
     large(drawn, 'groupItems', 'Diagram', () => window.BrightdeskDeckDiagrams.openDialog(null), {
@@ -734,6 +747,7 @@
     collect,
     takePictures,
     tabs,
+    readPicture,
     tabName: item => NAMES[item?.type] || 'Shape Format',
     addInsertTools,
     addPictures,
