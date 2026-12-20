@@ -107,7 +107,9 @@
   }
   async function insertVideo() {
     const [file] = await pickFiles('video/mp4,video/webm');
-    if (!file) return;
+    if (file) await addVideo(file);
+  }
+  async function addVideo(file) {
     say('Reading the video…');
     try {
       const { data, poster, width, height } = await library.prepareVideo(file);
@@ -551,7 +553,8 @@
       fillSlide(change);
       addDescribe(toolbar);
     },
-    video(toolbar) {
+    video(toolbar, item) {
+      window.BrightdeskDeckFilm.trimTool(toolbar, item);
       fillSlide(frame().group(toolbar, 'Video'));
       addDescribe(toolbar);
     },
@@ -566,8 +569,13 @@
       window.BrightdeskDeckWords.equationTab(toolbar, item, { colourMenu, addSize });
       addDescribe(toolbar);
     },
+    camera(toolbar, item) {
+      window.BrightdeskDeckFilm.cameraTab(toolbar, item);
+      fillSlide(frame().group(toolbar, 'Place'));
+    },
     sound(toolbar, item) {
       window.BrightdeskDeckMedia.soundTab(toolbar, item);
+      window.BrightdeskDeckFilm.trimTool(toolbar, item);
       addDescribe(toolbar);
     },
     text(toolbar, item) {
@@ -689,6 +697,7 @@
     picture: 'Picture Format',
     video: 'Video Format',
     sound: 'Sound Format',
+    camera: 'Camera',
     text: 'Text Box',
     table: 'Table Design',
     chart: 'Chart Design',
@@ -726,7 +735,17 @@
     window.BrightdeskDeckExtras.addLinkTool(linked);
     large(group(toolbar, 'Comments'), 'comment', 'Comment', window.BrightdeskDeckExtras.startComment);
     const media = group(toolbar, 'Media');
-    large(media, 'play', 'Video', () => void insertVideo());
+    large(
+      media,
+      'play',
+      'Video',
+      button =>
+        frame().menu(button, 'Video', [
+          { caption: 'Video from this computer…', pick: () => void insertVideo() },
+          { caption: 'Record the screen…', pick: () => void window.BrightdeskDeckFilm.recordScreen() }
+        ]),
+      { menu: true }
+    );
     large(
       media,
       'speak',
@@ -738,6 +757,7 @@
         ]),
       { menu: true }
     );
+    large(media, 'camera', 'Camera', () => void put('camera'), { hint: 'Shows your camera on this slide while you present' });
   }
 
   window.BrightdeskDeckTools = Object.freeze({
@@ -751,6 +771,7 @@
     tabName: item => NAMES[item?.type] || 'Shape Format',
     addInsertTools,
     addPictures,
+    addVideo,
     put,
     pickFiles,
     // Puts the data of a sound away and answers with its name.

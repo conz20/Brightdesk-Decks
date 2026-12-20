@@ -136,6 +136,8 @@ const WRITE = {
       color: item.colour ? hex(item.colour) : ink
     });
   },
+  // PowerPoint keeps its camera in a way of its own, so its place stays empty there.
+  camera: () => false,
   picture(slide, pptx, item, place, { pictures }) {
     if (!pictures[item.picture]) return false;
     slide.addImage({
@@ -227,6 +229,30 @@ const nameSounds = (xml, ids) =>
     ids.has(/<p:cNvPr id="(\d+)"/.exec(picture)?.[1]) ? picture.replace('<a:videoFile', '<a:audioFile') : picture
   );
 
+// How much is left out at the start and the end, in thousandths of a second.
+const writeParts = (xml, objects, idOf) => {
+  const cuts = new Map(objects.filter(item => item.skip || item.cut).map(item => [String(idOf(item)), item]));
+  if (!cuts.size) return xml;
+  return xml.replace(/<p:pic>[^]*?<\/p:pic>/g, picture => {
+    const item = cuts.get(/<p:cNvPr id="(\d+)"/.exec(picture)?.[1]);
+    if (!item) return picture;
+    const names = [item.skip ? ` st="${Math.round(item.skip * 1000)}"` : '', item.cut ? ` end="${Math.round(item.cut * 1000)}"` : ''].join('');
+    return picture.replace(/<p14:media ([^>]*)\/>/, (_, about) => `<p14:media ${about}><p14:trim${names}/></p14:media>`);
+  });
+};
+// Every picture with a part left out, by its number.
+function readParts(xml) {
+  const found = new Map();
+  for (const [picture] of xml.matchAll(/<p:pic>[^]*?<\/p:pic>/g)) {
+    const [, about] = /<p14:trim\b([^>]*)>/.exec(picture) || [];
+    if (about === undefined) continue;
+    const read = name => Number(new RegExp(`\\b${name}="([\\d.]+)"`).exec(about)?.[1] || 0) / 1000;
+    const part = { ...(read('st') ? { skip: read('st') } : {}), ...(read('end') ? { cut: read('end') } : {}) };
+    found.set(/<p:cNvPr id="(\d+)"/.exec(picture)?.[1], part);
+  }
+  return found;
+}
+
 // PptxGenJS leaves an empty value where a chart has a gap, and PowerPoint asks to repair that.
 // Transitions and effects are added here too, because PptxGenJS has neither.
 async function finish(data, written = [], sections = undefined, shows = undefined, setup = undefined) {
@@ -247,7 +273,7 @@ async function finish(data, written = [], sections = undefined, shows = undefine
     const sounds = new Set([...(slide.objects || []).filter(item => item.type === 'sound').map(idOf), idOf({ id: 'voice' })].map(String));
     const own = slide.backdrop?.gradient;
     const ready = own ? xml.replace(/<p:bg>[^]*?<\/p:bg>/, () => `<p:bg><p:bgPr>${slideLooks.fillXml({ gradient: own })}<a:effectLst/></p:bgPr></p:bg>`) : xml;
-    zip.file(name, extras.writeThings(nameSounds(ready, sounds), { slide, slides, idOf, relate: rels.add }));
+    zip.file(name, extras.writeThings(writeParts(nameSounds(ready, sounds), slide.objects || [], idOf), { slide, slides, idOf, relate: rels.add }));
     rels.save();
   }
   await extras.addComments(
@@ -553,6 +579,7 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
   const look = slideMaster.lookOf(design?.master, design?.theme || 'paper');
   const effects = deckMotion.readEffects(given);
   const sounds = deckMotion.readSounds(given);
+  const parts = readParts(given);
   const timing = deckMotion.readTiming(given);
   let voice = null;
   const effectAt = new Map();
@@ -696,10 +723,20 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
       const { isVoice, ...how } = sounds.get(at(item, 'p:nvPicPr', 'p:cNvPr').number) || { auto: false };
       if (isVoice) voice = sound;
       else
-        add(id, 'sound', transform, { sound, auto: false, loop: false, across: false, hide: false, ...how, label: (words || name || 'Sound').slice(0, 500) });
+        add(id, 'sound', transform, {
+          sound,
+          auto: false,
+          loop: false,
+          across: false,
+          hide: false,
+          ...how,
+          ...parts.get(at(item, 'p:nvPicPr', 'p:cNvPr').number),
+          label: (words || name || 'Sound').slice(0, 500)
+        });
     } else if (video)
       add(id, 'video', transform, {
         video,
+        ...parts.get(at(item, 'p:nvPicPr', 'p:cNvPr').number),
         ...(image ? { poster: image } : {}),
         label: name || 'Video'
       });

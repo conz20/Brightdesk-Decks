@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld('brightdeskAudience', {
     if (!control || typeof control !== 'object') return;
     ipcRenderer.send('presentation:control', control);
   },
+  // Asks to show the camera on this slide. Answers whether it may be opened.
+  openCamera: () => ipcRenderer.invoke('camera:open'),
   end() {
     ipcRenderer.send('presentation:end');
   }
