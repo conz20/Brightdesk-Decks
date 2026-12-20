@@ -64,10 +64,10 @@ Commit `db4ef55b5cd5655100100aaa2b09a102ef83a7f1`, Node.js 26.14.0, Rust 1.100.1
 
 | System | Result |
 | --- | --- |
-| Windows Server 2025 x64, installer, commit `c8b73af`, GitHub job 156068460259 | Passed |
-| Linux x64, deb and AppImage, commit `c8b73af`, GitHub job 156068460227 | Passed |
-| macOS arm64, disk image, commit `c8b73af`, GitHub job 156068460264 | Passed |
-| macOS arm64, package, same job | Failed: macOS updated another copy on the computer and left Applications empty. Fixed with `isRelocatable: false`; the repeat run is outstanding |
+| Windows Server 2025 x64, installer, commit `1821f50`, [GitHub job 156093870861](https://github.com/conz20/Brightdesk-Decks/actions/jobs/156093870861) | Passed |
+| Linux x64, deb and AppImage, commit `1821f50`, [GitHub job 156093870846](https://github.com/conz20/Brightdesk-Decks/actions/jobs/156093870846) | Passed |
+| macOS arm64, disk image and package, commit `1821f50`, [GitHub job 156093870815](https://github.com/conz20/Brightdesk-Decks/actions/jobs/156093870815) | Passed |
+| Later merges of `main`, on Linux x64 from the source | Full test suite, required Rust and offline use passed; the installers are built and tested again in the pull request |
 
 The internet is replaced by a local stand-in that records every request made by the windows and by the program behind them. Nothing was requested until new fonts were asked for, and then only `raw.githubusercontent.com` was contacted. Automatic updates stay switched off until a release exists.
 
