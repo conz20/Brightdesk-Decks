@@ -9,15 +9,17 @@
 
   const PARTS = Object.freeze(['title', 'body']);
   const SIZES = Object.freeze([10, 12, 14, 16, 18, 20, 24, 28, 30, 32, 36, 38, 40, 44, 48, 54, 60, 72, 96]);
+  const FONT_NAME = /^[\p{L}\p{N}][\p{L}\p{N} .&+_-]{0,79}$/u;
   const isSwitch = value => typeof value === 'boolean';
   const RULES = {
     bold: isSwitch,
     italic: isSwitch,
     underline: isSwitch,
-    size: value => Number.isInteger(value) && value >= 8 && value <= 96,
+    size: value => typeof value === 'number' && Number.isInteger(value * 2) && value >= 8 && value <= 96,
     colour: value => typeof value === 'string' && /^#[0-9A-F]{6}$/i.test(value),
     align: value => ['left', 'center', 'right'].includes(value),
-    list: value => ['bullet', 'number'].includes(value)
+    list: value => ['bullet', 'number'].includes(value),
+    font: value => typeof value === 'string' && FONT_NAME.test(value)
   };
   const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -43,6 +45,7 @@
       colour: null,
       align: layout.align,
       list: null,
+      font: null,
       ...own
     };
   }
@@ -81,8 +84,9 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   }
 
-  function place(element, { x, y, w, h, valign }) {
+  function place(element, { x, y, w, h, valign, hidden }) {
     Object.assign(element.style, {
+      visibility: hidden ? 'hidden' : '',
       left: `${(x / SLIDE_WIDTH) * 100}%`,
       top: `${(y / SLIDE_HEIGHT) * 100}%`,
       width: `${(w / SLIDE_WIDTH) * 100}%`,
@@ -94,6 +98,8 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
   // Puts the words in their place. Text boxes hold their own words, so those are only styled.
   function paint(element, style, text) {
     Object.assign(element.style, {
+      // Without its own font, the text follows the slide.
+      fontFamily: style.font ? `"${style.font}", Inter, system-ui, sans-serif` : '',
       fontWeight: style.bold ? '700' : '400',
       fontStyle: style.italic ? 'italic' : 'normal',
       textDecoration: style.underline ? 'underline' : 'none',
@@ -153,6 +159,7 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
       fontSize: style.size,
       align: style.align
     };
+    if (style.font) options.fontFace = style.font;
     if (style.underline) options.underline = { style: 'sng' };
     if (style.colour) options.color = style.colour.slice(1);
     if (!style.list) return { text, options };

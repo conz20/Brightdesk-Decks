@@ -31,6 +31,9 @@ test('page scripts load together without clashing in the shared global scope', (
   }
   const used = new Set([...fs.readFileSync(path.join(src, 'app.js'), 'utf8').matchAll(/window\.(Brightdesk\w+)(?:\.|;|\?\.)/g)].map(match => match[1]));
   assert.ok(used.size > 5);
+  // Other page scripts look these up only while something is used, so a missing one would go unnoticed.
+  const wanted = scripts.flatMap(script => [...fs.readFileSync(path.join(src, script), 'utf8').matchAll(/\broot\.(Brightdesk\w+)(?:\.|;|\?\.)/g)].map(match => match[1]));
+  assert.deepEqual([...new Set(wanted)].filter(name => !window[name]), []);
   assert.deepEqual([...used].filter(name => !window[name]), []);
 });
 

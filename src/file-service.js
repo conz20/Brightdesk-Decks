@@ -6,6 +6,10 @@ const slideTypography = require('./slide-typography');
 const slidesService = require('./slides-service');
 const slideTextStyle = require('./slide-text-style');
 const slideObjectsService = require('./slide-objects-service');
+const slideContent = require('./slide-content');
+const deckPptx = require('./deck-pptx');
+const deckMotion = require('./deck-pptx-motion');
+const slideMaster = require('./slide-master');
 const shapeGeometry = require('./vendor/brightdesk-common-libs/shape-geometry');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
@@ -103,10 +107,15 @@ function validateProject(project) {
       if (!Array.isArray(doc.slides) || doc.slides.length > MAX_SLIDES) throw new Error('The Brightdesk Decks presentation has an invalid slide collection.');
       slidesService.normalizePresentation(doc, { strictSelection: true });
       assertPresentationNotesLimit(doc.slides);
+      slideContent.checkPictures(doc.pictures);
     }
   }
   let serialized;
-  try { serialized = JSON.stringify(project); } catch { throw new Error('This Brightdesk project cannot be saved as JSON.'); }
+  try {
+    serialized = JSON.stringify(project);
+  } catch {
+    throw new Error('This Brightdesk project cannot be saved as JSON.');
+  }
   if (Buffer.byteLength(serialized, 'utf8') > MAX_PROJECT_BYTES) throw new Error('This Brightdesk project exceeds the 50 MB size limit.');
   return project;
 }
@@ -122,7 +131,10 @@ function addSlideShapeToPptx(slide, pptx, shape) {
     const h = Math.max(Math.abs(deltaY) / 96, 0.001);
     const lineType = pptx.ShapeType?.line || 'line';
     slide.addShape(lineType, {
-      x, y, w, h,
+      x,
+      y,
+      w,
+      h,
       flipV: deltaX * deltaY < 0,
       line: {
         color: shape.stroke.slice(1),
@@ -135,19 +147,19 @@ function addSlideShapeToPptx(slide, pptx, shape) {
   const presetByShape = {
     rectangle: 'rect',
     ellipse: 'ellipse',
-    polygon: ({
+    polygon: {
       3: 'triangle',
       5: 'pentagon',
       6: 'hexagon',
       8: 'octagon',
       10: 'decagon',
       12: 'dodecagon'
-    })[shape.sides],
+    }[shape.sides],
     star: shape.points === 5 && shape.depth === 0.45 ? 'star5' : null
   };
   const hasRoundedCorners = Number(shape.cornerRadius || 0) > 0;
   const isDefaultStar = shape.type === 'star' && shape.points === 5 && shape.depth === 0.45;
-  const presetName = hasRoundedCorners ? null : (shape.type === 'star' ? (isDefaultStar ? 'star5' : null) : presetByShape[shape.type]);
+  const presetName = hasRoundedCorners ? null : shape.type === 'star' ? (isDefaultStar ? 'star5' : null) : presetByShape[shape.type];
   const preset = presetName && pptx.ShapeType ? pptx.ShapeType[presetName] : null;
   const options = {
     x: shape.x / 96,
@@ -156,9 +168,10 @@ function addSlideShapeToPptx(slide, pptx, shape) {
     h: shape.height / 96,
     rotate: shape.rotation || 0,
     fill: { color: shape.fill.slice(1) },
-    line: shape.strokeWidth === 0
-      ? { color: shape.stroke.slice(1), width: 0.1, transparency: 100 }
-      : { color: shape.stroke.slice(1), width: shape.strokeWidth * 0.75 }
+    line:
+      shape.strokeWidth === 0
+        ? { color: shape.stroke.slice(1), width: 0.1, transparency: 100 }
+        : { color: shape.stroke.slice(1), width: shape.strokeWidth * 0.75 }
   };
 
   if (preset) {
@@ -182,17 +195,30 @@ function addSlideShapeToPptx(slide, pptx, shape) {
   ].join('');
   slide.addImage({
     data: `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`,
-    x: options.x, y: options.y, w: options.w, h: options.h, rotate: options.rotate
+    x: options.x,
+    y: options.y,
+    w: options.w,
+    h: options.h,
+    rotate: options.rotate
   });
   return 'svg';
 }
 
 function cleanFileName(value) {
-  return String(value || 'Brightdesk file').replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').slice(0, 120) || 'Brightdesk file';
+  return (
+    String(value || 'Brightdesk file')
+      .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
+      .slice(0, 120) || 'Brightdesk file'
+  );
 }
 function parseDelimited(text, delimiter) {
   const rows = [];
-  let row = [], cell = '', quoted = false, quoteClosed = false, fieldStarted = false, cellCount = 0;
+  let row = [],
+    cell = '',
+    quoted = false,
+    quoteClosed = false,
+    fieldStarted = false,
+    cellCount = 0;
   const pushCell = () => {
     cellCount++;
     if (cellCount > MAX_SHEET_CELLS) {
@@ -213,14 +239,22 @@ function parseDelimited(text, delimiter) {
 
     if (quoted) {
       if (ch === '"') {
-        if (text[i + 1] === '"') { cell += '"'; i++; }
-        else { quoted = false; quoteClosed = true; }
+        if (text[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else {
+          quoted = false;
+          quoteClosed = true;
+        }
       } else cell += ch;
       continue;
     }
 
     if (quoteClosed) {
-      if (ch === delimiter) { pushCell(); continue; }
+      if (ch === delimiter) {
+        pushCell();
+        continue;
+      }
       if (isNewline) {
         if (ch === '\r' && text[i + 1] === '\n') i++;
         pushCell();
@@ -255,8 +289,12 @@ function parseDelimited(text, delimiter) {
   }
   return rows;
 }
-function parseCsv(text) { return parseDelimited(text, ','); }
-function parseTsv(text) { return parseDelimited(text, '\t'); }
+function parseCsv(text) {
+  return parseDelimited(text, ',');
+}
+function parseTsv(text) {
+  return parseDelimited(text, '\t');
+}
 function ensureExtension(filePath, defaultExtension) {
   const extension = String(defaultExtension || '').replace(/^\./, '');
   if (!extension) return filePath;
@@ -266,14 +304,24 @@ function ensureExtension(filePath, defaultExtension) {
   return `${basePath}.${extension}`;
 }
 
-
 const POWERPOINT_DEFAULT_SLIDE_SIZE = Object.freeze({ width: 12192000, height: 6858000 });
 const POWERPOINT_THEME_COLOURS = Object.freeze({
-  dk1: '#000000', lt1: '#FFFFFF', dk2: '#44546A', lt2: '#E7E6E6',
-  accent1: '#4472C4', accent2: '#ED7D31', accent3: '#A5A5A5',
-  accent4: '#FFC000', accent5: '#5B9BD5', accent6: '#70AD47',
-  hlink: '#0563C1', folHlink: '#954F72', tx1: '#000000', bg1: '#FFFFFF',
-  tx2: '#44546A', bg2: '#E7E6E6'
+  dk1: '#000000',
+  lt1: '#FFFFFF',
+  dk2: '#44546A',
+  lt2: '#E7E6E6',
+  accent1: '#4472C4',
+  accent2: '#ED7D31',
+  accent3: '#A5A5A5',
+  accent4: '#FFC000',
+  accent5: '#5B9BD5',
+  accent6: '#70AD47',
+  hlink: '#0563C1',
+  folHlink: '#954F72',
+  tx1: '#000000',
+  bg1: '#FFFFFF',
+  tx2: '#44546A',
+  bg2: '#E7E6E6'
 });
 
 function xmlNodeArray(value) {
@@ -324,7 +372,7 @@ function powerPointColour(fill, fallback) {
 
 function powerPointLineStyle(properties) {
   const line = properties && properties['a:ln'];
-  if (!line || (line['a:noFill'] !== undefined)) {
+  if (!line || line['a:noFill'] !== undefined) {
     return { stroke: '#39366E', strokeWidth: 0 };
   }
   const fill = line['a:solidFill'];
@@ -353,7 +401,7 @@ function powerPointPreset(preset) {
     star6: { type: 'star', points: 6, depth: 0.45 },
     star8: { type: 'star', points: 8, depth: 0.45 },
     star10: { type: 'star', points: 10, depth: 0.45 },
-    star12: { type: 'star', points: 12, depth: 0.45 },
+    star12: { type: 'star', points: 12, depth: 0.45 }
   };
   return map[preset] || null;
 }
@@ -371,18 +419,19 @@ function readPowerPointTransform(properties, slideSize, allowZeroHeight = false)
   const y = xmlNumber(xmlAttribute(offset, 'y'));
   const cx = xmlNumber(xmlAttribute(extent, 'cx'));
   const cy = xmlNumber(xmlAttribute(extent, 'cy'));
-  if ([x, y, cx, cy].some(value => value === null) || cx < 0 || cy < 0
-    || (allowZeroHeight ? (cx <= 0 && cy <= 0) : (cx <= 0 || cy <= 0))) return null;
+  if ([x, y, cx, cy].some(value => value === null) || cx < 0 || cy < 0 || (allowZeroHeight ? cx <= 0 && cy <= 0 : cx <= 0 || cy <= 0)) return null;
   const left = Math.max(0, Math.min(1280, pptxPosition(x, slideSize.width, 1280)));
   const top = Math.max(0, Math.min(720, pptxPosition(y, slideSize.height, 720)));
   const width = Math.max(0, Math.min(1280 - left, pptxPosition(cx, slideSize.width, 1280)));
   const height = Math.max(0, Math.min(720 - top, pptxPosition(cy, slideSize.height, 720)));
-  if ((!allowZeroHeight && (width <= 0 || height <= 0))
-    || (allowZeroHeight && width <= 0 && height <= 0)) return null;
+  if ((!allowZeroHeight && (width <= 0 || height <= 0)) || (allowZeroHeight && width <= 0 && height <= 0)) return null;
   const rawRotation = xmlNumber(xmlAttribute(transform, 'rot')) || 0;
-  const degrees = ((rawRotation / 60000) % 360 + 540) % 360 - 180;
+  const degrees = ((((rawRotation / 60000) % 360) + 540) % 360) - 180;
   return {
-    x: left, y: top, width, height,
+    x: left,
+    y: top,
+    width,
+    height,
     rotation: Math.round(degrees * 100) / 100,
     flipH: ['1', 'true'].includes(String(xmlAttribute(transform, 'flipH')).toLowerCase()),
     flipV: ['1', 'true'].includes(String(xmlAttribute(transform, 'flipV')).toLowerCase())
@@ -409,8 +458,10 @@ function powerPointConnectorHasArrow(properties) {
 function extractPowerPointSlideObjects(parsedSlide, slideSize = POWERPOINT_DEFAULT_SLIDE_SIZE) {
   const root = parsedSlide && (parsedSlide['p:sld'] || parsedSlide);
   const tree = root && root['p:cSld'] && root['p:cSld']['p:spTree'];
-  if (!tree || typeof tree !== 'object') return { objects: [], skipped: 0 };
+  if (!tree || typeof tree !== 'object') return { objects: [], ids: [], skipped: 0 };
   const objects = [];
+  // The number PowerPoint gives each thing, to keep the order they are stacked in.
+  const ids = [];
   let skipped = 0;
 
   for (const shape of xmlNodeArray(tree['p:sp'])) {
@@ -441,12 +492,19 @@ function extractPowerPointSlideObjects(parsedSlide, slideSize = POWERPOINT_DEFAU
           skipped += 1;
           continue;
         }
-        slideObjectsService.createSlideConnector({ objects }, {
-          startX, startY, endX, endY,
-          stroke: line.stroke,
-          strokeWidth: line.strokeWidth,
-          endArrow: powerPointConnectorHasArrow(properties)
-        });
+        slideObjectsService.createSlideConnector(
+          { objects },
+          {
+            startX,
+            startY,
+            endX,
+            endY,
+            stroke: line.stroke,
+            strokeWidth: line.strokeWidth,
+            endArrow: powerPointConnectorHasArrow(properties)
+          }
+        );
+        ids.push(xmlAttribute(shape['p:nvSpPr']?.['p:cNvPr'], 'id'));
         continue;
       }
       const fill = powerPointColour(properties['a:solidFill'], '#F4C25D');
@@ -459,6 +517,7 @@ function extractPowerPointSlideObjects(parsedSlide, slideSize = POWERPOINT_DEFAU
         label: preset.type === 'polygon' ? 'Polygon' : preset.type[0].toUpperCase() + preset.type.slice(1)
       };
       slideObjectsService.createSlideObject({ objects }, preset.type, shapeOptions);
+      ids.push(xmlAttribute(shape['p:nvSpPr']?.['p:cNvPr'], 'id'));
     } catch {
       skipped += 1;
     }
@@ -487,17 +546,24 @@ function extractPowerPointSlideObjects(parsedSlide, slideSize = POWERPOINT_DEFAU
     }
     const line = powerPointLineStyle(properties);
     const lineProperties = properties && properties['a:ln'];
-    const arrow = lineProperties && (
-      (lineProperties['a:tailEnd'] && xmlAttribute(lineProperties['a:tailEnd'], 'type') !== 'none')
-      || (lineProperties['a:headEnd'] && xmlAttribute(lineProperties['a:headEnd'], 'type') !== 'none')
-    );
+    const arrow =
+      lineProperties &&
+      ((lineProperties['a:tailEnd'] && xmlAttribute(lineProperties['a:tailEnd'], 'type') !== 'none') ||
+        (lineProperties['a:headEnd'] && xmlAttribute(lineProperties['a:headEnd'], 'type') !== 'none'));
     try {
-      slideObjectsService.createSlideConnector({ objects }, {
-        startX, startY, endX, endY,
-        stroke: line.stroke,
-        strokeWidth: line.strokeWidth,
-        endArrow: !!arrow
-      });
+      slideObjectsService.createSlideConnector(
+        { objects },
+        {
+          startX,
+          startY,
+          endX,
+          endY,
+          stroke: line.stroke,
+          strokeWidth: line.strokeWidth,
+          endArrow: !!arrow
+        }
+      );
+      ids.push(xmlAttribute(connector['p:nvCxnSpPr']?.['p:cNvPr'], 'id'));
     } catch {
       skipped += 1;
     }
@@ -505,7 +571,7 @@ function extractPowerPointSlideObjects(parsedSlide, slideSize = POWERPOINT_DEFAU
 
   skipped += xmlNodeArray(tree['p:pic']).length;
   skipped += xmlNodeArray(tree['p:grpSp']).length;
-  return { objects, skipped };
+  return { objects, ids, skipped };
 }
 
 function collectXmlText(value, output = []) {
@@ -532,11 +598,7 @@ function xmlArray(value) {
 }
 
 async function findPowerPointNotesPart(zip, slidePart) {
-  const relationshipsPart = path.posix.join(
-    path.posix.dirname(slidePart),
-    '_rels',
-    path.posix.basename(slidePart) + '.rels'
-  );
+  const relationshipsPart = path.posix.join(path.posix.dirname(slidePart), '_rels', path.posix.basename(slidePart) + '.rels');
   const relationshipsFile = zip.file(relationshipsPart);
   if (!relationshipsFile) return null;
 
@@ -554,9 +616,7 @@ async function findPowerPointNotesPart(zip, slidePart) {
   }
 
   const relationships = xmlArray(parsed.Relationships?.Relationship);
-  const notesRelationship = relationships.find(item =>
-    String(item?.['@_Type'] || '').endsWith('/notesSlide')
-  );
+  const notesRelationship = relationships.find(item => String(item?.['@_Type'] || '').endsWith('/notesSlide'));
   if (!notesRelationship || String(notesRelationship['@_TargetMode'] || '').toLowerCase() === 'external') return null;
 
   let target = String(notesRelationship['@_Target'] || '').trim();
@@ -656,7 +716,8 @@ async function openOfficeFile(filePath) {
   }
   if (ext === '.xlsx' || ext === '.xlsm') {
     const ExcelJS = require('exceljs');
-    const workbook = new ExcelJS.Workbook(); await workbook.xlsx.load(buffer);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(buffer);
     const sheet = workbook.worksheets[0];
     if (!sheet) return { kind: 'sheets', title: path.basename(filePath, ext), cells: [[]] };
     assertSheetDimensions(sheet.rowCount, sheet.columnCount);
@@ -683,33 +744,118 @@ async function openOfficeFile(filePath) {
     const slideEntries = Object.values(zip.files).filter(entry => /^ppt\/slides\/slide\d+\.xml$/.test(entry.name));
     const totalSlideBytes = slideEntries.reduce((total, entry) => total + (entry._data?.uncompressedSize || 0), 0);
     if (totalSlideBytes > 50 * 1024 * 1024) throw new Error('The presentation contains too much uncompressed slide XML to import safely.');
-    const names = Object.keys(zip.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b) => Number(a.match(/slide(\d+)/)[1]) - Number(b.match(/slide(\d+)/)[1]));
+    const names = Object.keys(zip.files)
+      .filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n))
+      .sort((a, b) => Number(a.match(/slide(\d+)/)[1]) - Number(b.match(/slide(\d+)/)[1]));
     assertPresentationSlideLimit(names.length);
     const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_', removeNSPrefix: false });
     const slideSize = await readPowerPointSlideSize(zip, parser);
     const fallbackSlides = [];
+    const pictures = {};
     const warnings = [];
     let totalNotesBytes = 0;
+    const known = [];
+    const design = await deckPptx.readDesign(zip, names, pictures);
+    const clicksRead = [];
     for (const name of names) {
-      const parsed = parser.parse(await zip.files[name].async('string'));
-      const texts = collectXmlText(parsed).filter(Boolean);
-      const importedObjects = extractPowerPointSlideObjects(parsed, slideSize);
-      if (importedObjects.skipped > 0) warnings.push('Slide ' + (fallbackSlides.length + 1) + ': ' + importedObjects.skipped + ' unsupported PowerPoint visual object(s) were skipped.');
+      const xml = await zip.files[name].async('string');
+      const read = await deckPptx.readSlide({
+        zip,
+        part: name,
+        xml,
+        slideSize,
+        pictures,
+        design,
+        readTransform: readPowerPointTransform,
+        readShapes: extractPowerPointSlideObjects
+      });
+      const importedObjects = { objects: [] };
+      const linesRead = [];
+      const numbered = new Map();
+      let skipped = read.skipped;
+      for (const item of read.found) {
+        // Without a known title, the words stay together in the title and text, as before.
+        if (item.type === 'text' && !read.isKnown) continue;
+        try {
+          if (item.shape && importedObjects.objects.length < slideObjectsService.MAX_SLIDE_OBJECTS) importedObjects.objects.push(item.shape);
+          else if (item.line) linesRead.push({ line: slideObjectsService.createSlideConnector(importedObjects, item.line), from: item.from, to: item.to });
+          else slideObjectsService.createSlideObject(importedObjects, item.type, item.given);
+          const made = importedObjects.objects.at(-1);
+          if (item.animate) made.animate = item.animate;
+          if (item.acts) made.acts = item.acts;
+          if (item.link) clicksRead.push({ made, link: item.link });
+          if (item.number) numbered.set(item.number, made);
+        } catch {
+          skipped += 1;
+        }
+      }
+      deckPptx.joinLines(linesRead, number => numbered.get(number));
+      if (skipped > 0) warnings.push('Slide ' + (fallbackSlides.length + 1) + ': ' + skipped + ' unsupported PowerPoint visual object(s) were skipped.');
       const notes = await readPowerPointSpeakerNotes(zip, name);
       totalNotesBytes += Buffer.byteLength(notes, 'utf8');
       if (totalNotesBytes > MAX_PRESENTATION_NOTES_BYTES) throw new Error('The imported presentation speaker notes exceed the 1 MB total limit.');
-      fallbackSlides.push({ title: texts[0] || ('Slide ' + (fallbackSlides.length + 1)), body: texts.slice(1).join('\n'), notes, layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: importedObjects.objects });
+      const ownFont = read.fontFamily ? { fontFamily: read.fontFamily } : {};
+      if (read.isKnown) {
+        const { title, body, layout, textStyle, transition } = read;
+        fallbackSlides.push({
+          title,
+          body,
+          notes,
+          layout,
+          objects: importedObjects.objects,
+          ...ownFont,
+          ...(textStyle ? { textStyle } : {}),
+          ...(transition ? { transition } : {}),
+          ...read.pace,
+          ...(read.comments ? { comments: read.comments } : {})
+        });
+      } else {
+        const texts = collectXmlText(parser.parse(xml.replace(/<p:graphicFrame>[^]*?<\/p:graphicFrame>/g, ''))).filter(Boolean);
+        fallbackSlides.push({
+          title: texts[0] || 'Slide ' + (fallbackSlides.length + 1),
+          body: texts.slice(1).join('\n'),
+          notes,
+          layout: slidesService.DEFAULT_SLIDE_LAYOUT,
+          objects: importedObjects.objects,
+          ...ownFont,
+          ...read.pace,
+          ...(read.comments ? { comments: read.comments } : {})
+        });
+      }
+      known.push(read.isKnown);
     }
-    let slides = fallbackSlides.length ? fallbackSlides : [{ title: 'Imported presentation', body: '', notes: '', layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: [] }];
+    // A link to another slide can only be made once every slide is there.
+    fallbackSlides.forEach(slide => (slide.id ||= slidesService.createSlideId()));
+    for (const { made, link } of clicksRead) {
+      const target = link.to === 'slide' && fallbackSlides[names.indexOf(link.part)];
+      if (link.to !== 'slide') made.link = link;
+      else if (target) made.link = { to: 'slide', slide: target.id };
+    }
+    const sections = await deckPptx.readSections(zip, names, fallbackSlides);
+    let slides = fallbackSlides.length
+      ? fallbackSlides
+      : [{ title: 'Imported presentation', body: '', notes: '', layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: [] }];
     let nativePayload = {};
     if (deckcraftNativeImport && Array.isArray(deckcraftNativeImport.slides) && typeof deckcraftNativeImport.presentationJson === 'string') {
       try {
         const adapter = require('./deckcraft-presentation-adapter');
+        // The title and text were read apart from the text boxes here, so those words are used.
+        if (deckcraftNativeImport.slides.length === slides.length) {
+          deckcraftNativeImport.slides = deckcraftNativeImport.slides.map((summary, index) =>
+            known[index] ? { ...summary, title: slides[index].title, body: slides[index].body } : summary
+          );
+        }
         slides = adapter.mapNativeSlideSummaries(deckcraftNativeImport.slides, slides);
         if (adapter.isCompleteNativeImport(deckcraftNativeImport) && deckcraftNativeImport.slides.length === slides.length) {
-          nativePayload = { nativeSlideSummaries: deckcraftNativeImport.slides, deckcraftModelJson: deckcraftNativeImport.presentationJson, deckcraftSourceSnapshot: adapter.createNativeSourceSnapshot(slides) };
+          nativePayload = {
+            nativeSlideSummaries: deckcraftNativeImport.slides,
+            deckcraftModelJson: deckcraftNativeImport.presentationJson,
+            deckcraftSourceSnapshot: adapter.createNativeSourceSnapshot(slides, design)
+          };
         } else {
-          warnings.push('DeckCraft reported an incomplete or limited import. Brightdesk will use its editable compatibility exporter rather than re-exporting a partial native model.');
+          warnings.push(
+            'DeckCraft reported an incomplete or limited import. Brightdesk will use its editable compatibility exporter rather than re-exporting a partial native model.'
+          );
         }
       } catch (error) {
         warnings.push('DeckCraft model mapping failed; the Brightdesk fallback importer was used: ' + error.message);
@@ -717,9 +863,25 @@ async function openOfficeFile(filePath) {
       }
     }
     if (deckcraftNativeImport?.warnings?.length) warnings.push(...deckcraftNativeImport.warnings.map(message => 'DeckCraft: ' + message));
-    if (deckcraftNativeImport?.missingSlides?.length) warnings.push('DeckCraft reported ' + deckcraftNativeImport.missingSlides.length + ' slide part(s) it could not fully reconstruct; the original source model is retained for unchanged export.');
-    if (deckcraftNativeImportError) warnings.push('DeckCraft native import failed; the Brightdesk compatibility importer was used: ' + deckcraftNativeImportError.message);
-    return { ...nativePayload, kind: 'slides', title: path.basename(filePath, ext), slides, warnings };
+    if (deckcraftNativeImport?.missingSlides?.length)
+      warnings.push(
+        'DeckCraft reported ' +
+          deckcraftNativeImport.missingSlides.length +
+          ' slide part(s) it could not fully reconstruct; the original source model is retained for unchanged export.'
+      );
+    if (deckcraftNativeImportError)
+      warnings.push('DeckCraft native import failed; the Brightdesk compatibility importer was used: ' + deckcraftNativeImportError.message);
+    return {
+      ...nativePayload,
+      kind: 'slides',
+      title: path.basename(filePath, ext),
+      slides,
+      theme: design.theme,
+      ...(design.master ? { master: design.master } : {}),
+      ...(sections?.length ? { sections } : {}),
+      ...(Object.keys(pictures).length ? { pictures: slideContent.checkPictures(pictures) } : {}),
+      warnings
+    };
   }
   if (ext === '.txt' || ext === '.md' || ext === '.html') {
     assertDocumentTextLimit(buffer.byteLength);
@@ -729,16 +891,30 @@ async function openOfficeFile(filePath) {
   if (ext === '.bdesk') {
     const jsonText = decodeUtf8(buffer, 'This Brightdesk project file is not valid UTF-8 JSON.');
     let project;
-    try { project = JSON.parse(jsonText); }
-    catch { throw new Error('This Brightdesk project file is not valid JSON.'); }
+    try {
+      project = JSON.parse(jsonText);
+    } catch {
+      throw new Error('This Brightdesk project file is not valid JSON.');
+    }
     return validateProject(project);
   }
   throw new Error(`Brightdesk cannot open ${ext || 'this file type'} yet. Supported: DOCX, XLSX, CSV, PPTX, TXT, MD, HTML and BDESK.`);
 }
 function htmlToBlocks(html) {
-  const stripped = String(html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|h[1-6]|li)>/gi, '\n');
-  const noTags = stripped.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
-  return noTags.split(/\n+/).map(text => text.trim()).filter(Boolean);
+  const stripped = String(html || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h[1-6]|li)>/gi, '\n');
+  const noTags = stripped
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"');
+  return noTags
+    .split(/\n+/)
+    .map(text => text.trim())
+    .filter(Boolean);
 }
 async function exportOfficeFile(payload, filePath) {
   const kind = payload.kind;
@@ -751,29 +927,40 @@ async function exportOfficeFile(payload, filePath) {
   if (kind === 'pages' && ext === '.docx') {
     const { Document, Packer, Paragraph, TextRun, HeadingLevel } = require('docx');
     const blocks = payload.blocks?.length ? payload.blocks : htmlToBlocks(payload.html).map(text => ({ text, type: 'paragraph' }));
-    const children = blocks.map(block => new Paragraph({
-      heading: block.type === 'h1' ? HeadingLevel.HEADING_1 : block.type === 'h2' ? HeadingLevel.HEADING_2 : undefined,
-      bullet: block.type === 'li' ? { indent: 360 } : undefined,
-      children: [new TextRun({ text: block.text || '', bold: !!block.bold, italics: !!block.italic, underline: block.underline ? {} : undefined })]
-    }));
+    const children = blocks.map(
+      block =>
+        new Paragraph({
+          heading: block.type === 'h1' ? HeadingLevel.HEADING_1 : block.type === 'h2' ? HeadingLevel.HEADING_2 : undefined,
+          bullet: block.type === 'li' ? { indent: 360 } : undefined,
+          children: [new TextRun({ text: block.text || '', bold: !!block.bold, italics: !!block.italic, underline: block.underline ? {} : undefined })]
+        })
+    );
     const doc = new Document({ sections: [{ children }] });
-    await fs.writeFile(filePath, await Packer.toBuffer(doc)); return;
+    await fs.writeFile(filePath, await Packer.toBuffer(doc));
+    return;
   }
   if (kind === 'sheets' && (ext === '.xlsx' || ext === '.xlsm')) {
     const ExcelJS = require('exceljs');
-    const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet(payload.title || 'Sheet 1');
-    (payload.rows || []).forEach((row, r) => row.forEach((value, c) => {
-      const cell = sheet.getCell(r + 1, c + 1);
-      if (typeof value === 'string' && value.startsWith('=')) cell.value = { formula: value.slice(1) };
-      else cell.value = value === '' || value == null ? null : (Number.isFinite(Number(value)) && String(value).trim() !== '' ? Number(value) : value);
-    }));
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet(payload.title || 'Sheet 1');
+    (payload.rows || []).forEach((row, r) =>
+      row.forEach((value, c) => {
+        const cell = sheet.getCell(r + 1, c + 1);
+        if (typeof value === 'string' && value.startsWith('=')) cell.value = { formula: value.slice(1) };
+        else cell.value = value === '' || value == null ? null : Number.isFinite(Number(value)) && String(value).trim() !== '' ? Number(value) : value;
+      })
+    );
     sheet.views = [{ state: 'frozen', ySplit: 1, xSplit: 1 }];
-    sheet.columns.forEach(col => { col.width = 16; });
-    await workbook.xlsx.writeFile(filePath); return;
+    sheet.columns.forEach(col => {
+      col.width = 16;
+    });
+    await workbook.xlsx.writeFile(filePath);
+    return;
   }
   if (kind === 'sheets' && ext === '.csv') {
     const csv = (payload.rows || []).map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
-    await fs.writeFile(filePath, '\uFEFF' + csv, 'utf8'); return;
+    await fs.writeFile(filePath, '\uFEFF' + csv, 'utf8');
+    return;
   }
   if (kind === 'slides' && ext === '.pptx') {
     const nativePresentation = require('./deckcraft-presentation-adapter').getUnchangedNativePresentation(payload);
@@ -784,31 +971,80 @@ async function exportOfficeFile(payload, filePath) {
         return;
       }
     }
+    const pictures = slideContent.checkPictures(payload.pictures);
     const PptxGenJS = require('pptxgenjs');
-    const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE'; pptx.author = 'Brightdesk'; pptx.subject = 'Brightdesk presentation';
-    for (const data of (payload.slides || [])) {
-      const slide = pptx.addSlide();
-      const theme = slideTextStyle.THEMES[payload.theme] || slideTextStyle.THEMES.paper;
-      const ink = theme.ink.slice(1);
-      slide.background = { color: theme.background.slice(1) };
-      const slideFontFamily = slideTypography.getExportFontFamily(data);
+    const pptx = new PptxGenJS();
+    pptx.layout = 'LAYOUT_WIDE';
+    pptx.author = 'Brightdesk';
+    pptx.subject = 'Brightdesk presentation';
+    slideMaster.check(payload.master);
+    const themeName = slideTextStyle.THEMES[payload.theme] ? payload.theme : 'paper';
+    const look = slideMaster.lookOf(payload.master, themeName);
+    const ink = look.ink.slice(1);
+    const masterFor = deckMotion.defineMasters(pptx, { master: payload.master, theme: themeName, pictures });
+    const written = [];
+    for (const data of payload.slides || []) {
+      const slide = pptx.addSlide({ masterName: masterFor(data) });
+      slide.background = { color: look.background.slice(1) };
+      const slideFontFamily = (!data.fontFamily && payload.master?.font) || slideTypography.getExportFontFamily(data);
+      const objectsWritten = [];
+      let partsWritten = 0;
       const layout = slidesService.getSlideLayoutDefinition(data.layout || slidesService.DEFAULT_SLIDE_LAYOUT);
       for (const part of ['title', 'body']) {
+        const { hidden, ...place } = layout[part];
+        if (hidden) continue;
+        partsWritten += 1;
         const { text, options } = slideTextStyle.exportText(data[part] || '', slideTextStyle.readTextStyle(data, part, layout[part]));
-        slide.addText(text, { ...layout[part], fontFace: slideFontFamily, color: ink, ...options });
+        slide.addText(text, {
+          ...place,
+          fontFace: slideFontFamily,
+          color: part === 'title' ? look.titleInk.slice(1) : ink,
+          ...options,
+          objectName: deckPptx.partName(part, data.layout || slidesService.DEFAULT_SLIDE_LAYOUT)
+        });
       }
       const objects = data.objects === undefined ? [] : data.objects;
-      if (!Array.isArray(objects) || objects.length > slideObjectsService.MAX_SLIDE_OBJECTS) throw new Error('This slide contains an invalid shape collection.');
-      for (const shape of objects) addSlideShapeToPptx(slide, pptx, shape);
+      if (!Array.isArray(objects) || objects.length > slideObjectsService.MAX_SLIDE_OBJECTS)
+        throw new Error('This slide contains an invalid shape collection.');
+      for (const shape of objects) {
+        if (slideContent.isContent(shape.type)) {
+          slideObjectsService.validateSlideObject(shape);
+          if (deckPptx.addContent(slide, pptx, shape, { pictures, ink, fontFace: slideFontFamily })) objectsWritten.push(shape.id);
+        } else {
+          addSlideShapeToPptx(slide, pptx, shape);
+          objectsWritten.push(shape.id);
+        }
+      }
+      if (data.voice && deckPptx.addVoice(slide, pptx, data.voice, pictures)) objectsWritten.push('voice');
+      written.push({ slide: data, parts: partsWritten, objects: objectsWritten });
       const speakerNotes = data.notes === undefined ? '' : data.notes;
       if (typeof speakerNotes !== 'string') throw new Error('This slide contains invalid speaker notes.');
       if (speakerNotes.length) slide.addNotes(speakerNotes);
     }
     assertPresentationNotesLimit(payload.slides || []);
-    await pptx.writeFile({ fileName: filePath }); return;
+    await fs.writeFile(filePath, await deckPptx.finish(await pptx.write({ outputType: 'nodebuffer' }), written, payload.sections));
+    return;
   }
-  if (kind === 'pages' && ext === '.html') { await fs.writeFile(filePath, payload.html || '', 'utf8'); return; }
-  if (kind === 'notes' && (ext === '.md' || ext === '.txt')) { await fs.writeFile(filePath, payload.text || '', 'utf8'); return; }
+  if (kind === 'pages' && ext === '.html') {
+    await fs.writeFile(filePath, payload.html || '', 'utf8');
+    return;
+  }
+  if (kind === 'notes' && (ext === '.md' || ext === '.txt')) {
+    await fs.writeFile(filePath, payload.text || '', 'utf8');
+    return;
+  }
   throw new Error(`This export format is not available for ${kind}.`);
 }
-module.exports = { cleanFileName, parseCsv, parseTsv, ensureExtension, openOfficeFile, exportOfficeFile, validateProject, assertSheetDimensions, addSlideShapeToPptx, extractPowerPointSlideObjects, readPowerPointSlideSize };
+module.exports = {
+  cleanFileName,
+  parseCsv,
+  parseTsv,
+  ensureExtension,
+  openOfficeFile,
+  exportOfficeFile,
+  validateProject,
+  assertSheetDimensions,
+  addSlideShapeToPptx,
+  extractPowerPointSlideObjects,
+  readPowerPointSlideSize
+};

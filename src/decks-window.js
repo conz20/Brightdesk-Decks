@@ -40,13 +40,20 @@
 
   /* ---------- the same places, sizes and look as the slide show and the PowerPoint file ---------- */
   const layoutOf = slide => slideService.getSlideLayoutDefinition(slide.layout || slideService.DEFAULT_SLIDE_LAYOUT);
-  const drawPreview = (preview, slide) =>
-    textStyle.drawSlide(
+  const paintMaster = (stage, slide, title) =>
+    window.BrightdeskSlideMaster.paint(stage, {
+      master: deck().master,
+      theme: state.slideTheme,
       slide,
-      layoutOf(slide),
-      preview.querySelector('.slide-thumbnail-preview-title'),
-      preview.querySelector('.slide-thumbnail-preview-body')
-    );
+      index: deck().slides.indexOf(slide),
+      title,
+      readPicture: id => window.BrightdeskDeckTools.pictureAt(id)
+    });
+  function drawPreview(preview, slide) {
+    const title = preview.querySelector('.slide-thumbnail-preview-title');
+    textStyle.drawSlide(slide, layoutOf(slide), title, preview.querySelector('.slide-thumbnail-preview-body'));
+    paintMaster(preview, slide, title);
+  }
 
   // A text box cannot show bullets itself, so a copy behind it with clear words holds the bullets.
   function drawMarks(stage, slide) {
@@ -54,7 +61,7 @@
     ['title', 'body'].forEach(part => {
       const layout = layoutOf(slide)[part];
       const style = textStyle.readTextStyle(slide, part, layout);
-      if (!style.list) return;
+      if (!style.list || layout.hidden) return;
       const box = stage.querySelector(`.slide-${part}`);
       const marks = make('div', { className: 'deck-marks' });
       marks.setAttribute('aria-hidden', 'true');
@@ -62,7 +69,7 @@
       marks.style.paddingLeft = '0';
       textStyle.paint(marks, style, slide[part] || '');
       // The words are clear, so the bullets need the colour named.
-      marks.style.setProperty('--mark-colour', style.colour || getComputedStyle(stage).color);
+      marks.style.setProperty('--mark-colour', getComputedStyle(box).color);
       box.before(marks);
     });
   }
@@ -71,6 +78,7 @@
     const stage = slideWrap.querySelector('.deck-canvas .slide-stage');
     const slide = slideNow();
     textStyle.drawSlide(slide, layoutOf(slide), stage.querySelector('.slide-title'), stage.querySelector('.slide-body'), { own: true });
+    paintMaster(stage, slide, stage.querySelector('.slide-title'));
     drawMarks(stage, slide);
   }
 
@@ -102,7 +110,8 @@
     if (!status) return;
     const doc = deck();
     status.place.textContent = `Slide ${doc.current + 1} of ${doc.slides.length}`;
-    const words = `${slideNow().title} ${slideNow().body}`.match(/\S+/g)?.length || 0;
+    const words =
+      [slideNow().title, slideNow().body, ...(slideNow().objects || []).map(window.BrightdeskSlideContent.wordsOf)].join(' ').match(/\S+/g)?.length || 0;
     status.words.textContent = `${words} word${words === 1 ? '' : 's'}`;
     status.zoom.value = String(zoom);
     status.percent.textContent = `${zoom}%`;
@@ -153,6 +162,7 @@
     pane.hidden = !selectedSlideObject();
     workspace.classList.toggle('has-pane', !pane.hidden);
     workspace.append(pane);
+    window.BrightdeskDeckExtras.arrange({ workspace, stage, pane });
 
     const doc = deck();
     workspace.querySelectorAll('.slide-thumbnail-item').forEach((item, index) => {
@@ -184,10 +194,11 @@
     workspace.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
     fitSlide();
     showStatus();
+    window.BrightdeskDeckMotionTools.mark(stage);
     // The Shape Format tab appears with a chosen shape and goes away with it.
-    if (Boolean(shownObject) !== Boolean(state.selectedSlideObjectId)) {
-      if (state.selectedSlideObjectId) state.ribbonTab = 'shape';
-      else if (state.ribbonTab === 'shape') state.ribbonTab = 'home';
+    if (shownObject !== state.selectedSlideObjectId) {
+      if (state.selectedSlideObjectId && !shownObject && state.ribbonTab !== 'animations') state.ribbonTab = 'shape';
+      else if (!state.selectedSlideObjectId && state.ribbonTab === 'shape') state.ribbonTab = 'home';
       shownObject = state.selectedSlideObjectId;
       renderToolbar();
     }
@@ -299,14 +310,22 @@
   function addFontTools(toolbar) {
     const font = stack(group(toolbar, 'Font'), 'bd-rows');
     const names = stack(font, 'bd-row');
+    // With the cursor in the title or text, the font is for those words. Otherwise it is for the whole slide.
+    const fontNow = (part && textNow().font) || slideTypography.getSlideFontFamily(slideNow()) || '';
     choice(names, {
       caption: 'Slide font',
       width: 152,
-      value: slideTypography.getSlideFontFamily(slideNow()) || '',
-      choices: [['', 'Theme font (Inter)'], ...slideTypography.FONT_FAMILIES.map(name => [name, name])],
+      value: fontNow,
+      choices: [['', 'Theme font (Inter)'], ...[...new Set([fontNow, ...slideTypography.FONT_FAMILIES])].filter(Boolean).map(name => [name, name])],
       pick: family => {
+        if (part) {
+          changeText({ font: family || null });
+          return;
+        }
         const doc = deck();
         doc.slides[doc.current] = slideTypography.setSlideFontFamily(slideNow(), family);
+        for (const own of ['title', 'body']) if (slideNow().textStyle?.[own]?.font) textStyle.setTextStyle(slideNow(), own, { font: null });
+        for (const item of slideNow().objects || []) delete item.font;
         persist();
         renderSlides();
       }
@@ -315,7 +334,7 @@
     const sizes = [...new Set([...textStyle.SIZES, now.size])].sort((one, two) => one - two);
     const size = choice(names, {
       caption: 'Text size',
-      width: 58,
+      width: 74,
       value: String(now.size),
       choices: sizes.map(value => [String(value), String(value)]),
       pick: value => changeText({ size: Number(value) })
@@ -417,27 +436,15 @@
   }
 
   const SHAPES = [
-    ['rectangle', 'Rectangle', () => insertSlideShape('rectangle')],
+    ['rectangle', 'Rectangle'],
     ['ellipse', 'Ellipse', () => insertSlideShape('ellipse')],
-    [
-      'triangle',
-      'Triangle',
-      () =>
-        insertSlideShape('polygon', {
-          sides: 3,
-          label: t('slides.shapeTriangle')
-        })
-    ],
+    ['triangle', 'Triangle', () => insertSlideShape('polygon', { sides: 3, label: t('slides.shapeTriangle') })],
     ['star', 'Star', () => insertSlideShape('star')],
-    [
-      'arrow',
-      'Arrow',
-      () => {
-        insertSlideConnector();
-        updateSelectedSlideShape(state.selectedSlideObjectId, { endArrow: true });
-      }
-    ]
-  ];
+    ['line', 'Line'],
+    ['arrow', 'Arrow'],
+    ['elbow', 'Elbow arrow']
+  ].map(([icon, caption, pick]) => [icon, caption, pick || (() => window.BrightdeskDeckExtras.insertForm(caption))]);
+  const openShapes = () => window.BrightdeskDeckExtras.openShapes();
 
   const colours = (button, caption, key) =>
     menu(
@@ -452,6 +459,20 @@
           })
       }))
     );
+
+  function addShapeStyles(toolbar, item) {
+    large(group(toolbar, 'Insert shapes'), 'rectangle', 'Shapes', openShapes);
+    const styles = stack(group(toolbar, 'Shape styles'));
+    tool(styles, {
+      icon: 'fill',
+      caption: 'Shape fill',
+      size: 'small',
+      menu: true,
+      disabled: item?.type === 'connector',
+      action: button => colours(button, 'Shape fill', 'fill')
+    });
+    tool(styles, { icon: 'rectangle', caption: 'Shape outline', size: 'small', menu: true, action: button => colours(button, 'Shape outline', 'stroke') });
+  }
 
   /* ---------- ribbon ---------- */
   const ribbon = {
@@ -481,7 +502,9 @@
         choices: [
           ['title-slide', t('slides.layoutTitleSlide')],
           ['title-and-content', t('slides.layoutTitleContent')],
-          ['section-header', t('slides.layoutSectionHeader')]
+          ['section-header', t('slides.layoutSectionHeader')],
+          ['title-only', 'Title only'],
+          ['blank', 'Blank']
         ],
         pick: layout => {
           slideService.setSlideLayout(slideNow(), layout);
@@ -502,21 +525,13 @@
         action: deleteSlide,
         disabled: deck().slides.length < 2
       });
+      window.BrightdeskDeckExtras.addSectionTool(stack(slides));
       addFontTools(toolbar);
       const drawing = group(toolbar, 'Drawing');
-      large(
-        drawing,
-        'rectangle',
-        'Shapes',
-        button =>
-          menu(
-            button,
-            'Shapes',
-            SHAPES.map(([, caption, pick]) => ({ caption, pick }))
-          ),
-        { menu: true }
-      );
-      large(group(toolbar, 'Editing'), 'find', 'Find', () => void findWords());
+      large(drawing, 'rectangle', 'Shapes', openShapes);
+      const editing = group(toolbar, 'Editing');
+      large(editing, 'find', 'Find', () => void findWords());
+      large(editing, 'replace', 'Replace', window.BrightdeskDeckTools.replaceDialog);
       window.BrightdeskDictation.addTool(group(toolbar, 'Voice'));
     },
     insert(toolbar) {
@@ -530,6 +545,9 @@
       });
       const shapes = group(toolbar, 'Shapes');
       SHAPES.forEach(([icon, caption, action]) => large(shapes, icon, caption, action));
+      large(shapes, 'grid', 'All shapes', openShapes, { hint: 'More than 150 shapes, with a search box' });
+      window.BrightdeskDeckTools.addInsertTools(toolbar);
+      large(group(toolbar, 'Every slide'), 'pageNumber', 'Footer and number', window.BrightdeskDeckMotionTools.masterDialog);
     },
     design(toolbar) {
       const themes = group(toolbar, 'Themes');
@@ -545,10 +563,13 @@
         button.querySelector('.bd-mark').style.cssText = `background:${colour};color:${id === 'midnight' ? '#fff' : '#232327'}`;
       });
     },
+    transitions: toolbar => window.BrightdeskDeckMotionTools.transitionsTab(toolbar),
+    animations: toolbar => window.BrightdeskDeckMotionTools.animationsTab(toolbar),
     slideShow(toolbar) {
       const show = group(toolbar, 'Start slide show');
       large(show, 'play', 'From beginning', () => void presentFrom(0));
       large(show, 'play', 'From this slide', () => void presentSlides());
+      window.BrightdeskDeckMedia.addShowTools(toolbar);
     },
     review(toolbar) {
       frame.addReviewTab(toolbar, {
@@ -556,6 +577,7 @@
         dictionaries: state.installedDictionaries.length,
         words: 'the slides'
       });
+      window.BrightdeskDeckExtras.addCommentTools(toolbar);
     },
     view(toolbar) {
       frame.addAppearance(toolbar);
@@ -569,41 +591,18 @@
       const show = group(toolbar, 'Show');
       large(show, 'ruler', 'Ruler', toggleRuler, { pressed: showRuler });
       large(show, 'page', 'Notes', toggleNotes, { pressed: showNotes });
+      large(group(toolbar, 'Master'), 'slideLayout', 'Slide master', window.BrightdeskDeckMotionTools.masterDialog);
     },
     help(toolbar) {
       frame.addHelpTab(toolbar, 'Brightdesk Decks', 'Your presentations stay on this device.');
     },
     shape(toolbar) {
-      const line = selectedSlideObject()?.type === 'connector';
-      const insert = group(toolbar, 'Insert shapes');
-      large(
-        insert,
-        'rectangle',
-        'Shapes',
-        button =>
-          menu(
-            button,
-            'Shapes',
-            SHAPES.map(([, caption, pick]) => ({ caption, pick }))
-          ),
-        { menu: true }
-      );
-      const styles = stack(group(toolbar, 'Shape styles'));
-      tool(styles, {
-        icon: 'fill',
-        caption: 'Shape fill',
-        size: 'small',
-        menu: true,
-        disabled: line,
-        action: button => colours(button, 'Shape fill', 'fill')
-      });
-      tool(styles, {
-        icon: 'rectangle',
-        caption: 'Shape outline',
-        size: 'small',
-        menu: true,
-        action: button => colours(button, 'Shape outline', 'stroke')
-      });
+      const item = selectedSlideObject();
+      const own = window.BrightdeskDeckTools.tabs[item?.type];
+      if (own) own(toolbar, item);
+      else addShapeStyles(toolbar, item);
+
+      window.BrightdeskDeckExtras.addLinkTool(group(toolbar, 'Links'));
       const arrange = group(toolbar, 'Arrange');
       large(arrange, 'forward', 'Bring forward', () => moveSelectedSlideShape('forward'));
       large(arrange, 'backward', 'Send backward', () => moveSelectedSlideShape('backward'));
@@ -629,6 +628,9 @@
   /* ---------- paper, PDF and email ---------- */
   const printLayouts = window.BrightdeskDecksPrintLayouts;
   let printLayout = null;
+  const chooseLayout = (id, chosen) => {
+    printLayout = id ? { id, chosen } : null;
+  };
 
   function printed() {
     const drawn = printedSlides();
@@ -636,13 +638,14 @@
     return printLayouts.build({ ...printLayout, slides: deck().slides, make, drawSlide: index => drawn[index] });
   }
 
-  function printedSlides() {
-    return deck().slides.map(slide => {
+  function printedSlides(list = deck().slides) {
+    return list.map(slide => {
       const title = make('div', { className: 'slide-title' });
       const body = make('div', { className: 'slide-body' });
       const page = make('section', { className: `slide-stage theme-${state.slideTheme}` }, [title, body]);
       page.style.fontFamily = slideTypography.fontFamilyStack(slide.fontFamily);
       textStyle.drawSlide(slide, layoutOf(slide), title, body);
+      paintMaster(page, slide, title);
       slideShapesRenderer.renderSlideShapes(page, slide.objects || [], {
         decorative: true
       });
@@ -653,7 +656,14 @@
   const asText = () =>
     deck()
       .slides.map((slide, index) =>
-        [`${index + 1}. ${slide.title || 'Untitled slide'}`, slide.body, slide.notes && `Notes: ${slide.notes}`].filter(Boolean).join('\n')
+        [
+          `${index + 1}. ${slide.title || 'Untitled slide'}`,
+          slide.body,
+          ...(slide.objects || []).map(window.BrightdeskSlideContent.wordsOf),
+          slide.notes && `Notes: ${slide.notes}`
+        ]
+          .filter(Boolean)
+          .join('\n')
       )
       .join('\n\n');
 
@@ -697,23 +707,27 @@
           about: 'Puts your slides and notes in a Word document, with the notes beside or below each slide, or lines to write on.',
           drawing: 'handout',
           action: 'Create',
-          pick: () =>
-            window.BrightdeskDecksHandouts.create({
-              frame,
-              title: deck().title,
-              slides: deck().slides,
-              chooseLayout: (id, chosen) => {
-                printLayout = id ? { id, chosen } : null;
-              }
-            })
+          pick: () => window.BrightdeskDecksHandouts.create({ frame, title: deck().title, slides: deck().slides, chooseLayout })
+        },
+        {
+          caption: 'Pictures of the slides',
+          about: 'Saves every slide as a PNG picture in a folder you choose.',
+          drawing: 'slide',
+          action: 'Save',
+          pick: () => window.BrightdeskDecksHandouts.savePictures({ frame, title: deck().title, chooseLayout })
+        },
+        {
+          caption: 'Video',
+          about: 'Makes an MP4 video with your transitions, animations, timings, voice and sounds.',
+          drawing: 'slide',
+          action: 'Create',
+          pick: () => window.BrightdeskDeckMedia.videoDialog()
         }
       ],
       layouts: {
         list: printLayouts.list,
         options: printLayouts.options,
-        choose: (id, chosen) => {
-          printLayout = id ? { id, chosen } : null;
-        }
+        choose: chooseLayout
       },
       facts: () => [
         ['Slides', String(deck().slides.length)],
@@ -731,15 +745,24 @@
       tabs: () => window.BrightdeskProductWindow.tabs,
       currentTab: () => state.ribbonTab,
       openTab: id => {
+        // The small numbers of the effects are only on the slide while their tab is open.
+        const isMarked = [state.ribbonTab, id].includes('animations') && state.ribbonTab !== id;
         state.ribbonTab = id;
         renderToolbar();
+        if (isMarked) renderSlides();
       },
       renderRibbon: () => renderToolbar()
     });
     addBottomBar();
+    window.BrightdeskDeckTools.listen(slideWrap);
+    window.BrightdeskDeckMedia.begin();
+    window.BrightdeskDeckTools.begin('brightdesk-decks-documents').catch(error => {
+      console.error('The pictures could not be read.', error);
+      frame.showMessage('The pictures in this presentation could not be read.');
+    });
     new ResizeObserver(fitSlide).observe(slideWrap);
     document.addEventListener('keydown', event => {
-      if (event.target.matches?.('input, textarea, select') || document.querySelector('dialog[open]')) return;
+      if (window.BrightdeskDeckTools.isTyping(event.target) || document.querySelector('dialog[open]')) return;
       if ((event.key === 'Delete' || event.key === 'Backspace') && state.selectedSlideObjectIds.length) {
         event.preventDefault();
         deleteSelectedSlideShape();
@@ -761,17 +784,21 @@
     start,
     arrange,
     drawPreview,
+    printedSlides,
+    chooseLayout,
     get tabs() {
       const tabs = [
         ['home', 'Home'],
         ['insert', 'Insert'],
         ['design', 'Design'],
+        ['transitions', 'Transitions'],
+        ['animations', 'Animations'],
         ['slideShow', 'Slide Show'],
         ['review', 'Review'],
         ['view', 'View'],
         ['help', 'Help']
       ];
-      return state.selectedSlideObjectId ? [...tabs, ['shape', 'Shape Format']] : tabs;
+      return state.selectedSlideObjectId ? [...tabs, ['shape', window.BrightdeskDeckTools.tabName(selectedSlideObject())]] : tabs;
     },
     renderRibbon: (toolbar, tab) => {
       (ribbon[tab] || ribbon.home)(toolbar);

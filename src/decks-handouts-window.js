@@ -117,5 +117,15 @@
     }
   }
 
-  window.BrightdeskDecksHandouts = Object.freeze({ create });
+  async function savePictures({ frame, title, chooseLayout }) {
+    try {
+      const { canceled, count } = await window.brightdesk.savePictures({ title, images: await drawSlides(chooseLayout) });
+      if (!canceled) frame.showMessage(`Saved ${count} ${count === 1 ? 'picture' : 'pictures'}`);
+    } catch (error) {
+      console.error('The pictures could not be saved.', error);
+      frame.showMessage('The pictures could not be saved. Choose another folder and try again.');
+    }
+  }
+
+  window.BrightdeskDecksHandouts = Object.freeze({ create, savePictures });
 })();

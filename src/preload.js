@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('brightdesk', {
   }),
   useClipboard: command => ipcRenderer.invoke('window:clipboard', command),
   saveHandouts: handouts => ipcRenderer.invoke('decks:handouts', handouts),
+  savePictures: pictures => ipcRenderer.invoke('decks:pictures', pictures),
   listPrinters: () => ipcRenderer.invoke('print:printers'),
   printPreview: choices => ipcRenderer.invoke('print:preview', choices),
   printDocument: (choices, pages, count) => ipcRenderer.invoke('print:send', choices, pages, count),
@@ -48,6 +49,17 @@ contextBridge.exposeInMainWorld('brightdesk', {
   listDictionaryCatalogue: () => ipcRenderer.invoke('dictionaries:catalog'),
   checkSpelling: (payload) => ipcRenderer.invoke('dictionaries:check', payload),
   startPresentation: (payload) => ipcRenderer.invoke('presentation:start', payload),
+  onPresentationMoved(callback) {
+    if (typeof callback === 'function') ipcRenderer.on('presentation:moved', (_event, place) => callback(place));
+  },
+  saveVideo: (payload, choices) => ipcRenderer.invoke('decks:video', payload, choices),
+  cancelVideo: () => ipcRenderer.invoke('decks:video-cancel'),
+  onVideoProgress(callback) {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, part) => callback(part);
+    ipcRenderer.on('decks:video-progress', listener);
+    return () => ipcRenderer.removeListener('decks:video-progress', listener);
+  },
   onPresentationEnded(callback) {
     if (typeof callback !== 'function') return () => {};
     const listener = (_event, result) => callback(result);

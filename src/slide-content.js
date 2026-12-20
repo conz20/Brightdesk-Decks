@@ -1,0 +1,283 @@
+// Pictures, text boxes, tables, charts and videos on a slide: what each one may hold.
+((root, factory) => {
+  const isNode = typeof module === 'object' && module.exports;
+  const api = factory(
+    isNode ? require('./sheet-charts.js') : root.BrightdeskSheetCharts,
+    isNode ? require('./shape-library.js') : root.BrightdeskShapeLibrary,
+    isNode ? require('./slide-diagrams.js') : root.BrightdeskSlideDiagrams
+  );
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.BrightdeskSlideContent = api;
+})(typeof window === 'undefined' ? globalThis : window, (charts, shapes, diagrams) => {
+  'use strict';
+
+  const MAX_ROWS = 60;
+  const MAX_COLUMNS = 20;
+  const MAX_PICTURE_TEXT = 36 * 1024 * 1024;
+  const PICTURE_ID = /^pic-[0-9a-f]{32}$/;
+  const PICTURE_DATA = /^data:(?:image\/(?:png|jpeg|gif)|video\/(?:mp4|webm)|audio\/(?:mpeg|mp4|wav|ogg|webm));base64,[A-Za-z0-9+/]/;
+  const isColour = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+  const isMaybeColour = value => value === null || isColour(value);
+  const isSwitch = value => typeof value === 'boolean';
+  const isPicture = value => typeof value === 'string' && PICTURE_ID.test(value);
+  const isFont = value => typeof value === 'string' && /^[\p{L}\p{N}][\p{L}\p{N} .&+_-]{0,79}$/u.test(value);
+  const isSize = value => typeof value === 'number' && Number.isInteger(value * 2) && value >= 8 && value <= 120;
+  const isWords = most => value => typeof value === 'string' && value.length <= most;
+  const isCells = value =>
+    Array.isArray(value) &&
+    value.length >= 1 &&
+    value.length <= MAX_ROWS &&
+    value.every(row => Array.isArray(row) && row.length >= 1 && row.length <= MAX_COLUMNS && row.length === value[0].length && row.every(isWords(2000)));
+
+  // How much of each side of a picture is cut away.
+  const isCrop = value =>
+    value !== null &&
+    typeof value === 'object' &&
+    Object.keys(value).length === 4 &&
+    ['left', 'top', 'right', 'bottom'].every(side => typeof value[side] === 'number' && value[side] >= 0 && value[side] < 1) &&
+    value.left + value.right <= 0.98 &&
+    value.top + value.bottom <= 0.98;
+  const isForm = value => typeof value === 'string' && shapes.has(value);
+
+  const KINDS = {
+    form: {
+      name: 'Shape',
+      size: [280, 180],
+      start: { fill: '#F4C25D', stroke: '#39366E', strokeWidth: 3, text: '', size: 18, bold: false, italic: false, colour: null },
+      rules: {
+        form: isForm,
+        fill: isMaybeColour,
+        stroke: isColour,
+        strokeWidth: value => typeof value === 'number' && value >= 0 && value <= 24,
+        text: isWords(2000),
+        size: isSize,
+        bold: isSwitch,
+        italic: isSwitch,
+        colour: isMaybeColour,
+        font: isFont
+      }
+    },
+    picture: {
+      name: 'Picture',
+      size: [480, 320],
+      start: {},
+      rules: { picture: isPicture, crop: isCrop, mask: isForm }
+    },
+    video: {
+      name: 'Video',
+      size: [640, 360],
+      start: {},
+      rules: { video: isPicture, poster: isPicture }
+    },
+    sound: {
+      name: 'Sound',
+      size: [90, 90],
+      // auto: starts with its slide. across: goes on over the next slides. hide: no loudspeaker in the show.
+      start: { auto: true, loop: false, across: false, hide: false },
+      rules: { sound: isPicture, auto: isSwitch, loop: isSwitch, across: isSwitch, hide: isSwitch }
+    },
+    text: {
+      name: 'Text box',
+      size: [420, 90],
+      start: {
+        text: '',
+        size: 18,
+        bold: false,
+        italic: false,
+        underline: false,
+        colour: null,
+        fill: null,
+        align: 'left',
+        list: null
+      },
+      rules: {
+        text: isWords(20000),
+        size: isSize,
+        bold: isSwitch,
+        italic: isSwitch,
+        underline: isSwitch,
+        colour: isMaybeColour,
+        fill: isMaybeColour,
+        align: value => ['left', 'center', 'right'].includes(value),
+        list: value => [null, 'bullet', 'number'].includes(value),
+        // Only a text box whose font differs from its slide has one.
+        font: isFont
+      }
+    },
+    table: {
+      name: 'Table',
+      size: [760, 200],
+      start: {
+        cells: [
+          ['', '', ''],
+          ['', '', ''],
+          ['', '', '']
+        ],
+        header: true,
+        accent: '#B24A00',
+        size: 16
+      },
+      rules: {
+        cells: isCells,
+        header: isSwitch,
+        accent: isColour,
+        size: isSize
+      }
+    },
+    diagram: {
+      name: 'Diagram',
+      size: [900, 420],
+      start: { kind: 'process', text: diagrams.startOf('process'), accent: '#B24A00', colours: 'one' },
+      rules: { kind: diagrams.has, text: diagrams.check, accent: isColour, colours: value => ['one', 'many'].includes(value) }
+    },
+    chart: {
+      name: 'Chart',
+      size: [680, 400],
+      start: {
+        kind: 'column',
+        title: '',
+        cells: [
+          ['', 'Series 1', 'Series 2', 'Series 3'],
+          ['Category 1', '4.3', '2.4', '2'],
+          ['Category 2', '2.5', '4.4', '2'],
+          ['Category 3', '3.5', '1.8', '3'],
+          ['Category 4', '4.5', '2.8', '5']
+        ]
+      },
+      rules: {
+        kind: value => charts.TYPES.some(([id]) => id === value),
+        title: isWords(200),
+        cells: isCells
+      }
+    }
+  };
+  const TYPES = Object.freeze(Object.keys(KINDS));
+  const isContent = type => Object.hasOwn(KINDS, type);
+  const fieldsOf = type => Object.keys(KINDS[type].rules);
+  const needed = { form: ['form'], picture: ['picture'], video: ['video'], sound: ['sound'] };
+
+  function check(object) {
+    const { name, rules, start } = KINDS[object.type];
+    for (const field of [...Object.keys(start), ...(needed[object.type] || [])]) {
+      if (object[field] === undefined) throw new Error(`The ${name.toLowerCase()} on this slide is not complete.`);
+    }
+    for (const [field, isGood] of Object.entries(rules)) {
+      if (object[field] !== undefined && !isGood(object[field])) throw new Error(`The ${name.toLowerCase()} on this slide is not valid: ${field}.`);
+    }
+  }
+
+  // What a new one looks like, in the middle of the slide.
+  function begin(type, given, offset = 0) {
+    const { name, size, start } = KINDS[type];
+    const width = given.width ?? size[0];
+    const height = given.height ?? size[1];
+    const shift = offset % 120;
+    return {
+      x: Math.max(0, Math.min(1280 - width, Math.round((1280 - width) / 2) + shift)),
+      y: Math.max(0, Math.min(720 - height, Math.round((720 - height) / 2) + shift)),
+      width,
+      height,
+      rotation: 0,
+      label: name,
+      ...JSON.parse(JSON.stringify(start)),
+      ...given
+    };
+  }
+
+  function changeLines(cells, change, kind, at) {
+    if (kind === 'row') {
+      if (change === 'delete' && cells.length === 1) throw new Error('A table needs at least one row.');
+      const next = cells.map(row => [...row]);
+      if (change === 'insert')
+        next.splice(
+          at,
+          0,
+          cells[0].map(() => '')
+        );
+      else next.splice(at, 1);
+      return next;
+    }
+    if (change === 'delete' && cells[0].length === 1) throw new Error('A table needs at least one column.');
+    return cells.map(row => (change === 'insert' ? row.toSpliced(at, 0, '') : row.toSpliced(at, 1)));
+  }
+
+  const readNumber = words => {
+    const plain = words.trim().replace(/^[$£€]|[,\s]/g, '');
+    if (/^-?(?:\d+\.?\d*|\.\d+)%$/.test(plain)) return Number(plain.slice(0, -1)) / 100;
+    return /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(plain) ? Number(plain) : words;
+  };
+  const chartRange = cells => ({
+    top: 0,
+    left: 0,
+    bottom: cells.length - 1,
+    right: cells[0].length - 1
+  });
+  const chartData = ({ cells }) => {
+    const { categories, series } = charts.readData(chartRange(cells), (row, col) => readNumber(cells[row][col]));
+    return { categories, series };
+  };
+
+  /* ---------- pictures ---------- */
+  // Slides hold a short name for each picture. The pictures themselves are kept once, beside the slides.
+  function checkPictures(value) {
+    if (value === undefined) return {};
+    const isRecord = value !== null && typeof value === 'object' && !Array.isArray(value);
+    const entries = isRecord ? Object.entries(value) : [];
+    const isGood = isRecord && entries.every(([id, data]) => PICTURE_ID.test(id) && typeof data === 'string' && PICTURE_DATA.test(data.slice(0, 60)));
+    if (!isGood) throw new Error('This presentation holds a picture that Brightdesk cannot use.');
+    if (entries.reduce((total, [, data]) => total + data.length, 0) > MAX_PICTURE_TEXT)
+      throw new Error('The pictures, videos and sounds in this presentation are too large together.');
+    return Object.fromEntries(entries);
+  }
+  const picturesOf = slides => [
+    ...new Set(
+      slides.flatMap(slide => [slide.voice, ...(slide.objects || []).flatMap(item => [item.picture, item.video, item.poster, item.sound])].filter(Boolean))
+    )
+  ];
+
+  /* ---------- find and replace ---------- */
+  function replaceWords(slides, find, put, { matchCase = false, wholeWord = false } = {}) {
+    if (!find) return 0;
+    const exact = find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(wholeWord ? `(?<![\\p{L}\\p{N}_])${exact}(?![\\p{L}\\p{N}_])` : exact, matchCase ? 'gu' : 'giu');
+    let count = 0;
+    const swap = words =>
+      words.replace(pattern, () => {
+        count += 1;
+        return put;
+      });
+    for (const slide of slides) {
+      for (const part of ['title', 'body', 'notes']) if (slide[part]) slide[part] = swap(slide[part]);
+      for (const item of slide.objects || []) {
+        if (item.text) item.text = swap(item.text);
+        if (item.type === 'chart' && item.title) item.title = swap(item.title);
+        if (item.cells) item.cells = item.cells.map(row => row.map(swap));
+      }
+    }
+    return count;
+  }
+  const wordsOf = item => {
+    if (['text', 'form', 'diagram'].includes(item.type)) return item.text;
+    if (item.cells) return [item.title, ...item.cells.map(row => row.join('\t'))].filter(Boolean).join('\n');
+    return '';
+  };
+
+  return Object.freeze({
+    TYPES,
+    MAX_ROWS,
+    MAX_COLUMNS,
+    MAX_PICTURE_TEXT,
+    PICTURE_ID,
+    nameOf: type => KINDS[type].name,
+    isContent,
+    fieldsOf,
+    check,
+    begin,
+    changeLines,
+    chartData,
+    checkPictures,
+    picturesOf,
+    replaceWords,
+    wordsOf
+  });
+});

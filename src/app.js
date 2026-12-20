@@ -169,7 +169,7 @@ function addSlideFontFamilySelect(container) {
     select.append(option);
   });
 
-  select.value = slideTypography.getSlideFontFamily(slide) || '';
+  slideTypography.showFont(select, slide.fontFamily);
   select.addEventListener('change', () => {
     const currentDoc = activeDoc();
     const currentIndex = currentDoc.current;
@@ -489,8 +489,10 @@ function renderSlideObjectControls(slide, container) {
       addField('width', 'slides.shapeWidth', 'number', 1, 1280 - selected.x);
       addField('height', 'slides.shapeHeight', 'number', 1, 720 - selected.y);
       addField('rotation', 'slides.shapeRotation', 'number', -180, 180);
-      addField('fill', 'slides.shapeFill', 'color');
-      addField('stroke', 'slides.shapeOutline', 'color');
+      if (!window.BrightdeskSlideContent.isContent(selected.type)) {
+        addField('fill', 'slides.shapeFill', 'color');
+        addField('stroke', 'slides.shapeOutline', 'color');
+      }
     }
     panel.append(fields);
   } else {
@@ -693,6 +695,7 @@ function renderSheet() {
   }); table.append(tbody); sheetWrap.innerHTML=''; sheetWrap.append(table);
 }
 function renderSlides() {
+  window.BrightdeskDeckTools.finishEditing();
   const doc = activeDoc();
   if (slideService.normalizePresentation(doc)) persist();
   const slide = doc.slides[doc.current];
@@ -827,6 +830,7 @@ function renderSlides() {
     selectedIds: state.selectedSlideObjectIds,
     onSelect: selectSlideShape,
     onTransform: updateSelectedSlideShape,
+    onEdit: id => window.BrightdeskDeckTools.startEditing(id),
     label: t('slides.insertedShapes')
   });
 
@@ -916,6 +920,7 @@ function reorderSlide(fromIndex, toIndex) {
   const doc = activeDoc();
   try {
     doc.slides = slideService.moveSlide(doc.slides, fromIndex, toIndex);
+    window.BrightdeskSlideSections.settle(doc, fromIndex, toIndex);
     doc.current = toIndex;
     persist();
     renderSlides();
@@ -975,11 +980,13 @@ async function presentSlides() {
   const doc = activeDoc();
   try {
     const result = await window.brightdesk.startPresentation({
+      ...window.BrightdeskDeckMedia.forShow(doc.slides || []),
       title: doc.title || 'Untitled presentation',
       current: doc.current,
       theme: state.slideTheme,
       language: state.displayLanguage,
-      slides: doc.slides || []
+      master: doc.master,
+      pictures: window.BrightdeskDeckTools.collect()
     });
     if (!result?.ok) setStatus('The presentation could not be started.');
   } catch (error) {
@@ -1499,12 +1506,12 @@ function exportPayload(){
   if(state.app==='pages')return {kind:'pages',title,html:editor.innerHTML,blocks:collectDocxBlocks()};
   if(state.app==='sheets')return {kind:'sheets',title,rows:doc.cells||[]};
   if(state.app==='slides')return {
-    kind:'slides', title, theme:state.slideTheme, slides:doc.slides||[],
+    kind:'slides', title, theme:state.slideTheme, slides:doc.slides||[], ...(doc.master ? { master: doc.master } : {}), ...(doc.sections ? { sections: doc.sections } : {}), pictures: window.BrightdeskDeckTools.collect(),
     ...(typeof doc.deckcraftModelJson === 'string' ? { deckcraftModelJson: doc.deckcraftModelJson, deckcraftSourceSnapshot: doc.deckcraftSourceSnapshot } : {})
   };
   return {kind:'notes',title,text:$('notes-editor').value||''};
 }
-async function exportCurrent(){try{const result=await window.brightdesk.exportFile(exportPayload());if(result?.canceled)return;setStatus('Exported successfully');}catch(error){alert(`Export failed: ${error.message}`);}}
+async function exportCurrent(){try{const result=await window.brightdesk.exportFile(await window.BrightdeskDeckMedia.forOffice(exportPayload()));if(result?.canceled)return;setStatus('Exported successfully');}catch(error){alert(`Export failed: ${error.message}`);}}
 async function exportPdf(){try{const result=await window.brightdesk.exportPdf({title:$('doc-title').value});if(!result?.canceled)setStatus('PDF exported');}catch(error){alert(`PDF export failed: ${error.message}`);}}
 function importProject(data){
   if (launchAppId && data?.kind && data.kind !== launchAppId) throw new Error(`This Brightdesk ${appLabel(launchAppId)} installation opens ${appLabel(launchAppId)} files only.`);
@@ -1521,7 +1528,7 @@ function importProject(data){
   if (!installedApp(kind)) { state.installedApps.push(kind); state.setupComplete = true; saveAppSetup(); }
   if(kind==='pages')state.docs.pages={title:data.title||'Imported document',html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`};
   if(kind==='sheets')state.docs.sheets={title:data.title||'Imported spreadsheet',cells:(data.cells||[]).map(row=>row.map(v=>String(v??'')))};
-  if(kind==='slides')state.docs.slides={title:data.title||'Imported presentation',slides:data.slides||clone(defaults.slides.slides),current:0};
+  if(kind==='slides')state.docs.slides={title:data.title||'Imported presentation',slides:data.slides||clone(defaults.slides.slides),current:0,theme:data.theme||'paper',...(data.master?{master:data.master}:{}),...(data.sections?{sections:data.sections}:{})};
 
   if (typeof data.deckcraftModelJson === 'string') {
     const deckcraftAdapter = window.BrightdeskDeckCraftAdapter;
@@ -1534,7 +1541,7 @@ function importProject(data){
     }
     state.docs.slides.deckcraftModelJson = data.deckcraftModelJson;
     state.docs.slides.deckcraftSourceSnapshot = data.deckcraftSourceSnapshot
-      || deckcraftAdapter.createNativeSourceSnapshot(state.docs.slides.slides || []);
+      || deckcraftAdapter.createNativeSourceSnapshot(state.docs.slides.slides || [], data);
   }
 
   if(kind==='notes')state.docs.notes={title:data.title||'Imported note',text:data.text||''};
@@ -1542,8 +1549,15 @@ function importProject(data){
   return Array.isArray(data.warnings) ? data.warnings : [];
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
-async function openFile(){try{const data=await window.brightdesk.openFile();if(!data)return;const warnings=importProject(data)||[];persist();render();setStatus(warnings.length?`File opened with ${warnings.length} import warning(s): ${String(warnings[0]).slice(0,180)}`:'File opened');}catch(error){alert(`Could not open file: ${error.message}`);}}
-async function saveProject(){try{const result=await window.brightdesk.saveProject({title:$('doc-title').value,docs:state.docs});if(!result?.canceled)setStatus('Project saved');}catch(error){alert(`Could not save project: ${error.message}`);}}
+// A saved presentation carries its own pictures. They are put away before its slides are shown.
+async function takeSlidePictures(data) {
+  const given = data?.docs?.slides || data;
+  await window.BrightdeskDeckTools.takePictures(given?.pictures);
+  if (given) delete given.pictures;
+}
+function docsWithPictures() { return { ...state.docs, slides: { ...state.docs.slides, pictures: window.BrightdeskDeckTools.collect() } }; }
+async function openFile(){try{const data=await window.brightdesk.openFile();if(!data)return;await takeSlidePictures(data);const warnings=importProject(data)||[];const { theme } = state.docs.slides;state.slideTheme=window.BrightdeskSlideTextStyle.THEMES[theme]?theme:'paper';persist();render();setStatus(warnings.length?`File opened with ${warnings.length} import warning(s): ${String(warnings[0]).slice(0,180)}`:'File opened');}catch(error){alert(`Could not open file: ${error.message}`);}}
+async function saveProject(){try{const result=await window.brightdesk.saveProject({title:$('doc-title').value,docs:docsWithPictures()});if(!result?.canceled)setStatus('Project saved');}catch(error){alert(`Could not save project: ${error.message}`);}}
 function setApp(app){if((launchAppId && app !== launchAppId) || !(configs[app] || genericConfigs[app]) || !installedApp(app))return;state.app=app;state.view='workspace';state.ribbonTab='home';render();persist();}
 
 window.brightdesk.onPresentationEnded(({ current } = {}) => {

@@ -26,9 +26,13 @@ test('accepts all eight bundled font families and the five Aptos system-only fam
   }
 });
 
-test('rejects unapproved font-family values rather than accepting arbitrary CSS', () => {
+test('accepts any font on the computer or in the Brightdesk font list, in any language', () => {
+  for (const family of ['Calibri', 'Noto Sans JP', 'Khmer Busra', 'M PLUS 1p', 'メイリオ']) assert.equal(normalizeFontFamily(family), family);
+});
+
+test('rejects unsafe font-family values rather than accepting arbitrary CSS', () => {
   for (const value of [
-    'Unknown Font',
+    'Inter"; color: red',
     'url(javascript:alert(1))',
     'Inter; background:url(https://example.invalid/x)',
     '',
@@ -42,7 +46,7 @@ test('rejects unapproved font-family values rather than accepting arbitrary CSS'
 test('returns a quoted local font stack with Inter fallback for every approved family', () => {
   assert.equal(fontFamilyStack('Roboto'), '"Roboto", "Inter", system-ui, sans-serif');
   assert.equal(fontFamilyStack('Aptos Display'), '"Aptos Display", "Inter", system-ui, sans-serif');
-  assert.equal(fontFamilyStack('not-approved'), '"Inter", system-ui, sans-serif');
+  assert.equal(fontFamilyStack('bad;value'), '"Inter", system-ui, sans-serif');
   assert.equal(fontFamilyStack(null), '"Inter", system-ui, sans-serif');
 });
 
