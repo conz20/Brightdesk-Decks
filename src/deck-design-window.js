@@ -448,6 +448,7 @@ html.bd-slides .deck-checker header button { display: grid; place-items: center;
   }
 
   window.BrightdeskDeckDesign = Object.freeze({
+    drawSmall,
     drawPlaces,
     togglePlacing,
     ideasDialog,

@@ -165,6 +165,7 @@
           autoplay: true,
           playsInline: true
         });
+        window.BrightdeskMediaPart?.keep(player, object);
         if (poster) player.poster = poster;
         player.style.cssText = 'display:block;width:100%;height:100%;background:#000;object-fit:contain;pointer-events:auto';
         // A click on the video is for the video, not for the next slide.
@@ -196,6 +197,37 @@
           fill: '#fff'
         })
       );
+      return place;
+    },
+    camera(object, { playing }) {
+      const place = svg('g');
+      const outline = library.pathsOf(object.mask, object.width, object.height).d;
+      if (playing) {
+        // A video made from the slides has no camera.
+        if (!window.BrightdeskSlideCamera) return place;
+        const player = document.createElement('video');
+        Object.assign(player, { autoplay: true, muted: true, playsInline: true });
+        player.setAttribute('aria-label', 'Camera');
+        player.style.cssText = `display:block;width:100%;height:100%;object-fit:cover${object.mirror ? ';transform:scaleX(-1)' : ''}`;
+        window.BrightdeskSlideCamera.show(player);
+        // The box around the picture is cut out, not the picture itself: that left a thin line beside it.
+        const box = document.createElement('div');
+        box.style.cssText = `width:100%;height:100%;overflow:hidden;background:#2a2a33;clip-path:path(evenodd, "${outline}")`;
+        box.append(player);
+        return page(object, box);
+      }
+      const size = Math.min(object.width, object.height) * 0.4;
+      const drawing = svg('g', { transform: `translate(${(object.width - size) / 2} ${(object.height - size) / 2}) scale(${size / 24})` });
+      drawing.append(
+        svg('path', {
+          d: 'M4 6.500h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM16 10.500l6-3v9l-6-3z',
+          fill: 'none',
+          stroke: '#fff',
+          'stroke-width': 1.4,
+          'stroke-linejoin': 'round'
+        })
+      );
+      place.append(svg('path', { d: outline, fill: '#4a4a57', 'fill-rule': 'evenodd' }), drawing);
       return place;
     },
     sound(object) {

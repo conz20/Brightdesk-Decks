@@ -82,6 +82,7 @@ function drawSlide(data, slide) {
   });
   void window.BrightdeskSlideMotionView.showStep(stage, slide, data.step || 0);
   window.BrightdeskSlideSounds?.show(slide, id => pictures[id]);
+  window.BrightdeskSlideCamera?.keepFor(slide);
   counter.textContent = `${data.current + 1} / ${data.slides.length}`;
   // The slide master may already show the number in the same corner.
   counter.hidden = data.master?.number === true;

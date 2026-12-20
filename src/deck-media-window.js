@@ -475,6 +475,7 @@
   window.BrightdeskDeckMedia = Object.freeze({
     begin,
     insertSound,
+    openMicrophone,
     recordSound,
     soundTab,
     forShow,

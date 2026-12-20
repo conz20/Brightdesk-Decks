@@ -554,6 +554,7 @@
         }
       });
       tool(more, { icon: 'pageNumber', caption: 'Footer and number', size: 'small', action: window.BrightdeskDeckMotionTools.masterDialog });
+      tool(more, { icon: 'duplicate', caption: 'Reuse slides', size: 'small', action: () => void window.BrightdeskDeckFiles.reuseDialog() });
       const shapes = group(toolbar, 'Shapes');
       large(shapes, 'grid', 'All shapes', openShapes, { hint: 'More than 150 shapes, with a search box' });
       // The gallery has every other shape and line.
@@ -601,6 +602,9 @@
       });
       window.BrightdeskDeckExtras.addCommentTools(toolbar);
       window.BrightdeskDeckDesign.addCheckerTool(toolbar);
+      large(group(toolbar, 'Compare'), 'compare', 'Compare', () => void window.BrightdeskDeckFiles.compareDialog(), {
+        hint: 'Shows what is different in another presentation, and takes over what you choose'
+      });
     },
     view(toolbar) {
       frame.addAppearance(toolbar);
@@ -728,6 +732,13 @@
       printed,
       pageWord: 'slide',
       exportItems: [
+        {
+          caption: 'File with a password',
+          about: 'Locks a copy of the presentation, so only people with the password can open it.',
+          drawing: 'slide',
+          action: 'Lock',
+          pick: () => window.BrightdeskDeckFiles.passwordDialog()
+        },
         {
           caption: 'Handouts',
           about: 'Puts your slides and notes in a Word document, with the notes beside or below each slide, or lines to write on.',

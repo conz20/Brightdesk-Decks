@@ -39,26 +39,28 @@
   // Everything that can be heard, with when it starts and ends.
   async function listSounds(show, plan, total, sounds, useTimings) {
     const heard = [];
-    const add = async (id, from, until, loop = false) => {
+    const add = async (id, from, until, loop = false, part = {}) => {
       const sound = id && (await sounds.read(id));
-      if (sound)
-        heard.push({
-          sound,
-          from,
-          until: loop ? until : Math.min(until, from + sound.duration),
-          loop
-        });
+      if (!sound) return;
+      const span = window.BrightdeskMediaPart.spanOf(sound.duration, part);
+      heard.push({
+        sound,
+        span,
+        from,
+        until: loop ? until : Math.min(until, from + span.to - span.from),
+        loop
+      });
     };
     const going = new Set();
     for (const { index, start, seconds } of plan) {
       const slide = show.slides[index];
       if (useTimings) await add(slide.voice, start, start + seconds);
       for (const item of slide.objects) {
-        if (item.type === 'video') await add(item.video, start, start + seconds);
+        if (item.type === 'video') await add(item.video, start, start + seconds, false, item);
         if (item.type !== 'sound' || !item.auto) continue;
         if (item.across && going.has(item.sound)) continue;
         if (item.across) going.add(item.sound);
-        await add(item.sound, start, item.across ? total : start + seconds, item.loop);
+        await add(item.sound, start, item.across ? total : start + seconds, item.loop, item);
       }
     }
     return heard;
@@ -66,14 +68,16 @@
 
   async function mix(heard, from, seconds) {
     const context = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE);
-    for (const { sound, from: start, until, loop } of heard) {
+    for (const { sound, span, from: start, until, loop } of heard) {
       if (until <= from || start >= from + seconds) continue;
       const source = context.createBufferSource();
       source.buffer = sound;
       source.loop = loop;
+      source.loopStart = span.from;
+      source.loopEnd = span.to;
       source.connect(context.destination);
       const missed = Math.max(0, from - start);
-      source.start(Math.max(0, start - from), loop ? missed % sound.duration : missed);
+      source.start(Math.max(0, start - from), span.from + (loop ? missed % (span.to - span.from) : missed));
       source.stop(until - from);
     }
     return context.startRendering();
@@ -246,10 +250,11 @@
         }
         let isFilming = false;
         for (const film of films) {
-          if (!(film.duration > 0) || film.currentTime >= film.duration) continue;
+          const { from, to } = window.BrightdeskMediaPart.spanOf(film.duration, window.BrightdeskMediaPart.partOf(film));
+          if (!(film.duration > 0) || film.currentTime >= to) continue;
           isFilming = true;
           const ready = new Promise(resolve => film.addEventListener('seeked', resolve, { once: true }));
-          film.currentTime = Math.min(film.duration, sinceSlide + 0.001);
+          film.currentTime = Math.min(to, film.duration, from + sinceSlide + 0.001);
           await Promise.race([ready, sleep(1500)]);
         }
         if (wasMoving || isFilming) await settle();

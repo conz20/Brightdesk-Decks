@@ -33,8 +33,20 @@ contextBridge.exposeInMainWorld('brightdesk', {
   recogniseSpeech: samples => ipcRenderer.invoke('speech:recognise', samples),
   stopSpeech: () => ipcRenderer.invoke('speech:stop'),
   openFile: () => ipcRenderer.invoke('file:open'),
-  exportFile: (payload) => ipcRenderer.invoke('file:export', payload),
-  saveProject: (project) => ipcRenderer.invoke('project:save', project),
+  unlockFile: password => ipcRenderer.invoke('file:unlock', password),
+  listScreens: () => ipcRenderer.invoke('screen:sources'),
+  chooseScreen: id => window.navigator?.userActivation?.isActive === true
+    ? ipcRenderer.invoke('screen:choose', id)
+    : Promise.reject(new Error('Start recording from a direct user action.')),
+  hideWhileRecording: () => ipcRenderer.invoke('screen:hide'),
+  onScreenBack(callback) {
+    if (typeof callback !== 'function') return () => {};
+    const listener = () => callback();
+    ipcRenderer.on('screen:back', listener);
+    return () => ipcRenderer.removeListener('screen:back', listener);
+  },
+  exportFile: (payload, password) => ipcRenderer.invoke('file:export', payload, password),
+  saveProject: (project, password) => ipcRenderer.invoke('project:save', project, password),
   loadProject: () => ipcRenderer.invoke('project:open'),
   exportPdf: (payload) => ipcRenderer.invoke('file:pdf', payload),
   checkForUpdates: () => ipcRenderer.invoke('updates:check'),
