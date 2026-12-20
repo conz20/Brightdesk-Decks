@@ -64,8 +64,10 @@ Commit `db4ef55b5cd5655100100aaa2b09a102ef83a7f1`, Node.js 26.14.0, Rust 1.100.1
 
 | System | Result |
 | --- | --- |
-| Linux x64, deb and AppImage, built and run locally (Ubuntu 24.04) | Passed as a package; the deb and AppImage run had not finished when this was written |
-| Windows and macOS installers | Outstanding: runs in this repository's installer job |
+| Windows Server 2025 x64, installer, commit `c8b73af`, GitHub job 156068460259 | Passed |
+| Linux x64, deb and AppImage, commit `c8b73af`, GitHub job 156068460227 | Passed |
+| macOS arm64, disk image, commit `c8b73af`, GitHub job 156068460264 | Passed |
+| macOS arm64, package, same job | Failed: macOS updated another copy on the computer and left Applications empty. Fixed with `isRelocatable: false`; the repeat run is outstanding |
 
 The internet is replaced by a local stand-in that records every request made by the windows and by the program behind them. Nothing was requested until new fonts were asked for, and then only `raw.githubusercontent.com` was contacted. Automatic updates stay switched off until a release exists.
 
@@ -73,4 +75,4 @@ The local Linux builds did not contain the Rust part, which can only be built on
 
 A Rust module that was cut short ended the whole program on Linux. Its length is now checked before loading, and the JavaScript version takes over. The check has unit tests here; opening the packaged program with a damaged module was done in Planner and Lists.
 
-**Still outstanding:** upgrading from an older version (no earlier release exists, so the same version was installed again), an internet connection that is slow or drops part-way through a font download, and import and export of files while offline.
+**Still outstanding:** upgrading from an older version (no earlier release exists, so the same version was installed again), Intel Macs, and importing and exporting files through the installed window while offline. With every network connection removed from the test computer, the full test suite passes, including a font download that drops halfway.
