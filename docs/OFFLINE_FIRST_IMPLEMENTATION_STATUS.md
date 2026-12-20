@@ -58,4 +58,19 @@ Commit `db4ef55b5cd5655100100aaa2b09a102ef83a7f1`, Node.js 26.14.0, Rust 1.100.1
 | [Build mac desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133501) | success | Opened and saved a presentation |
 | [Build linux desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133460) | success | Opened and saved a presentation |
 
-**Not shown by these builds:** running the installer itself, upgrading, removing, and the offline and reconnection tests in section 8 of the contract.
+## Installed product evidence, 20 December 2026
+
+`node scripts/verify-installer.js <win|mac|linux> <installer folder>` installs the finished installer, makes work through the product's own window with the internet cut off, ends the program without warning, opens it again, loses and regains the connection, installs again over the top, checks the work is still there, and uninstalls. Node.js 26.14.0, Electron 45.8.0.
+
+| System | Result |
+| --- | --- |
+| Linux x64, deb and AppImage, built and run locally (Ubuntu 24.04) | Passed as a package; the deb and AppImage run had not finished when this was written |
+| Windows and macOS installers | Outstanding: runs in this repository's installer job |
+
+The internet is replaced by a local stand-in that records every request made by the windows and by the program behind them. Nothing was requested until new fonts were asked for, and then only `raw.githubusercontent.com` was contacted. Automatic updates stay switched off until a release exists.
+
+The local Linux builds did not contain the Rust part, which can only be built on GitHub here. They show the offline behaviour, not Rust.
+
+A Rust module that was cut short ended the whole program on Linux. Its length is now checked before loading, and the JavaScript version takes over. The check has unit tests here; opening the packaged program with a damaged module was done in Planner and Lists.
+
+**Still outstanding:** upgrading from an older version (no earlier release exists, so the same version was installed again), an internet connection that is slow or drops part-way through a font download, and import and export of files while offline.
