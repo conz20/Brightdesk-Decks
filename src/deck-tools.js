@@ -270,6 +270,10 @@
   function startEditing(id, cellAt = 0) {
     finishEditing();
     const item = slideNow().objects.find(object => object.id === id);
+    if (item?.type === 'wordart' || item?.type === 'equation') {
+      window.BrightdeskDeckWords.edit(item);
+      return;
+    }
     if (item?.type === 'chart' || item?.type === 'diagram') {
       if (item.type === 'chart') chartDialog(item);
       else window.BrightdeskDeckDiagrams.openDialog(item);
@@ -437,16 +441,15 @@
   function colourMenu(button, caption, key, none) {
     const item = selectedSlideObject();
     const choices = [...(none ? [[none, null]] : []), ...COLOURS, ...(key === 'fill' ? SOFT : [['Black', '#1F1F24']])];
-    frame().menu(
-      button,
-      caption,
-      choices.map(([name, value]) => ({
+    frame().menu(button, caption, [
+      ...choices.map(([name, value]) => ({
         caption: name,
         swatch: value || '',
         current: item[key] === value,
         pick: () => set({ [key]: value })
-      }))
-    );
+      })),
+      ...window.BrightdeskDeckWords.moreColours(value => set({ [key]: value }), item[key])
+    ]);
   }
   function addSize(place, item) {
     frame().choice(place, {
@@ -551,6 +554,13 @@
     },
     diagram(toolbar, item) {
       window.BrightdeskDeckDiagrams.diagramTab(toolbar, item, colourMenu);
+      addDescribe(toolbar);
+    },
+    wordart(toolbar, item) {
+      window.BrightdeskDeckWords.wordArtTab(toolbar, item, { colourMenu, weightMenu, addSize });
+    },
+    equation(toolbar, item) {
+      window.BrightdeskDeckWords.equationTab(toolbar, item, { colourMenu, addSize });
       addDescribe(toolbar);
     },
     sound(toolbar, item) {
@@ -680,19 +690,24 @@
     table: 'Table Design',
     chart: 'Chart Design',
     diagram: 'Diagram Design',
+    wordart: 'WordArt',
+    equation: 'Equation',
     connector: 'Line Format'
   };
 
   function addInsertTools(toolbar) {
     const { group, large } = frame();
     large(group(toolbar, 'Tables'), 'table', 'Table', tableDialog);
-    large(group(toolbar, 'Images'), 'picture', 'Pictures', () => void insertPictures());
+    const images = group(toolbar, 'Images');
+    large(images, 'picture', 'Pictures', () => void insertPictures());
     const drawn = group(toolbar, 'Charts and diagrams');
     large(drawn, 'chart', 'Chart', () => chartDialog(null));
     large(drawn, 'groupItems', 'Diagram', () => window.BrightdeskDeckDiagrams.openDialog(null), {
       hint: 'Steps, cycles, organisation charts and more, made from a list'
     });
-    large(group(toolbar, 'Text'), 'textBox', 'Text box', insertTextBox);
+    const words = group(toolbar, 'Text');
+    large(words, 'textBox', 'Text box', insertTextBox);
+    window.BrightdeskDeckWords.addInsertTools(words, images);
     const linked = group(toolbar, 'Links');
     window.BrightdeskDeckZoom.addInsertTool(linked);
     window.BrightdeskDeckExtras.addLinkTool(linked);

@@ -66,6 +66,8 @@ function addChart(slide, pptx, item, place, { ink, fontFace }) {
   });
 }
 
+const equations = require('./equations.js');
+const plainWords = words => words.replace(/&(lt|gt|quot|apos|amp);/g, (_, name) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[name]);
 const isDark = colour => [1, 3, 5].reduce((sum, place, index) => sum + parseInt(colour.slice(place, place + 2), 16) * [0.299, 0.587, 0.114][index], 0) < 140;
 const WRITE = {
   // Only its place is written here. The diagram itself is put there when the file is finished.
@@ -99,6 +101,39 @@ const WRITE = {
       );
   },
   drawn: (...given) => WRITE.form(...given),
+  // The bends, colours and edges of the letters are written when the file is finished.
+  wordart(slide, pptx, item, place, { fontFace }) {
+    slide.addText(
+      item.text.split('\n').map((text, index, all) => ({ text, options: { breakLine: index < all.length - 1 } })),
+      {
+        ...place,
+        rotate: item.rotation,
+        objectName: item.label,
+        align: 'center',
+        valign: 'middle',
+        margin: 0,
+        fontFace: item.font || fontFace,
+        fontSize: item.size,
+        bold: item.bold,
+        italic: item.italic,
+        color: hex(item.fill || item.stroke)
+      }
+    );
+  },
+  equation(slide, pptx, item, place, { ink }) {
+    slide.addText(item.words, {
+      ...place,
+      rotate: item.rotation,
+      objectName: `${extras.EQUATION_NAME}${item.words}`,
+      altText: item.label,
+      align: 'center',
+      valign: 'middle',
+      margin: 0,
+      fontFace: 'Cambria Math',
+      fontSize: item.size,
+      color: item.colour ? hex(item.colour) : ink
+    });
+  },
   picture(slide, pptx, item, place, { pictures }) {
     if (!pictures[item.picture]) return false;
     slide.addImage({
@@ -561,6 +596,18 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
       continue;
     }
     const words = linesOf(body);
+    const equation = name.startsWith(extras.EQUATION_NAME) && plainWords(name.slice(extras.EQUATION_NAME.length));
+    if (equation && equations.isGood(equation)) {
+      const { size = 32, colour = null } = lookOf(body);
+      add(id, 'equation', readTransform(shape['p:spPr'], slideSize), { words: equation, size, colour: colour === look.ink ? null : colour, label: 'Equation' });
+      continue;
+    }
+    const art = extras.readWordArt(body, words, colourOf);
+    if (art) {
+      const font = fontOf(body, fontDesign, 'box');
+      add(id, 'wordart', readTransform(shape['p:spPr'], slideSize), { ...art, ...(font ? { font } : {}), label: name || 'WordArt' });
+      continue;
+    }
     const preset = at(shape, 'p:spPr', 'a:prstGeom', '@_prst');
     const ready = extras.formOfName(name) || (words.trim() || !KNOWN_SHAPES.has(preset) ? extras.formOfPreset(preset) : null);
     // The spot of a shape in the file is its number here, so its outline can be read in the right order.

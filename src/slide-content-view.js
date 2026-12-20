@@ -10,10 +10,12 @@
   const looks = window.BrightdeskSlideLooks;
   const isDark = colour => [1, 3, 5].reduce((sum, at, index) => sum + parseInt(colour.slice(at, at + 2), 16) * [0.299, 0.587, 0.114][index], 0) < 140;
   let readPicture = () => undefined;
+  let lastLine = 0;
 
   const STYLES = `
 .slide-content-box { box-sizing: border-box; width: 100%; height: 100%; margin: 0; line-height: 1.2; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; }
 .slide-text-box { padding: 5px 10px; }
+.slide-equation { display: grid; place-content: center; line-height: normal; white-space: normal; }
 .slide-text-box.has-list { padding-left: 10px; }
 .slide-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; color: #1f1f24; line-height: 1.2; }
 .slide-table td { box-sizing: border-box; padding: 4px 10px; border: 1px solid #fff; background: color-mix(in srgb, var(--table-accent) 9%, #fff); overflow: hidden; overflow-wrap: anywhere; text-align: left; vertical-align: middle; white-space: pre-wrap; }
@@ -218,6 +220,54 @@
       box.className = `slide-content-box slide-text-box${object.list ? ' has-list' : ''}`;
       box.style.fontSize = `${(object.size * 4) / 3}px`;
       box.style.background = object.fill || 'none';
+      return page(object, box);
+    },
+    wordart(object) {
+      const place = svg('g');
+      const pixels = (object.size * 4) / 3;
+      const fill = object.fill || object.gradient ? looks.paint(place, object) : 'none';
+      const letters = {
+        fill,
+        'fill-opacity': 1 - (object.clear || 0) / 100,
+        stroke: object.strokeWidth ? object.stroke : 'none',
+        'stroke-width': object.strokeWidth,
+        'stroke-linejoin': 'round',
+        'paint-order': 'stroke',
+        'font-size': pixels,
+        'font-weight': object.bold ? 700 : 400,
+        'font-style': object.italic ? 'italic' : 'normal',
+        'text-anchor': 'middle'
+      };
+      const line = window.BrightdeskSlideWordArt.lineOf(object.bend, object.width, object.height, object.size);
+      const text = svg('text', letters);
+      // Without a font of its own, WordArt has the font of its slide.
+      if (object.font) text.style.fontFamily = `"${object.font}", Inter, sans-serif`;
+      if (line) {
+        lastLine += 1;
+        const holder = svg('defs');
+        holder.append(svg('path', { id: `slide-word-line-${lastLine}`, d: line }));
+        const along = svg('textPath', { href: `#slide-word-line-${lastLine}`, startOffset: '50%' });
+        along.textContent = object.text.replace(/\s*\n\s*/g, ' ');
+        text.append(along);
+        place.append(holder, text);
+        return place;
+      }
+      const lines = object.text.split('\n');
+      const high = pixels * 1.15;
+      lines.forEach((words, index) => {
+        const part = svg('tspan', { x: object.width / 2, y: object.height / 2 + pixels * 0.35 + (index - (lines.length - 1) / 2) * high });
+        part.textContent = words;
+        text.append(part);
+      });
+      place.append(text);
+      return place;
+    },
+    equation(object) {
+      const box = document.createElement('div');
+      box.className = 'slide-content-box slide-equation';
+      // The words were read and made safe when the equation was read.
+      box.innerHTML = window.BrightdeskEquations.toMathml(object.words);
+      Object.assign(box.style, { fontSize: `${(object.size * 4) / 3}px`, ...(object.colour ? { color: object.colour } : {}) });
       return page(object, box);
     },
     table(object) {

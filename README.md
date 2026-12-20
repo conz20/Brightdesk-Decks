@@ -111,6 +111,10 @@ These are configured build targets, not confirmation that a package has passed i
 - **Selection pane**: see everything on the slide in order, name it, hide it, lock it, or move it forward and back. A locked thing cannot be moved or deleted by accident. Arrange also has Bring to front and Send to back.
 - **Action buttons**: next, back, first, last, home, end and more, already joined to what they do.
 - **Format Painter** copies the colours, outline, effects and letters of one thing to another, and **Animation Painter** copies its animations. Double-click to use them many times.
+- **WordArt**: large words in twelve ready-made looks, with colours, edges, shadow and glow, straight or bent as an arch, circle, wave or slope. PowerPoint files keep them as real WordArt.
+- **Equations**: write maths the way you say it, such as x = (-b ± sqrt(b^2 - 4ac))/(2a), and see it at once. Alt+= opens it. In PowerPoint it is a real equation that can be changed there.
+- **More than 5,000 icons**, with a search box and filled ones too. They work offline, and each is an ordinary drawing that can be coloured, resized and merged. They come from Tabler Icons, under the MIT licence.
+- **Any colour**: every list of colours has More colours, and an eyedropper that picks a colour from anywhere on the screen.
 - **Slide Zoom**: put small pictures of other slides on a slide. A click in the show goes into the slide, and afterwards the show comes back. It can also make a slide with a list of contents. In PowerPoint the pictures are links to the slides.
 - **Laser pointer, pens and eraser during the show**, on the big screen and in Presenter View. Both show the same. Use the bar that appears when the mouse moves, or Ctrl+L, Ctrl+P, Ctrl+I, Ctrl+E and Ctrl+A. When the show ends you can keep what you drew as drawings on the slides.
 - **Live subtitles**: what you say is written over the show, in English. It is heard and written on this computer, without the internet, and not stored.

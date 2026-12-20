@@ -1,0 +1,9 @@
+{
+  "upstreamRepository": "tabler/tabler-icons",
+  "upstreamPackage": "@tabler/icons on npm",
+  "upstreamVersion": "3.60.0",
+  "license": "MIT",
+  "licenseFile": "LICENSE",
+  "brightdeskPath": "icons.js",
+  "adaptation": "The outlines are written as straight lines and curves on a grid of 100 by 100, so an icon is an ordinary drawing that can be coloured and changed. Icons of brands are left out."
+}
