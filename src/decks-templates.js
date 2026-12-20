@@ -1,0 +1,1084 @@
+// Ready-made presentations. They are ordinary slides with text, shapes, charts and tables, so everything on them can be changed.
+// After a change here, run "npm run templates:pictures": the pictures on the New page have to show what opens.
+((root, factory) => {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.BrightdeskDecksTemplates = api;
+})(typeof window === 'undefined' ? globalThis : window, () => {
+  'use strict';
+
+  /* ---------- things on a slide ---------- */
+  const text = (x, y, width, height, words, look = {}) => ({
+    type: 'text',
+    x,
+    y,
+    width,
+    height,
+    text: words,
+    size: 18,
+    ...look
+  });
+  const form = (name, x, y, width, height, fill, look = {}) => ({
+    type: 'form',
+    form: name,
+    x,
+    y,
+    width,
+    height,
+    fill,
+    stroke: fill || '#808080',
+    strokeWidth: 0,
+    label: look.text || 'Coloured shape',
+    ...look
+  });
+  // A plain box behind other things. Decks measures corners as a share of the shorter side, so this keeps them the same size on every box.
+  const box = (x, y, width, height, fill, round = 14) => ({
+    type: 'rectangle',
+    x,
+    y,
+    width,
+    height,
+    fill,
+    stroke: fill,
+    strokeWidth: 0,
+    cornerRadius: Math.min(50, Math.round((round * 100) / Math.min(width, height))),
+    label: 'Coloured box'
+  });
+  const chart = (kind, x, y, width, height, cells, title = '') => ({
+    type: 'chart',
+    kind,
+    x,
+    y,
+    width,
+    height,
+    title,
+    label: title || 'Chart',
+    cells: cells.map(row => row.map(String))
+  });
+  const table = (x, y, width, height, cells, accent, size = 16) => ({
+    type: 'table',
+    x,
+    y,
+    width,
+    height,
+    cells: cells.map(row => row.map(String)),
+    header: true,
+    accent,
+    size
+  });
+  const slope = (angle, ...colours) => ({
+    gradient: {
+      kind: 'linear',
+      angle,
+      stops: colours.map((colour, at) => [Math.round((at * 100) / (colours.length - 1)), colour])
+    }
+  });
+
+  // One presentation: its colours, its letters, and how its slides are built.
+  function kit(look) {
+    const { head = 'Archivo', font = 'Inter', ink, quiet, main, deep, pale, paper = '#FFFFFF', corner = 16, mark = 'bar' } = look;
+    const on = { colour: '#FFFFFF' };
+    const words = (x, y, width, height, value, more) => text(x, y, width, height, value, { font, colour: ink, ...more });
+    const strong = (x, y, width, height, value, more) =>
+      text(x, y, width, height, value, {
+        font: head,
+        bold: true,
+        colour: ink,
+        ...more
+      });
+    // The small mark that makes the slides of one presentation belong together.
+    const marks = {
+      bar: () => [form('Rectangle', 0, 0, 1280, 12, main)],
+      side: () => [form('Rectangle', 0, 0, 22, 720, main)],
+      dot: () => [form('Oval', 1180, -0, 100, 100, pale), form('Oval', 1216, 36, 28, 28, main)],
+      line: () => [form('Rectangle', 80, 136, 64, 6, main)],
+      none: () => []
+    };
+    const slide = (
+      title,
+      objects,
+      { notes = '', backdrop = { colour: paper }, colour = deep, place = [72, 48, 1130, 84], size = 32, hideMark = false } = {}
+    ) => ({
+      title,
+      body: '',
+      layout: 'title-only',
+      notes,
+      backdrop,
+      places: {
+        title: { x: place[0], y: place[1], width: place[2], height: place[3] }
+      },
+      textStyle: {
+        title: { font: head, size, colour, bold: true, align: 'left' }
+      },
+      objects: [...(hideMark ? [] : marks[mark]()), ...objects]
+    });
+    const cover = (title, body, objects, { backdrop, places, colour = '#FFFFFF', bodyColour = '#FFFFFF', size = 54, align = 'left', bodySize = 22 }) => ({
+      title,
+      body,
+      layout: 'title-slide',
+      notes: 'Say who you are and why this matters to the people in the room.',
+      backdrop,
+      places: {
+        title: {
+          x: places[0],
+          y: places[1],
+          width: places[2],
+          height: places[3]
+        },
+        body: {
+          x: places[0],
+          y: places[1] + places[3] + 14,
+          width: places[2],
+          height: 100
+        }
+      },
+      textStyle: {
+        title: { font: head, size, colour, bold: true, align },
+        body: { font, size: bodySize, colour: bodyColour, align }
+      },
+      objects
+    });
+
+    return {
+      slide,
+      cover,
+      words,
+      strong,
+      // Three or four boxes next to each other, each with a heading and a few words.
+      cards(title, items, { numbers = true, y = 184, height = 410 } = {}) {
+        const gap = 28;
+        const width = (1136 - gap * (items.length - 1)) / items.length;
+        return slide(
+          title,
+          items.flatMap(([name, about], at) => {
+            const x = 72 + at * (width + gap);
+            return [
+              box(x, y, width, height, pale, corner),
+              numbers &&
+                form('Oval', x + 28, y + 30, 62, 62, main, {
+                  text: String(at + 1),
+                  size: 22,
+                  bold: true,
+                  colour: '#FFFFFF',
+                  font: head
+                }),
+              strong(x + 22, y + (numbers ? 112 : 30), width - 36, 84, name, { size: 24, colour: deep }),
+              words(x + 22, y + (numbers ? 202 : 120), width - 36, height - (numbers ? 214 : 132), about, { size: 20 })
+            ].filter(Boolean);
+          })
+        );
+      },
+      figures(title, items, note) {
+        const gap = 28;
+        const width = (1136 - gap * (items.length - 1)) / items.length;
+        return slide(title, [
+          ...items.flatMap(([value, name], at) => {
+            const x = 72 + at * (width + gap);
+            const fill = at % 2 ? deep : main;
+            return [
+              box(x, 200, width, 250, fill, corner),
+              strong(x + 10, 248, width - 20, 90, value, {
+                ...on,
+                size: 46,
+                align: 'center'
+              }),
+              words(x + 16, 350, width - 32, 70, name, {
+                ...on,
+                size: 18,
+                align: 'center'
+              })
+            ];
+          }),
+          words(72, 500, 1136, 130, note, { size: 23 })
+        ]);
+      },
+      graph(title, kind, cells, points, about) {
+        return slide(title, [
+          chart(kind, 72, 176, 700, 460, cells, about),
+          box(808, 176, 400, 460, pale, corner),
+          strong(832, 200, 352, 50, 'What this tells us', { size: 23, colour: deep }),
+          words(832, 268, 352, 350, points.join('\n'), { size: 21, list: 'bullet' })
+        ]);
+      },
+      steps(title, items) {
+        const width = 1136 / items.length;
+        return slide(
+          title,
+          items.flatMap(([when, name, about], at) => {
+            const x = 72 + at * width;
+            return [
+              form(at ? 'Chevron' : 'Pointed box', x, 200, width - 2, 96, at % 2 ? deep : main, {
+                text: when,
+                size: 18,
+                bold: true,
+                colour: '#FFFFFF',
+                font: head
+              }),
+              box(x, 318, width - 22, 310, pale, corner),
+              strong(x + 14, 336, width - 48, 80, name, { size: 23, colour: deep }),
+              words(x + 14, 424, width - 48, 190, about, { size: 19 })
+            ];
+          })
+        );
+      },
+      sheet: (title, cells, note) =>
+        slide(title, [table(72, 184, 1136, Math.min(400, 62 * cells.length), cells, deep, 17), words(72, 620, 1136, 60, note, { size: 16, colour: quiet })]),
+      people(title, items) {
+        const gap = 28;
+        const width = (1136 - gap * (items.length - 1)) / items.length;
+        return slide(
+          title,
+          items.flatMap(([name, role, about], at) => {
+            const x = 72 + at * (width + gap);
+            const signs = name
+              .split(' ')
+              .map(part => part[0])
+              .join('');
+            return [
+              form('Oval', x + width / 2 - 70, 190, 140, 140, at % 2 ? deep : main, {
+                text: signs,
+                size: 38,
+                bold: true,
+                colour: '#FFFFFF',
+                font: head
+              }),
+              strong(x, 348, width, 50, name, { size: 24, align: 'center', colour: deep }),
+              words(x, 396, width, 40, role, { size: 18, align: 'center', colour: quiet }),
+              words(x + 8, 452, width - 16, 170, about, { size: 20, align: 'center' })
+            ];
+          })
+        );
+      },
+      quote: (words1, who, backdrop) =>
+        slide(
+          words1,
+          [
+            text(90, 70, 220, 190, '“', {
+              size: 120,
+              bold: true,
+              font: head,
+              colour: pale
+            }),
+            form('Rectangle', 122, 560, 70, 6, pale),
+            text(112, 576, 900, 50, who, { size: 20, font, colour: '#FFFFFF' })
+          ],
+          {
+            backdrop,
+            colour: '#FFFFFF',
+            place: [112, 220, 1050, 310],
+            size: 38,
+            hideMark: true
+          }
+        ),
+      split(title, left, rightSide) {
+        const side = ([name, points], x, fill, colour, body) => [
+          box(x, 184, 554, 450, fill, corner),
+          strong(x + 30, 210, 494, 54, name, { size: 26, colour }),
+          words(x + 30, 284, 494, 330, points.join('\n'), { size: 23, list: 'bullet', colour: body })
+        ];
+        return slide(title, [...side(left, 72, pale, deep, ink), ...side(rightSide, 654, deep, '#FFFFFF', '#FFFFFF')]);
+      },
+      end: (title, lines, backdrop, objects = []) =>
+        slide(
+          title,
+          [
+            ...objects,
+            text(112, 372, 900, 150, lines.join('\n'), {
+              size: 22,
+              font,
+              colour: '#FFFFFF'
+            })
+          ],
+          {
+            backdrop,
+            colour: '#FFFFFF',
+            place: [112, 170, 1050, 180],
+            size: 50,
+            hideMark: true
+          }
+        )
+    };
+  }
+
+  /* ---------- the presentations ---------- */
+  const LIST = [
+    {
+      id: 'business-pitch',
+      name: 'Business pitch',
+      group: 'Business',
+      about: 'Tell investors or customers your story in seven slides: the problem, your answer, the market, the plan and what you ask for.',
+      inside: ['Problem, answer and market', 'A chart of the market', 'Plan, team and what you need'],
+      words: 'investor startup sales',
+      slides() {
+        const k = kit({
+          ink: '#1C2541',
+          quiet: '#5B6580',
+          main: '#E4572E',
+          deep: '#1C2541',
+          pale: '#FDEAE4',
+          mark: 'side'
+        });
+        const night = slope(45, '#0B132B', '#1C2541', '#3A506B');
+        return [
+          k.cover(
+            'A better way to\nshare a ride',
+            'Your company | [Date]',
+            [form('Oval', 860, 60, 360, 360, '#E4572E'), form('Oval', 1010, 300, 240, 240, '#F7A072'), form('Ring', 790, 380, 240, 240, '#5BC0BE')],
+            { backdrop: night, places: [80, 220, 700, 200] }
+          ),
+          k.cards('The problem', [
+            ['Too many empty seats', 'Three out of four cars on the road carry only one person.'],
+            ['Buses do not go everywhere', 'One in five people lives more than a kilometre from a stop.'],
+            ['Sharing is hard', 'People want to share a ride, but they do not know who goes their way.']
+          ]),
+          k.split(
+            'Our answer',
+            ['For passengers', ['Find a neighbour who goes your way', 'Know the price before you leave', 'See who is driving']],
+            ['For drivers', ['Share the cost of fuel', 'Choose who comes along', 'Get paid at the end of the week']]
+          ),
+          k.graph(
+            'The market is growing',
+            'column',
+            [
+              ['', 'People who share rides, millions'],
+              ['2023', 1.2],
+              ['2024', 1.9],
+              ['2025', 2.8],
+              ['2026', 4.1],
+              ['2027', 5.6]
+            ],
+            ['The market has grown every year', 'Most growth is outside the big cities', 'Nobody leads in small towns yet'],
+            'People who share rides, millions'
+          ),
+          k.steps('Our plan for the first year', [
+            ['Spring', 'Test', 'Two towns and 500 people who try it first.'],
+            ['Summer', 'Improve', 'Fix what does not work and add payments.'],
+            ['Autumn', 'Grow', 'Open in ten more towns with local partners.'],
+            ['Winter', 'Earn', 'Start a small fee for each ride.']
+          ]),
+          k.people('The team', [
+            ['Ana Ruiz', 'Chief executive', 'Ten years in public transport.'],
+            ['Ben Cole', 'Technology', 'Built two products used by a million people.'],
+            ['Mei Tan', 'Customers', 'Ran support for a national bus company.']
+          ]),
+          k.end('We are looking for\n$500,000', ['For twelve months of work, six people and ten towns.', 'ana@example.com | 0400 000 000'], night, [
+            form('Oval', 950, 380, 280, 280, '#E4572E')
+          ])
+        ];
+      }
+    },
+    {
+      id: 'quarterly-review',
+      name: 'Quarterly review',
+      group: 'Business',
+      about: 'Show your team or your board how the last three months went, with key figures, charts and a table.',
+      inside: ['Four key figures', 'A line chart and a table', 'What went well, what did not, what is next'],
+      words: 'report results board kpi',
+      slides() {
+        const k = kit({
+          ink: '#22304A',
+          quiet: '#5D6B85',
+          main: '#2F6FDE',
+          deep: '#173A7A',
+          pale: '#E7EFFD',
+          mark: 'bar',
+          corner: 0
+        });
+        const sky = slope(0, '#173A7A', '#2F6FDE');
+        return [
+          k.cover(
+            'Quarterly review',
+            'Results from January to March',
+            [
+              form('Rectangle', 820, 0, 460, 720, '#FFFFFF'),
+              chart(
+                'column',
+                850,
+                170,
+                400,
+                380,
+                [
+                  ['', 'Sales'],
+                  ['Oct', 28],
+                  ['Nov', 31],
+                  ['Dec', 35],
+                  ['Jan', 33],
+                  ['Feb', 38],
+                  ['Mar', 44]
+                ],
+                'Sales by month'
+              )
+            ],
+            { backdrop: sky, places: [72, 250, 680, 120] }
+          ),
+          k.figures(
+            'The quarter in figures',
+            [
+              ['$1.15m', 'Sales, 14% more than last year'],
+              ['312', 'New customers'],
+              ['96%', 'Orders on time'],
+              ['4.7', 'Stars from customers, out of 5']
+            ],
+            'Sales grew every month. The new online shop brought in a third of all new customers.'
+          ),
+          k.graph(
+            'Sales month by month',
+            'line',
+            [
+              ['', 'This year', 'Last year'],
+              ['January', 330, 300],
+              ['February', 380, 325],
+              ['March', 440, 385]
+            ],
+            ['Every month was better than last year', 'March was the best month ever', 'Online orders made the difference'],
+            'Sales in thousands of dollars'
+          ),
+          k.sheet(
+            'Results by region',
+            [
+              ['Region', 'Sales', 'Plan', 'Difference'],
+              ['North', '$310,000', '$290,000', '+7%'],
+              ['South', '$355,000', '$340,000', '+4%'],
+              ['East', '$270,000', '$275,000', '-2%'],
+              ['West', '$215,000', '$180,000', '+19%']
+            ],
+            'Replace these sample figures with your own.'
+          ),
+          k.split(
+            'What we learned',
+            ['What went well', ['The online shop opened on time', 'Faster answers for customers', 'Two large new contracts']],
+            ['What we will do better', ['Stock ran out twice in February', 'Training for new staff took too long', 'Too many steps to return an order']]
+          ),
+          k.steps('The next three months', [
+            ['April', 'Better stock planning', 'A weekly check of the fifty best sellers.'],
+            ['May', 'Simple returns', 'One form and one free label.'],
+            ['June', 'Open in the west', 'A small team of four people.']
+          ])
+        ];
+      }
+    },
+    {
+      id: 'project-kickoff',
+      name: 'Project kick-off',
+      group: 'Business',
+      about: 'Start a project well. Everyone sees the goal, the plan, the people and how you will work together.',
+      inside: ['Goal and what success looks like', 'Schedule and people', 'How we work, and the first steps'],
+      words: 'start plan team',
+      slides() {
+        const k = kit({
+          ink: '#2C2340',
+          quiet: '#6C6383',
+          main: '#7B4FC9',
+          deep: '#40266E',
+          pale: '#F0E9FB',
+          mark: 'dot'
+        });
+        const violet = slope(60, '#40266E', '#7B4FC9', '#C58BE8');
+        return [
+          k.cover(
+            'New website',
+            'Project kick-off | [Date]',
+            [
+              form('Chevron', 760, 180, 200, 360, '#FFFFFF', { clear: 80 }),
+              form('Chevron', 900, 180, 200, 360, '#FFFFFF', { clear: 60 }),
+              form('Chevron', 1040, 180, 200, 360, '#FFFFFF', { clear: 35 })
+            ],
+            { backdrop: violet, places: [80, 250, 660, 120], size: 60 }
+          ),
+          k.slide('Why we are doing this', [
+            box(72, 180, 1136, 190, '#40266E'),
+            k.strong(112, 214, 1056, 130, 'A website that answers the ten most common questions in under a minute.', { size: 30, colour: '#FFFFFF' }),
+            k.words(
+              72,
+              410,
+              1136,
+              200,
+              'Four out of ten calls are about things people could not find online\nThe site is hard to use on a phone\nChanging one page takes two days',
+              { size: 21, list: 'bullet' }
+            )
+          ]),
+          k.cards('What success looks like', [
+            ['Fewer calls', 'A third fewer calls about opening times, prices and forms.'],
+            ['Faster', 'Every page loads in under two seconds, also on a phone.'],
+            ['Easy to change', 'Anyone on the team can change a page in five minutes.']
+          ]),
+          k.steps('The schedule', [
+            ['March', 'Listen', 'Talk to thirty customers and look at the numbers.'],
+            ['April', 'Design', 'Two designs, tested with real people.'],
+            ['May', 'Build', 'Write, build and test every page.'],
+            ['June', 'Open', 'Go live and fix what comes up.']
+          ]),
+          k.people('Who does what', [
+            ['Grace Webb', 'Project lead', 'Plan, budget and decisions'],
+            ['Sam Reid', 'Design', 'Layout, pictures and colours'],
+            ['Ivy Chen', 'Build', 'Technology and speed'],
+            ['Leo Hart', 'Words', 'Clear and friendly text']
+          ]),
+          k.split(
+            'How we work together',
+            ['Every week', ['A short meeting on Monday at 10 am', 'One shared list of tasks', 'News for everyone on Friday']],
+            ['We promise', ['Say it early when something is late', 'Decide in the meeting, not after it', 'Keep the customer in mind']]
+          ),
+          k.end('First steps', ['Read the plan by Wednesday', 'Choose three customers to call', 'See you on Monday at 10 am'], violet)
+        ];
+      }
+    },
+    {
+      id: 'marketing-plan',
+      name: 'Marketing plan',
+      group: 'Business',
+      about: 'Present a campaign: who you want to reach, what you say, where you say it and what it costs.',
+      inside: ['Who you want to reach', 'Message, channels and calendar', 'A chart of the budget'],
+      words: 'campaign advertising social media',
+      slides() {
+        const k = kit({
+          ink: '#3A1C2E',
+          quiet: '#7C5A6C',
+          main: '#E0336F',
+          deep: '#7A1440',
+          pale: '#FDE6EE',
+          mark: 'line'
+        });
+        const rose = slope(30, '#7A1440', '#E0336F', '#FF8A5C');
+        return [
+          k.cover(
+            'Summer campaign',
+            'Marketing plan for our new iced tea',
+            [
+              form('Oval', 780, 110, 500, 500, '#FFFFFF', { clear: 82 }),
+              form('Oval', 880, 210, 300, 300, '#FFFFFF', { clear: 60 }),
+              form('Sun', 940, 270, 180, 180, '#FFE066')
+            ],
+            { backdrop: rose, places: [80, 200, 680, 180], size: 58 }
+          ),
+          k.people('Who we want to reach', [
+            ['Busy Parents', '30 to 45', 'Want something without much sugar that children like.'],
+            ['Young Adults', '18 to 29', 'Buy with friends and share what they like.'],
+            ['Office Workers', '25 to 60', 'Look for a fresh drink in the afternoon.']
+          ]),
+          k.quote('Real tea, real fruit and half the sugar.', 'The one sentence people should remember', rose),
+          k.cards(
+            'Where people will see it',
+            [
+              ['In the shop', 'A cold stand near the checkout and free tasting on Saturdays.'],
+              ['Online', 'Short films and recipes, three times a week.'],
+              ['Outside', 'Posters at forty bus stops near beaches and parks.'],
+              ['In the news', 'A story about the farm that grows our mint.']
+            ],
+            { height: 380 }
+          ),
+          k.graph(
+            'What it costs',
+            'doughnut',
+            [
+              ['', 'Budget'],
+              ['Online', 24000],
+              ['Posters', 18000],
+              ['Tasting', 12000],
+              ['Films', 9000],
+              ['Other', 3000]
+            ],
+            ['$66,000 in total', 'Online is easy to change each week', 'Tasting sells the most bottles'],
+            'Budget'
+          ),
+          k.steps('The calendar', [
+            ['October', 'Get ready', 'Films, posters and shop stands.'],
+            ['November', 'Start', 'Tasting in twenty shops.'],
+            ['December', 'All at once', 'Posters, films and the summer party.'],
+            ['January', 'Look back', 'Count, compare and decide what to keep.']
+          ])
+        ];
+      }
+    },
+    {
+      id: 'company-profile',
+      name: 'Company profile',
+      group: 'Business',
+      about: 'Introduce your company: what you do, what you stand for, your history in short, and how to reach you.',
+      inside: ['What you do and what you stand for', 'Your story on a line of time', 'Figures and contact details'],
+      words: 'about us introduction',
+      slides() {
+        const k = kit({
+          head: 'Playfair Display',
+          font: 'Source Sans 3',
+          ink: '#33302A',
+          quiet: '#7A7263',
+          main: '#B08A3E',
+          deep: '#2E3B33',
+          pale: '#F3EDDF',
+          paper: '#FFFDF8',
+          mark: 'line',
+          corner: 0
+        });
+        const dark = { colour: '#2E3B33' };
+        return [
+          k.cover('Hartley & Sons', 'Furniture made to last, since 1974', [form('Rectangle', 50, 50, 1180, 620, null, { stroke: '#B08A3E', strokeWidth: 3 })], {
+            backdrop: dark,
+            places: [140, 260, 1000, 120],
+            align: 'center',
+            size: 60
+          }),
+          k.slide('What we do', [
+            k.words(
+              72,
+              180,
+              540,
+              420,
+              'We build tables, chairs and shelves from local timber in our own workshop.\n\nEvery piece is made by one person from start to finish, and signed on the underside.\n\nWe repair what we sell, for as long as you own it.',
+              { size: 22 }
+            ),
+            form('Rectangle', 668, 176, 540, 450, '#2E3B33'),
+            k.strong(708, 216, 460, 60, 'Our promise', {
+              size: 28,
+              colour: '#E2C581'
+            }),
+            k.words(708, 290, 460, 300, 'Solid timber, never chipboard\nMade within 50 kilometres\nFree repairs for ten years', {
+              size: 22,
+              list: 'bullet',
+              colour: '#FFFFFF'
+            })
+          ]),
+          k.cards(
+            'What we stand for',
+            [
+              ['Care', 'We take the time that good work needs.'],
+              ['Honesty', 'We tell you what it costs and when it is ready.'],
+              ['Respect', 'For the timber, the people and the place we live.']
+            ],
+            { numbers: false, height: 330 }
+          ),
+          k.steps('Our story', [
+            ['1974', 'A shed', 'John Hartley makes his first table.'],
+            ['1991', 'A workshop', 'Eight people and a shop in town.'],
+            ['2010', 'A school', 'We start to train young makers.'],
+            ['Today', '42 people', 'And the third generation in charge.']
+          ]),
+          k.figures(
+            'Hartley in figures',
+            [
+              ['42', 'People in the workshop'],
+              ['2,600', 'Pieces made each year'],
+              ['50', 'Years of experience']
+            ],
+            'Half of our customers have bought from us before.'
+          ),
+          k.end('Come and visit us', ['12 Example Road, Ballarat', 'Open Tuesday to Saturday, 9 am to 5 pm', 'hello@example.com'], dark, [
+            form('Rectangle', 50, 50, 1180, 620, null, { stroke: '#B08A3E', strokeWidth: 3 })
+          ])
+        ];
+      }
+    },
+    {
+      id: 'training-course',
+      name: 'Training course',
+      group: 'Teaching',
+      about: 'Teach a skill step by step, with goals at the start, practice in the middle and questions at the end.',
+      inside: ['Goals and program of the day', 'Steps, an exercise and a short test', 'What to remember'],
+      words: 'workshop lesson onboarding',
+      slides() {
+        const k = kit({
+          ink: '#163A3A',
+          quiet: '#52706F',
+          main: '#14938B',
+          deep: '#0D4F4C',
+          pale: '#DFF4F2',
+          mark: 'side'
+        });
+        const sea = slope(45, '#0D4F4C', '#14938B');
+        return [
+          k.cover(
+            'First aid at work',
+            'A course for everyone | Half a day',
+            [form('Cross', 860, 190, 300, 300, '#FFFFFF'), form('Ring', 780, 110, 460, 460, '#FFFFFF', { clear: 70 })],
+            { backdrop: sea, places: [80, 250, 680, 120], size: 56 }
+          ),
+          k.cards('What you will learn', [
+            ['Stay calm', 'Look first, then act. Keep yourself safe.'],
+            ['Call for help', 'Who to call and what to say.'],
+            ['Give first aid', 'What to do in the first five minutes.']
+          ]),
+          k.sheet(
+            'Program',
+            [
+              ['Time', 'Part', 'What we do'],
+              ['9:00', 'Welcome', 'Who is here, and what you already know'],
+              ['9:20', 'The basics', 'Four steps that always work'],
+              ['10:15', 'Practice', 'In pairs, with three short stories'],
+              ['11:30', 'Test and questions', 'Five questions, and time for yours']
+            ],
+            'There is a break with coffee at 11:15.'
+          ),
+          k.steps('Four steps that always work', [
+            ['1', 'Look', 'Is it safe? What has happened?'],
+            ['2', 'Ask', 'Talk to the person and listen.'],
+            ['3', 'Call', 'Call the emergency number if you are not sure.'],
+            ['4', 'Help', 'Stay with them until help arrives.']
+          ]),
+          k.split(
+            'Practice',
+            ['The story', ['Someone has fallen from a ladder', 'They are awake but in pain', 'You are the first one there']],
+            ['Your task', ['Work in pairs for ten minutes', 'Go through the four steps', 'Tell the group what you did']]
+          ),
+          k.cards(
+            'Test yourself',
+            [
+              ['Question 1', 'What do you do before you go to the person?'],
+              ['Question 2', 'What do you say when you call for help?'],
+              ['Question 3', 'When do you leave the person alone?']
+            ],
+            { numbers: false, height: 300 }
+          ),
+          k.end('Remember', ['Look, ask, call, help.', 'The first aid box is next to the front door.'], sea, [
+            form('Cross', 1000, 440, 180, 180, '#FFFFFF', { clear: 25 })
+          ])
+        ];
+      }
+    },
+    {
+      id: 'science-project',
+      name: 'Science project',
+      group: 'Teaching',
+      about: 'For school and university: your question, what you did, what you found and what it means.',
+      inside: ['Question and idea', 'How you tested it, step by step', 'A chart of the results and what they mean'],
+      words: 'school student experiment research',
+      slides() {
+        const k = kit({
+          ink: '#1F3320',
+          quiet: '#58705A',
+          main: '#3F9B46',
+          deep: '#1E5A2B',
+          pale: '#E6F5E4',
+          mark: 'dot'
+        });
+        const leaf = slope(60, '#1E5A2B', '#3F9B46', '#B5D94C');
+        return [
+          k.cover(
+            'Do plants like music?',
+            'A science project by [Your name] | Year 9',
+            [
+              form('Teardrop', 880, 130, 260, 260, '#FFFFFF', { clear: 25 }),
+              form('Teardrop', 780, 320, 200, 200, '#FFFFFF', {
+                clear: 50,
+                rotation: -60
+              }),
+              form('Rectangle', 990, 390, 14, 240, '#FFFFFF', { clear: 25 })
+            ],
+            { backdrop: leaf, places: [80, 220, 680, 170], size: 52 }
+          ),
+          k.split(
+            'My question',
+            ['What I wanted to know', ['Do plants grow faster with music?', 'Does it matter which music?']],
+            ['What I expected', ['Plants with calm music grow the most', 'Plants with loud music grow the least']]
+          ),
+          k.steps('How I tested it', [
+            ['Day 1', 'Plant', '30 bean seeds in the same soil and pots.'],
+            ['Day 2', 'Split', 'Three groups: silence, calm and loud.'],
+            ['Day 3 on', 'Care', 'The same water and light for all.'],
+            ['Day 21', 'Measure', 'Measure every plant with a ruler.']
+          ]),
+          k.graph(
+            'What I found',
+            'column',
+            [
+              ['', 'Height in centimetres'],
+              ['Silence', 14.2],
+              ['Calm music', 16.8],
+              ['Loud music', 13.9]
+            ],
+            ['Plants with calm music grew the most', 'Loud music made little difference', 'The plants in one group varied a lot'],
+            'Height in centimetres after 21 days'
+          ),
+          k.cards(
+            'What it means',
+            [
+              ['The answer', 'Calm music may help a little, but the difference is small.'],
+              ['What could be wrong', 'Ten plants in a group is not many. One window was warmer.'],
+              ['What I would do next', 'Use more plants and test two kinds of plants.']
+            ],
+            { numbers: false, height: 340 }
+          ),
+          k.end('Thank you', ['Are there any questions?'], leaf)
+        ];
+      }
+    },
+    {
+      id: 'team-update',
+      name: 'Team update',
+      group: 'Simple',
+      about: 'A light, calm set of slides for a weekly or monthly meeting. Ready in five minutes.',
+      inside: ['Today’s topics', 'Done, doing and next', 'Decisions you need'],
+      words: 'meeting weekly status simple',
+      slides() {
+        const k = kit({
+          ink: '#2B2B33',
+          quiet: '#74747F',
+          main: '#F2A516',
+          deep: '#2B2B33',
+          pale: '#FFF4DC',
+          mark: 'bar'
+        });
+        return [
+          k.cover(
+            'Team update',
+            'Monday [Date]',
+            [form('Rectangle', 0, 0, 40, 720, '#F2A516'), form('Half frame', 1040, 40, 200, 200, '#FFF4DC'), form('Rectangle', 120, 470, 120, 8, '#F2A516')],
+            {
+              backdrop: { colour: '#FFFFFF' },
+              places: [112, 250, 900, 100],
+              colour: '#2B2B33',
+              bodyColour: '#74747F',
+              size: 60
+            }
+          ),
+          k.slide(
+            'Today',
+            [
+              ['1', 'How last week went'],
+              ['2', 'What we are working on'],
+              ['3', 'Decisions we need'],
+              ['4', 'Good news']
+            ].flatMap(([number, name], at) => [
+              form('Oval', 80, 190 + at * 106, 70, 70, '#F2A516', {
+                text: number,
+                size: 24,
+                bold: true,
+                colour: '#2B2B33',
+                font: 'Archivo'
+              }),
+              k.words(180, 202 + at * 106, 1000, 56, name, { size: 27 })
+            ])
+          ),
+          k.slide(
+            'Where we are',
+            [
+              ['Done', ['New price list is online', 'Two people started', 'Old server is off']],
+              ['Doing', ['Training for the new till', 'Photos for the catalogue']],
+              ['Next', ['Stocktake on Friday', 'Plan the open day']]
+            ].flatMap(([name, points], at) => {
+              const x = 72 + at * 388;
+              const fill = ['#DFF2E2', '#FFF4DC', '#E8EEF9'][at];
+              return [
+                box(x, 180, 360, 450, fill),
+                k.strong(x + 26, 204, 300, 50, name, { size: 24 }),
+                k.words(x + 26, 272, 308, 330, points.join('\n'), {
+                  size: 19,
+                  list: 'bullet'
+                })
+              ];
+            })
+          ),
+          k.graph(
+            'One number to watch',
+            'line',
+            [
+              ['', 'Orders'],
+              ['Week 1', 42],
+              ['Week 2', 47],
+              ['Week 3', 45],
+              ['Week 4', 53],
+              ['Week 5', 58]
+            ],
+            ['Orders are going up', 'Week 3 was short because of the holiday'],
+            'Orders each week'
+          ),
+          k.cards(
+            'Decisions we need',
+            [
+              ['The open day', 'Saturday 10 or Saturday 17? We need to book the hall by Thursday.'],
+              ['The new till', 'Do we buy one or two? Two cost 15% less each.']
+            ],
+            { height: 300 }
+          ),
+          k.slide('Good news', [
+            form('Smiling face', 520, 180, 240, 240, '#F2A516', {
+              stroke: '#2B2B33',
+              strokeWidth: 4
+            }),
+            k.strong(140, 450, 1000, 120, 'Mei and Oscar finished their training. Well done!', { size: 30, align: 'center' })
+          ])
+        ];
+      }
+    },
+    {
+      id: 'portfolio',
+      name: 'Portfolio',
+      group: 'Personal',
+      about: 'Show your best work. Large, quiet slides with space for your own pictures.',
+      inside: ['About you', 'Space for pictures of three projects', 'What you can do and how to reach you'],
+      words: 'designer photographer creative work',
+      slides() {
+        const k = kit({
+          ink: '#1A1A1A',
+          quiet: '#767676',
+          main: '#1A1A1A',
+          deep: '#1A1A1A',
+          pale: '#EFEFEC',
+          paper: '#FAFAF7',
+          mark: 'none',
+          corner: 0
+        });
+        const room = (x, y, width, height, words = 'Put your picture here') =>
+          form('Rectangle', x, y, width, height, '#DEDED8', {
+            text: words,
+            size: 16,
+            colour: '#6A6A64',
+            font: 'Inter'
+          });
+        const project = (name, year, about, shapes) =>
+          k.slide(name, [
+            ...shapes,
+            k.words(72, 560, 560, 110, about, { size: 18 }),
+            k.words(1000, 64, 208, 40, year, {
+              size: 18,
+              align: 'right',
+              colour: '#767676'
+            })
+          ]);
+        return [
+          k.cover(
+            'Nora\nLindqvist',
+            'Designer | Selected work',
+            [form('Rectangle', 720, 0, 560, 720, '#1A1A1A'), form('Oval', 820, 180, 360, 360, '#FF5A36')],
+            {
+              backdrop: { colour: '#FAFAF7' },
+              places: [80, 190, 600, 230],
+              colour: '#1A1A1A',
+              bodyColour: '#767676',
+              size: 72
+            }
+          ),
+          k.slide('Hello', [
+            room(72, 170, 440, 480, 'A picture of you'),
+            k.words(
+              570,
+              176,
+              638,
+              300,
+              'I design books, posters and signs that are easy to read and hard to forget.\n\nFor eight years I have worked with museums, schools and small companies.',
+              { size: 25 }
+            ),
+            k.words(570, 520, 638, 130, 'Books\nPosters\nSigns and maps', {
+              size: 19,
+              list: 'bullet',
+              colour: '#767676'
+            })
+          ]),
+          project('A museum guide', '2026', 'A map that folds to the size of a ticket. Visitors found their way twice as fast.', [room(72, 160, 1136, 380)]),
+          project('Posters for a theatre', '2025', 'Twelve plays, twelve colours and one kind of letter.', [
+            room(72, 160, 360, 380),
+            room(460, 160, 360, 380),
+            room(848, 160, 360, 380)
+          ]),
+          project('A children’s atlas', '2024', 'Sixty-four pages about rivers, drawn by hand.', [
+            room(72, 160, 740, 380),
+            room(840, 160, 368, 180),
+            room(840, 360, 368, 180)
+          ]),
+          k.end('Let’s work\ntogether', ['nora@example.com', '0400 000 000', 'example.com/nora'], { colour: '#1A1A1A' }, [
+            form('Oval', 900, 200, 300, 300, '#FF5A36')
+          ])
+        ];
+      }
+    },
+    {
+      id: 'celebration',
+      name: 'Celebration',
+      group: 'Personal',
+      about: 'For a birthday, an anniversary or a farewell. Put in your pictures and memories and let it play at the party.',
+      inside: ['A festive first slide', 'Space for pictures and memories', 'A line of time and good wishes'],
+      words: 'birthday party wedding anniversary farewell',
+      slides() {
+        const k = kit({
+          head: 'Playfair Display',
+          font: 'Source Sans 3',
+          ink: '#3B2350',
+          quiet: '#7D6790',
+          main: '#D94F8A',
+          deep: '#4B2A6B',
+          pale: '#FBE7F1',
+          paper: '#FFFAFD',
+          mark: 'none'
+        });
+        const party = slope(45, '#4B2A6B', '#D94F8A', '#FFB86B');
+        const dots = [
+          [90, 80, 34, '#FFE066'],
+          [230, 600, 46, '#7FDBDA'],
+          [1110, 90, 52, '#FFE066'],
+          [1180, 520, 36, '#FFFFFF'],
+          [980, 620, 26, '#7FDBDA'],
+          [420, 90, 22, '#FFFFFF'],
+          [760, 60, 30, '#7FDBDA'],
+          [60, 380, 24, '#FFFFFF'],
+          [640, 620, 30, '#FFE066']
+        ].map(([x, y, size, fill]) => form('Oval', x, y, size, size, fill));
+        const room = (x, y, width, height, turn) => [
+          form('Rectangle', x, y, width, height, '#FFFFFF', {
+            stroke: '#E6D5E4',
+            strokeWidth: 2,
+            rotation: turn
+          }),
+          form('Rectangle', x + 16, y + 16, width - 32, height - 70, '#EBDCEB', {
+            text: 'Your picture',
+            size: 16,
+            colour: '#7D6790',
+            font: 'Source Sans 3',
+            rotation: turn
+          })
+        ];
+        return [
+          k.cover('Happy 60th, Maria!', 'A few pictures and a lot of love', [...dots, form('Heart', 580, 110, 120, 110, '#FFFFFF')], {
+            backdrop: party,
+            places: [140, 260, 1000, 130],
+            align: 'center',
+            size: 66,
+            bodySize: 26
+          }),
+          k.slide('How it all began', [...room(80, 190, 340, 400, -4), ...room(470, 180, 340, 400, 3), ...room(860, 190, 340, 400, -2)]),
+          k.steps('Sixty years in four steps', [
+            ['1967', 'Hello world', 'Born on a rainy Sunday in May.'],
+            ['1989', 'On the road', 'A van, a guitar and a map of Spain.'],
+            ['1995', 'A full house', 'Three children and one very large dog.'],
+            ['Today', 'Still dancing', 'And the first one on the floor.']
+          ]),
+          k.cards(
+            'What we love about you',
+            [
+              ['Your laugh', 'We can hear it from two rooms away.'],
+              ['Your kitchen', 'There is always one more plate.'],
+              ['Your advice', 'Short, honest and nearly always right.']
+            ],
+            { numbers: false, height: 330 }
+          ),
+          k.quote('You taught us that a table gets better with every person who sits down.', 'From all of us', party),
+          k.end('Cheers!', ['Here is to the next sixty years.'], party, dots.slice(2, 7))
+        ];
+      }
+    }
+  ];
+
+  // The finished presentation, in the form that Decks keeps.
+  function build(id) {
+    const item = LIST.find(other => other.id === id);
+    if (!item) throw new Error('This template was not found.');
+    return {
+      title: item.name,
+      theme: 'paper',
+      slides: item.slides(),
+      current: 0
+    };
+  }
+  const items = LIST.map(item => {
+    const { id, name, group, about, inside, words } = item;
+    const pictures = item.slides().length;
+    return {
+      id,
+      name,
+      group,
+      about,
+      inside: [`${pictures} slides`, ...inside],
+      words,
+      pictures
+    };
+  });
+  return Object.freeze({ items: Object.freeze(items), build });
+});

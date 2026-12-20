@@ -777,6 +777,14 @@
         ['Slides', String(deck().slides.length)],
         ['Slides with notes', String(deck().slides.filter(slide => slide.notes?.trim()).length)]
       ],
+      templates: {
+        items: window.BrightdeskDecksTemplates.items,
+        build: window.BrightdeskDecksTemplates.build,
+        alwaysLight: true,
+        shape: '16 / 9',
+        width: 250,
+        first: 4
+      },
       documents: {
         store: 'brightdesk-decks-documents',
         caption: 'Blank presentation',
