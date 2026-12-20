@@ -1,0 +1,12 @@
+{
+  "upstreamRepository": "mfogel/polygon-clipping",
+  "upstreamPackage": "polygon-clipping on npm",
+  "upstreamVersion": "0.15.7",
+  "upstreamPath": "dist/polygon-clipping.umd.min.js",
+  "sha256": "1bd1335a65dac024dcba9843c60160b3b53faa46967b1b3ae2a4d5ef0ff04fce",
+  "license": "MIT",
+  "licenseFile": "LICENSE.md",
+  "brightdeskPath": "src/vendor/polygon-clipping/polygon-clipping.js",
+  "adaptation": "None. The file is the published one.",
+  "use": "Merge shapes: union, combine, fragment, intersect and subtract."
+}

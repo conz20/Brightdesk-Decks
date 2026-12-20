@@ -4,6 +4,7 @@
   'use strict';
 
   const PICTURES_A_SECOND = 30;
+  const GIF_PICTURES_A_SECOND = 12.5;
   // While nothing moves, the same picture is written again only after this many places for a picture.
   const STILL = 15;
   const WHOLE_PICTURE_EVERY = 4;
@@ -185,6 +186,33 @@
     };
   }
 
+  // The same pictures, as one moving GIF. It has fewer pictures a second and no sound.
+  function createGifTrack({ width, height }) {
+    const gif = window.BrightdeskGifFile.create({ width, height });
+    let bitmap = null;
+    let from = 0;
+    return {
+      async add(time, isNew) {
+        if (!isNew && bitmap) return;
+        const now = Math.round(time * 100);
+        if (bitmap) gif.add(bitmap, now - from);
+        from = now;
+        // The colours come as blue, green and red.
+        const given = await link.frame();
+        bitmap = new Uint8Array(given.length);
+        for (let at = 0; at < given.length; at += 4) {
+          bitmap[at] = given[at + 2];
+          bitmap[at + 1] = given[at + 1];
+          bitmap[at + 2] = given[at];
+        }
+      },
+      finish(total) {
+        gif.add(bitmap, Math.max(2, Math.round(total * 100) - from));
+        return gif.finish();
+      }
+    };
+  }
+
   // Everything that moves is stopped, and put at one exact moment for each picture.
   function createMovement() {
     const moving = new Set();
@@ -256,7 +284,9 @@
       }))
     ]);
 
-    const track = await createPictureTrack(choices);
+    const isGif = choices.kind === 'gif';
+    const pace = isGif ? GIF_PICTURES_A_SECOND : PICTURES_A_SECOND;
+    const track = isGif ? createGifTrack(choices) : await createPictureTrack(choices);
     const movement = createMovement();
     const { pictures, ...plain } = show;
     let isFirst = true;
@@ -276,10 +306,10 @@
       isFirst = false;
       let isNew = true;
       // Every picture has a place on an even line of time, which every player and video editor understands.
-      const end = Math.round(until * PICTURES_A_SECOND);
-      let place = Math.round(change.from * PICTURES_A_SECOND);
+      const end = Math.round(until * pace);
+      let place = Math.round(change.from * pace);
       while (place < end) {
-        const time = place / PICTURES_A_SECOND;
+        const time = place / pace;
         const moved = await movement.at(Math.max(0, time - change.from), Math.max(0, time - change.slideFrom));
         await track.add(time, isNew || moved, isNew && change.step === 0);
         isNew = false;
@@ -287,6 +317,10 @@
         link.progress((time / total) * 0.94);
       }
       await movement.end();
+    }
+    if (isGif) {
+      link.done(track.finish(total));
+      return;
     }
     const video = await track.finish();
     const audio = await encodeSound(await listSounds(show, plan, total, sounds, choices.useTimings), total);

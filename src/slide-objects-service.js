@@ -4,11 +4,12 @@
     isNode ? require('./slide-content') : root.BrightdeskSlideContent,
     isNode ? require('./slide-motion') : root.BrightdeskSlideMotion,
     isNode ? require('./slide-connectors') : root.BrightdeskSlideConnectors,
-    isNode ? require('./slide-links') : root.BrightdeskSlideLinks
+    isNode ? require('./slide-links') : root.BrightdeskSlideLinks,
+    isNode ? require('./slide-looks') : root.BrightdeskSlideLooks
   );
   if (typeof module === 'object' && module !== null && module.exports) module.exports = api;
   if (root && typeof root.document === 'object') root.BrightdeskSlideObjectsService = Object.freeze(api);
-})(typeof globalThis === 'object' ? globalThis : this, function buildBrightdeskSlideObjectsService(content, motion, connectors, links) {
+})(typeof globalThis === 'object' ? globalThis : this, function buildBrightdeskSlideObjectsService(content, motion, connectors, links, looks) {
   'use strict';
   const MAX_SLIDE_WIDTH = 1280;
   const MAX_SLIDE_HEIGHT = 720;
@@ -37,7 +38,10 @@
     'groupId',
     'animate',
     'acts',
-    'link'
+    'link',
+    'locked',
+    'hidden',
+    ...looks.FIELDS
   ]);
   const CONNECTOR_FIELDS = new Set([
     'id',
@@ -57,7 +61,9 @@
     'groupId',
     'animate',
     'acts',
-    'link'
+    'link',
+    'locked',
+    'hidden'
   ]);
   const UPDATE_FIELDS = new Set([
     'x',
@@ -85,9 +91,34 @@
     'kind',
     'from',
     'to',
+    'locked',
+    'hidden',
+    ...looks.FIELDS,
     ...content.TYPES.flatMap(content.fieldsOf)
   ]);
-  const BOX_FIELDS = ['id', 'type', 'x', 'y', 'width', 'height', 'label', 'rotation', 'groupId', 'animate', 'acts', 'link'];
+  const BOX_FIELDS = [
+    'id',
+    'type',
+    'x',
+    'y',
+    'width',
+    'height',
+    'label',
+    'rotation',
+    'groupId',
+    'animate',
+    'acts',
+    'link',
+    'locked',
+    'hidden',
+    'shadow',
+    'glow'
+  ];
+  // What a locked thing keeps until it is unlocked.
+  const PLACE_FIELDS = ['x', 'y', 'width', 'height', 'rotation', 'startX', 'startY', 'endX', 'endY'];
+  function assertFree(shape) {
+    if (shape.locked) throw new Error(`“${(shape.label || 'This').slice(0, 60)}” is locked. Unlock it first.`);
+  }
   const CONTENT_FIELDS = new Map(content.TYPES.map(type => [type, new Set([...BOX_FIELDS, ...content.fieldsOf(type)])]));
 
   let fallbackIdCounter = 0;
@@ -139,6 +170,10 @@
     motion.checkEffect(shape.animate);
     motion.checkActs(shape.acts);
     links.check(shape.link);
+    looks.check(shape);
+    if ([shape.locked, shape.hidden].some(value => value !== undefined && value !== true)) {
+      throw new Error('The slide object has an invalid lock or visibility.');
+    }
     if (shape.type === 'connector') {
       connectors.check(shape);
       for (const key of ['startX', 'startY', 'endX', 'endY']) {
@@ -354,6 +389,7 @@
     const shape = findSlideObject(slide, id);
     if (!shape) throw new Error('The selected slide shape could not be found.');
     const changes = { ...patch };
+    if (!('locked' in changes) && PLACE_FIELDS.some(field => field in changes)) assertFree(shape);
     if (shape.type === 'connector') {
       // An end that is moved by hand lets go of what it was joined to.
       if ((changes.startX ?? changes.startY) !== undefined && !('from' in changes)) changes.from = undefined;
@@ -365,6 +401,19 @@
     for (const key of Object.keys(changes)) if (shape[key] === undefined) delete shape[key];
     connectors.reconnect(slide.objects);
     return shape;
+  }
+
+  // Adds the gradient, effects, lock and visibility read from a file, as far as this kind of thing can have them.
+  function addLook(shape, look = {}) {
+    const isFilled = SLIDE_SHAPE_TYPES.includes(shape.type) || ['form', 'drawn'].includes(shape.type);
+    const given = Object.entries(look).filter(([name]) => {
+      if (['locked', 'hidden'].includes(name)) return true;
+      if (shape.type === 'connector') return false;
+      return isFilled || ['shadow', 'glow'].includes(name);
+    });
+    const candidate = { ...shape, ...Object.fromEntries(given) };
+    validateSlideObject(candidate);
+    Object.assign(shape, candidate);
   }
 
   function createSlideConnector(slide, geometry = {}, options = {}) {
@@ -451,9 +500,11 @@
     if (!Number.isFinite(dx) || !Number.isFinite(dy)) {
       throw new Error('The group movement must use finite slide coordinates.');
     }
-    const selected = slide.objects.find(item => item.id === id);
-    if (!selected) throw new Error('The selected slide object could not be found.');
-    const members = selected.groupId ? slide.objects.filter(item => item.groupId === selected.groupId) : [selected];
+    const chosen = (Array.isArray(id) ? id : [id]).map(one => slide.objects.find(item => item.id === one));
+    if (!chosen.length || chosen.some(item => !item)) throw new Error('The selected slide object could not be found.');
+    const groupIds = new Set(chosen.map(item => item.groupId).filter(Boolean));
+    const members = slide.objects.filter(item => chosen.includes(item) || groupIds.has(item.groupId));
+    members.forEach(assertFree);
     const candidates = members.map(item => {
       const patch =
         item.type === 'connector'
@@ -472,8 +523,9 @@
     assertSlide(slide);
     const index = slide.objects.findIndex(shape => shape.id === id);
     if (index < 0) throw new Error('The selected slide shape could not be found.');
-    if (direction !== 'forward' && direction !== 'backward') throw new Error('The shape order direction is unsupported.');
-    const target = direction === 'forward' ? Math.min(slide.objects.length - 1, index + 1) : Math.max(0, index - 1);
+    const last = slide.objects.length - 1;
+    const target = { forward: Math.min(last, index + 1), backward: Math.max(0, index - 1), front: last, back: 0 }[direction];
+    if (target === undefined) throw new Error('The shape order direction is unsupported.');
     if (target === index) return slide.objects[index];
     const [shape] = slide.objects.splice(index, 1);
     slide.objects.splice(target, 0, shape);
@@ -484,6 +536,7 @@
     assertSlide(slide);
     const index = slide.objects.findIndex(shape => shape.id === id);
     if (index < 0) throw new Error('The selected slide object could not be found.');
+    assertFree(slide.objects[index]);
     const [removed] = slide.objects.splice(index, 1);
     connectors.reconnect(slide.objects);
     if (removed.groupId) {
@@ -511,6 +564,7 @@
     updateSlideObject,
     moveSlideObject,
     deleteSlideObject,
-    validateSlideObject
+    validateSlideObject,
+    addLook
   };
 });

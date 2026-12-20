@@ -13,6 +13,16 @@
     ['last', 'Last slide'],
     ['end', 'End the show']
   ]);
+  // What the ready-made action buttons do when they are put on a slide.
+  const BUTTONS = {
+    'Button: previous': 'previous',
+    'Button: next': 'next',
+    'Button: first': 'first',
+    'Button: last': 'last',
+    'Button: home': 'first',
+    'Button: return': 'previous'
+  };
+  const ofButton = name => (Object.hasOwn(BUTTONS, name) ? { to: BUTTONS[name] } : undefined);
   // Only web pages and email. Answers the whole address, or null.
   function readAddress(words) {
     const typed = String(words ?? '').trim();
@@ -67,5 +77,5 @@
     return slides[target] ? { goTo: target } : null;
   }
 
-  return Object.freeze({ MOVES, readAddress, check, describe, follow });
+  return Object.freeze({ MOVES, ofButton, readAddress, check, describe, follow });
 });

@@ -6,11 +6,16 @@ const fs = require('node:fs/promises');
 
 // The slides are always 1280 by 720. A larger video draws them with more dots.
 const SIZES = Object.freeze({ 720: 1, 1080: 1.5, 2160: 3 });
+// A GIF is far larger than a video of the same size, so it is smaller. Its pictures are drawn large and made smaller.
+const GIF_HEIGHTS = Object.freeze([360, 540, 720]);
 
 function readChoices(given) {
-  const height = SIZES[given?.height] ? Number(given.height) : 1080;
+  const isGif = given?.kind === 'gif';
+  const wanted = Number(given?.height);
+  const height = isGif ? (GIF_HEIGHTS.includes(wanted) ? wanted : 540) : SIZES[wanted] ? wanted : 1080;
   const usual = Number(given?.usual);
   return {
+    ...(isGif ? { kind: 'gif' } : {}),
     width: (height * 16) / 9,
     height,
     usual: Number.isFinite(usual) ? Math.min(60, Math.max(1, usual)) : 5,
@@ -86,7 +91,7 @@ function createVideoService({ BrowserWindow, ipcMain }) {
             nodeIntegration: false,
             sandbox: true,
             backgroundThrottling: false,
-            offscreen: { deviceScaleFactor: SIZES[choices.height] }
+            offscreen: { deviceScaleFactor: SIZES[choices.height] || 1 }
           }
         });
         job = { window, choices, resolve, reject, tell };

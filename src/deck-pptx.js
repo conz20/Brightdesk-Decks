@@ -76,7 +76,7 @@ const WRITE = {
     const options = {
       ...place,
       rotate: item.rotation,
-      objectName: `${extras.FORM_NAME}${item.form}`,
+      objectName: item.type === 'drawn' ? item.label : `${extras.FORM_NAME}${item.form}`,
       ...(item.fill ? { fill: { color: hex(item.fill) } } : {}),
       line: item.strokeWidth ? { color: hex(item.stroke), width: item.strokeWidth * 0.75 } : { color: hex(item.stroke), width: 0.1, transparency: 100 }
     };
@@ -98,6 +98,7 @@ const WRITE = {
         }
       );
   },
+  drawn: (...given) => WRITE.form(...given),
   picture(slide, pptx, item, place, { pictures }) {
     if (!pictures[item.picture]) return false;
     slide.addImage({
@@ -191,7 +192,7 @@ const nameSounds = (xml, ids) =>
 
 // PptxGenJS leaves an empty value where a chart has a gap, and PowerPoint asks to repair that.
 // Transitions and effects are added here too, because PptxGenJS has neither.
-async function finish(data, written = [], sections = undefined) {
+async function finish(data, written = [], sections = undefined, shows = undefined) {
   const zip = await JSZip.loadAsync(data);
   const types = await zip.file('[Content_Types].xml').async('string');
   zip.file('[Content_Types].xml', types.replaceAll('"audio/mp3"', '"audio/mpeg"').replaceAll('"audio/m4a"', '"audio/mp4"'));
@@ -218,6 +219,11 @@ async function finish(data, written = [], sections = undefined) {
     zip,
     written.map(one => one.slide),
     sections
+  );
+  await extras.addShows(
+    zip,
+    written.map(one => one.slide),
+    shows
   );
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
@@ -500,12 +506,14 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
   const timing = deckMotion.readTiming(given);
   let voice = null;
   const effectAt = new Map();
+  const lookAt = new Map();
   const clicks = [];
   for (const kind of ['p:sp', 'p:pic', 'p:graphicFrame', 'p:cxnSp', 'p:grpSp']) {
     for (const item of tree[kind] || []) {
       const about = Object.values(item).find(value => value?.['p:cNvPr'])?.['p:cNvPr'];
       if (about?.number) clicks.push(about);
       if (effects.has(about?.number)) effectAt.set(about['@_id'], effects.get(about.number));
+      if (about) lookAt.set(about['@_id'], extras.readLook(item, colourOf));
     }
   }
   const links = await readLinks(zip, part);
@@ -554,12 +562,16 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
     const words = linesOf(body);
     const preset = at(shape, 'p:spPr', 'a:prstGeom', '@_prst');
     const ready = extras.formOfName(name) || (words.trim() || !KNOWN_SHAPES.has(preset) ? extras.formOfPreset(preset) : null);
-    if (ready && !(preset === 'rect' && !extras.formOfName(name))) {
+    // The spot of a shape in the file is its number here, so its outline can be read in the right order.
+    const drawn =
+      !ready && at(shape, 'p:spPr', 'a:custGeom') !== undefined ? extras.readOutline(xml.slice(Number(id), xml.indexOf('</p:sp>', Number(id)))) : null;
+    if (drawn || (ready && !(preset === 'rect' && !extras.formOfName(name)))) {
       const line = at(shape, 'p:spPr', 'a:ln');
       const wordLook = lookOf(body);
       const inside = colourOf(at(shape, 'p:spPr', 'a:solidFill'));
       const { size = 18, bold = false, italic = false, colour = null } = wordLook;
-      const isHidden = !line || line['a:noFill'] !== undefined || /transparency|alpha/.test(JSON.stringify(line['a:solidFill'] || ''));
+      const pen = at(line, 'a:solidFill', 'a:srgbClr', 'a:alpha', '@_val');
+      const isHidden = !line || line['a:noFill'] !== undefined || (pen !== undefined && Number(pen) < 1000);
       const font = words.trim() ? fontOf(body, fontDesign, 'box') : null;
       if (font) fonts.box ??= font;
       const weight = Math.round(Number(line?.['@_w'] || 9525) / 9525);
@@ -570,9 +582,11 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
           deckMotion.canBeRead(colour, inside || look.background) &&
           colour) ||
         null;
-      add(id, 'form', readTransform(shape['p:spPr'], slideSize), {
-        form: ready,
-        fill: inside || (at(shape, 'p:spPr', 'a:noFill') === undefined && !extras.formOfName(name) ? '#F4C25D' : null),
+      const hasFill = at(shape, 'p:spPr', 'a:noFill') === undefined && !extras.formOfName(name);
+      add(id, drawn ? 'drawn' : 'form', readTransform(shape['p:spPr'], slideSize), {
+        ...(drawn || { form: ready }),
+        ...(drawn?.open && pen !== undefined && !isHidden ? { clear: 100 - Number(pen) / 1000 } : {}),
+        fill: inside || (hasFill && !drawn?.open ? '#F4C25D' : null),
         stroke: colourOf(line?.['a:solidFill']) || '#39366E',
         strokeWidth: isHidden ? 0 : Math.max(1, Math.min(24, weight)),
         text: words.slice(0, 2000),
@@ -581,7 +595,7 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
         italic,
         colour: shown,
         ...(font ? { font } : {}),
-        label: ready
+        label: ready || name.slice(0, 500) || 'Drawing'
       });
       continue;
     }
@@ -696,6 +710,7 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
   found.sort((one, two) => Number(one.id) - Number(two.id) || (one.shape ? -1 : 0) - (two.shape ? -1 : 0));
   for (const item of found) {
     if (effectAt.has(item.id)) Object.assign(item, effectAt.get(item.id));
+    item.look = lookAt.get(item.id) || {};
     if (linkOf.has(item.id)) item.link = linkOf.get(item.id);
     item.number = numberOf.get(item.id);
   }
@@ -742,9 +757,11 @@ const readDesign = async (zip, names, pictures) => ({
 });
 const readSections = (zip, names, slides) => extras.readSections(zip, names, slides, { parse, readTargets });
 
+const readShows = (zip, names, slides) => extras.readShows(zip, names, slides, { parse, readTargets });
+
 // The voice recorded for a slide. It lies in the corner, out of sight in the show.
 function addVoice(slide, pptx, voice, pictures) {
   return WRITE.sound(slide, pptx, { sound: voice, label: 'Brightdesk recording' }, { x: 12.75, y: 6.95, w: 0.45, h: 0.45 }, { pictures });
 }
 
-module.exports = { nameOf, partName, addContent, addVoice, finish, readSlide, readDesign, readSections, joinLines: extras.joinLines };
+module.exports = { nameOf, partName, addContent, addVoice, finish, readSlide, readDesign, readSections, readShows, joinLines: extras.joinLines };

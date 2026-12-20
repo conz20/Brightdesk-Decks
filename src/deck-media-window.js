@@ -315,7 +315,7 @@
       disabled: !has(slides),
       action: () => clear(deck().slides)
     });
-    large(group(toolbar, 'Save'), 'export', 'Save as video', videoDialog);
+    large(group(toolbar, 'Save'), 'export', 'Save as video', () => videoDialog());
   }
   // On the Transitions tab: how long this slide stays.
   function addTimingChoice(place) {
@@ -336,7 +336,8 @@
   }
 
   /* ---------- video ---------- */
-  function videoDialog() {
+  function videoDialog(kind = 'mp4') {
+    const isGif = kind === 'gif';
     const { make, dialog } = frame();
     const { slides } = deck();
     const pick = (caption, value, choices) => {
@@ -348,23 +349,31 @@
       field.value = value;
       return { field, label: make('label', {}, [caption, field]) };
     };
-    const size = pick('Size', '1080', [
-      ['2160', 'Very large (4K, 3840 × 2160)'],
-      ['1080', 'Full HD (1920 × 1080)'],
-      ['720', 'HD (1280 × 720)']
-    ]);
+    const size = isGif
+      ? pick('Size', '540', [
+          ['720', 'Large (1280 × 720)'],
+          ['540', 'Medium (960 × 540)'],
+          ['360', 'Small (640 × 360)']
+        ])
+      : pick('Size', '1080', [
+          ['2160', 'Very large (4K, 3840 × 2160)'],
+          ['1080', 'Full HD (1920 × 1080)'],
+          ['720', 'HD (1280 × 720)']
+        ]);
     const usual = pick(
       'Slides without a timing stay for',
-      '5',
-      [2, 3, 5, 7, 10, 15, 20, 30].map(seconds => [String(seconds), `${seconds} seconds`])
+      isGif ? '2' : '5',
+      [1, 2, 3, 5, 7, 10, 15, 20, 30].map(seconds => [String(seconds), `${seconds} ${seconds === 1 ? 'second' : 'seconds'}`])
     );
     const own = make('input', { type: 'checkbox', checked: usesTimings() });
     const hasOwn = slides.some(slide => slide.timing || slide.voice);
     dialog({
-      title: 'Save as a video',
+      title: isGif ? 'Save as an animated GIF' : 'Save as a video',
       content: [
         make('p', {
-          text: 'Makes an MP4 video with your transitions, animations, videos and sounds. It is made on this computer.'
+          text: isGif
+            ? 'Makes one moving picture with your transitions and animations, again and again. A GIF has no sound and at most 256 colours at a time.'
+            : 'Makes an MP4 video with your transitions, animations, videos and sounds. It is made on this computer.'
         }),
         size.label,
         usual.label,
@@ -373,6 +382,7 @@
       action: 'Choose where to save it…',
       onAction: () =>
         void saveVideo({
+          kind,
           height: Number(size.field.value),
           usual: Number(usual.field.value),
           useTimings: hasOwn && own.checked
@@ -382,7 +392,8 @@
   async function saveVideo(choices) {
     const { make, dialog } = frame();
     const bar = make('progress', { max: 1, value: 0 });
-    bar.setAttribute('aria-label', 'How much of the video is ready');
+    const thing = choices.kind === 'gif' ? 'GIF' : 'video';
+    bar.setAttribute('aria-label', `How much of the ${thing} is ready`);
     let box = null;
     const stopListening = window.brightdesk.onVideoProgress(part => {
       // The place was chosen, so now the work can be shown.
@@ -392,10 +403,10 @@
     let isDone = false;
     const openProgress = () => {
       const made = dialog({
-        title: 'Making your video',
+        title: `Making your ${thing}`,
         content: [
           make('p', {
-            text: 'You can keep this open and wait. Cancel stops the video.'
+            text: `You can keep this open and wait. Cancel stops the ${thing}.`
           }),
           bar
         ]
@@ -414,8 +425,8 @@
       const result = await window.brightdesk.saveVideo({ title, theme, slides, master, pictures: tools().collect() }, choices);
       isDone = true;
       box?.close();
-      if (!result.canceled) say('Your video is saved');
-      else if (box) say('The video was stopped');
+      if (!result.canceled) say(`Your ${thing} is saved`);
+      else if (box) say(`The ${thing} was stopped`);
     } catch (error) {
       console.error('The video could not be saved.', error);
       isDone = true;
