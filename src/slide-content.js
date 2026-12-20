@@ -6,11 +6,13 @@
     isNode ? require('./shape-library.js') : root.BrightdeskShapeLibrary,
     isNode ? require('./slide-diagrams.js') : root.BrightdeskSlideDiagrams,
     isNode ? require('./slide-outlines.js') : root.BrightdeskSlideOutlines,
-    isNode ? require('./slide-looks.js') : root.BrightdeskSlideLooks
+    isNode ? require('./slide-looks.js') : root.BrightdeskSlideLooks,
+    isNode ? require('./slide-word-art.js') : root.BrightdeskSlideWordArt,
+    isNode ? require('./equations.js') : root.BrightdeskEquations
   );
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BrightdeskSlideContent = api;
-})(typeof window === 'undefined' ? globalThis : window, (charts, shapes, diagrams, outlines, looks) => {
+})(typeof window === 'undefined' ? globalThis : window, (charts, shapes, diagrams, outlines, looks, wordArt, equations) => {
   'use strict';
 
   const MAX_ROWS = 60;
@@ -21,6 +23,8 @@
   const isColour = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
   const isMaybeColour = value => value === null || isColour(value);
   const isSwitch = value => typeof value === 'boolean';
+  // Seconds left out at the start or the end of a sound or video.
+  const isSeconds = value => typeof value === 'number' && value >= 0 && value <= 86400;
   const isPicture = value => typeof value === 'string' && PICTURE_ID.test(value);
   const isFont = value => typeof value === 'string' && /^[\p{L}\p{N}][\p{L}\p{N} .&+_-]{0,79}$/u.test(value);
   const isSize = value => typeof value === 'number' && Number.isInteger(value * 2) && value >= 8 && value <= 120;
@@ -78,14 +82,21 @@
       name: 'Video',
       size: [640, 360],
       start: {},
-      rules: { video: isPicture, poster: isPicture }
+      rules: { video: isPicture, poster: isPicture, skip: isSeconds, cut: isSeconds }
     },
     sound: {
       name: 'Sound',
       size: [90, 90],
       // auto: starts with its slide. across: goes on over the next slides. hide: no loudspeaker in the show.
       start: { auto: true, loop: false, across: false, hide: false },
-      rules: { sound: isPicture, auto: isSwitch, loop: isSwitch, across: isSwitch, hide: isSwitch }
+      rules: { sound: isPicture, auto: isSwitch, loop: isSwitch, across: isSwitch, hide: isSwitch, skip: isSeconds, cut: isSeconds }
+    },
+    // The live camera. Only the show opens it, and nothing of it is kept.
+    camera: {
+      name: 'Camera',
+      size: [300, 300],
+      start: { mask: 'Oval', mirror: true },
+      rules: { mask: isForm, mirror: isSwitch }
     },
     text: {
       name: 'Text box',
@@ -114,6 +125,18 @@
         // Only a text box whose font differs from its slide has one.
         font: isFont
       }
+    },
+    wordart: {
+      name: 'WordArt',
+      size: [700, 180],
+      start: { text: '', size: 60, bold: true, italic: false, fill: '#B24A00', stroke: '#1F1F24', strokeWidth: 0, bend: 'none' },
+      rules: { ...SHAPE_RULES, size: value => typeof value === 'number' && value >= 8 && value <= 200, bend: wordArt.isBend }
+    },
+    equation: {
+      name: 'Equation',
+      size: [560, 150],
+      start: { size: 32, colour: null },
+      rules: { words: equations.isGood, size: isSize, colour: isMaybeColour }
     },
     table: {
       name: 'Table',
@@ -165,7 +188,7 @@
   const TYPES = Object.freeze(Object.keys(KINDS));
   const isContent = type => Object.hasOwn(KINDS, type);
   const fieldsOf = type => Object.keys(KINDS[type].rules);
-  const needed = { form: ['form'], drawn: ['way'], picture: ['picture'], video: ['video'], sound: ['sound'] };
+  const needed = { form: ['form'], drawn: ['way'], picture: ['picture'], video: ['video'], sound: ['sound'], equation: ['words'] };
 
   function check(object) {
     const { name, rules, start } = KINDS[object.type];
@@ -268,7 +291,8 @@
     return count;
   }
   const wordsOf = item => {
-    if (['text', 'form', 'drawn', 'diagram'].includes(item.type)) return item.text;
+    if (['text', 'form', 'drawn', 'diagram', 'wordart'].includes(item.type)) return item.text;
+    if (item.type === 'equation') return item.words;
     if (item.cells) return [item.title, ...item.cells.map(row => row.join('\t'))].filter(Boolean).join('\n');
     return '';
   };

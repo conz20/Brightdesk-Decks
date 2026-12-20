@@ -8,9 +8,10 @@
 
   const NEXT = new Set(['arrowright', 'arrowdown', 'pagedown', ' ', 'enter', 'n']);
   const PREVIOUS = new Set(['arrowleft', 'arrowup', 'pageup', 'backspace', 'p']);
+  const PENS = { l: 'laser', p: 'pen', i: 'highlighter', e: 'eraser', a: 'arrow' };
   const COVERS = { b: 'black', '.': 'black', w: 'white', ',': 'white' };
 
-  function createShowKeys({ position, send, end, cover, pointer }) {
+  function createShowKeys({ position, send, end, cover, pointer, pen = () => {} }) {
     let digits = '';
     let covered = null;
     const setCover = colour => {
@@ -25,6 +26,10 @@
         pointer();
         return true;
       }
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && PENS[key]) {
+        pen(PENS[key]);
+        return true;
+      }
       if (event.ctrlKey || event.metaKey || event.altKey) return false;
       if (/^\d$/.test(key)) {
         digits = (digits + key).slice(-4);
@@ -33,6 +38,7 @@
       const number = Number(digits);
       digits = '';
       if (key === 'escape') end();
+      else if (key === 'e') pen('wipe');
       else if (COVERS[key]) setCover(covered ? null : COVERS[key]);
       else if (key === 'enter' && number) {
         if (covered) setCover(null);
@@ -48,7 +54,7 @@
     return { press };
   }
 
-  function listen({ snapshot, send, end }) {
+  function listen({ snapshot, send, end, pen }) {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(`
 .show-cover { position: fixed; inset: 0; z-index: 50; }
@@ -61,6 +67,7 @@ html.is-pointer-hidden, html.is-pointer-hidden * { cursor: none !important; }`);
       }),
       send,
       end,
+      pen,
       cover: colour => {
         document.querySelector('.show-cover')?.remove();
         if (!colour) return;

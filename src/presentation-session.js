@@ -10,6 +10,8 @@ const content = require('./slide-content');
 const looks = require('./slide-looks');
 const motion = require('./slide-motion');
 const showTiming = require('./show-timing');
+const slidePlaces = require('./slide-places');
+const { readSetup } = require('./show-path');
 const master = require('./slide-master');
 const DEFAULT_SLIDE_LAYOUT = 'title-and-content';
 const slideObjectsService = require('./slide-objects-service');
@@ -54,6 +56,7 @@ function preparePresentation(payload) {
       validateTextStyle(slide.textStyle);
       motion.checkTransition(slide.transition);
       showTiming.check(slide);
+      slidePlaces.check(slide);
     } catch {
       throw new Error('The presentation contains an invalid slide.');
     }
@@ -89,6 +92,8 @@ function preparePresentation(payload) {
       ...(slide.transition ? { transition: slide.transition } : {}),
       ...(slide.timing ? { timing: slide.timing } : {}),
       ...(slide.voice ? { voice: slide.voice } : {}),
+      ...(slide.places ? { places: slide.places } : {}),
+      ...(slide.backdrop ? { backdrop: slide.backdrop } : {}),
       ...(slide.textStyle ? { textStyle: slide.textStyle } : {})
     });
   }
@@ -99,11 +104,13 @@ function preparePresentation(payload) {
   }
 
   master.check(payload.master);
+  const setup = readSetup(payload.setup);
   return {
     title: typeof payload.title === 'string' ? payload.title.slice(0, 1000) : 'Untitled presentation',
     current,
     step: 0,
     ...(payload.master ? { master: payload.master } : {}),
+    ...(Object.keys(setup).length ? { setup } : {}),
     theme: THEMES.has(payload.theme) ? payload.theme : 'lavender',
     language: LANGUAGES.has(payload.language) ? payload.language : 'en-AU',
     slides,
@@ -130,6 +137,8 @@ function prepareAudiencePresentation(snapshot) {
   };
   return {
     ...(snapshot.step ? { step: snapshot.step } : {}),
+    ...(snapshot.zoom ? { zoom: snapshot.zoom } : {}),
+    ...(snapshot.setup?.reading ? { reading: true } : {}),
     ...(snapshot.master ? { master: snapshot.master } : {}),
     current: snapshot.current,
     theme: snapshot.theme,
@@ -182,6 +191,8 @@ function prepareAudiencePresentation(snapshot) {
       ...(slide.transition ? { transition: slide.transition } : {}),
       ...(slide.timing ? { timing: slide.timing } : {}),
       ...(slide.voice ? { voice: slide.voice } : {}),
+      ...(slide.places ? { places: slide.places } : {}),
+      ...(slide.backdrop ? { backdrop: slide.backdrop } : {}),
       ...(slide.textStyle ? { textStyle: slide.textStyle } : {})
     }))
   };

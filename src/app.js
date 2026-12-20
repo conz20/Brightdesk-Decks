@@ -984,9 +984,14 @@ function deleteSlide() {
 async function presentSlides() {
   const doc = activeDoc();
   const show = window.BrightdeskDeckShows.take(doc);
+  const { setup } = show;
   try {
+    const given = window.BrightdeskDeckMedia.forShow(show.slides);
+    if (given.mode === 'show') void window.BrightdeskDeckSubtitles.begin();
     const result = await window.brightdesk.startPresentation({
-      ...window.BrightdeskDeckMedia.forShow(show.slides),
+      ...given,
+      ...(setup.still ? { slides: window.BrightdeskShowPath.still(given.slides) } : {}),
+      setup,
       title: show.title || doc.title || 'Untitled presentation',
       current: show.current,
       theme: state.slideTheme,
@@ -1512,7 +1517,7 @@ function exportPayload(){
   if(state.app==='pages')return {kind:'pages',title,html:editor.innerHTML,blocks:collectDocxBlocks()};
   if(state.app==='sheets')return {kind:'sheets',title,rows:doc.cells||[]};
   if(state.app==='slides')return {
-    kind:'slides', title, theme:state.slideTheme, slides:doc.slides||[], ...(doc.master ? { master: doc.master } : {}), ...(doc.sections ? { sections: doc.sections } : {}), ...(doc.shows ? { shows: doc.shows } : {}), pictures: window.BrightdeskDeckTools.collect(),
+    kind:'slides', title, theme:state.slideTheme, slides:doc.slides||[], ...(doc.master ? { master: doc.master } : {}), ...(doc.sections ? { sections: doc.sections } : {}), ...(doc.shows ? { shows: doc.shows } : {}), ...(doc.showSetup ? { showSetup: doc.showSetup } : {}), pictures: window.BrightdeskDeckTools.collect(),
     ...(typeof doc.deckcraftModelJson === 'string' ? { deckcraftModelJson: doc.deckcraftModelJson, deckcraftSourceSnapshot: doc.deckcraftSourceSnapshot } : {})
   };
   return {kind:'notes',title,text:$('notes-editor').value||''};
@@ -1534,7 +1539,7 @@ function importProject(data){
   if (!installedApp(kind)) { state.installedApps.push(kind); state.setupComplete = true; saveAppSetup(); }
   if(kind==='pages')state.docs.pages={title:data.title||'Imported document',html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`};
   if(kind==='sheets')state.docs.sheets={title:data.title||'Imported spreadsheet',cells:(data.cells||[]).map(row=>row.map(v=>String(v??'')))};
-  if(kind==='slides')state.docs.slides={title:data.title||'Imported presentation',slides:data.slides||clone(defaults.slides.slides),current:0,theme:data.theme||'paper',...(data.master?{master:data.master}:{}),...(data.sections?{sections:data.sections}:{}),...(data.shows?{shows:data.shows}:{})};
+  if(kind==='slides')state.docs.slides={title:data.title||'Imported presentation',slides:data.slides||clone(defaults.slides.slides),current:0,theme:data.theme||'paper',...(data.master?{master:data.master}:{}),...(data.sections?{sections:data.sections}:{}),...(data.shows?{shows:data.shows}:{}),...(data.showSetup?{showSetup:window.BrightdeskShowPath.readSetup(data.showSetup)}:{})};
 
   if (typeof data.deckcraftModelJson === 'string') {
     const deckcraftAdapter = window.BrightdeskDeckCraftAdapter;
@@ -1562,7 +1567,7 @@ async function takeSlidePictures(data) {
   if (given) delete given.pictures;
 }
 function docsWithPictures() { return { ...state.docs, slides: { ...state.docs.slides, pictures: window.BrightdeskDeckTools.collect() } }; }
-async function openFile(){try{const data=await window.brightdesk.openFile();if(!data)return;await takeSlidePictures(data);const warnings=importProject(data)||[];const { theme } = state.docs.slides;state.slideTheme=window.BrightdeskSlideTextStyle.THEMES[theme]?theme:'paper';persist();render();setStatus(warnings.length?`File opened with ${warnings.length} import warning(s): ${String(warnings[0]).slice(0,180)}`:'File opened');}catch(error){alert(`Could not open file: ${error.message}`);}}
+async function openFile(){try{const data=await window.BrightdeskDeckFiles.unlocked(await window.brightdesk.openFile());if(!data)return;await takeSlidePictures(data);const warnings=importProject(data)||[];const { theme } = state.docs.slides;state.slideTheme=window.BrightdeskSlideTextStyle.THEMES[theme]?theme:'paper';persist();render();setStatus(warnings.length?`File opened with ${warnings.length} import warning(s): ${String(warnings[0]).slice(0,180)}`:'File opened');}catch(error){alert(`Could not open file: ${error.message}`);}}
 async function saveProject(){try{const result=await window.brightdesk.saveProject({title:$('doc-title').value,docs:docsWithPictures()});if(!result?.canceled)setStatus('Project saved');}catch(error){alert(`Could not save project: ${error.message}`);}}
 function setApp(app){if((launchAppId && app !== launchAppId) || !(configs[app] || genericConfigs[app]) || !installedApp(app))return;state.app=app;state.view='workspace';state.ribbonTab='home';render();persist();}
 
@@ -1582,6 +1587,13 @@ window.brightdesk.onPresentationEnded(({ current } = {}) => {
 document.querySelectorAll('.nav[data-app]').forEach(btn=>btn.addEventListener('click',()=>setApp(btn.dataset.app)));
 $('manage-apps').addEventListener('click',()=>{if (launchAppId) return; state.view='manager';render();});
 $('manage-languages').addEventListener('click',openLanguageManager);
+$('manage-voice-conversion').addEventListener('click', async () => {
+  const button = $('manage-voice-conversion');
+  button.disabled = true;
+  try { await window.brightdesk.openVoiceConversion(); }
+  catch (error) { alert('Brightdesk Voice could not open: ' + (error?.message || 'conversion-failed')); }
+  finally { button.disabled = false; }
+});
 $('display-language').addEventListener('change',event=>changeDisplayLanguage(event.target.value));
 $('proofing-language').addEventListener('change',event=>changeProofingLanguage(event.target.value));
 $('dictionary-search').addEventListener('input',renderAvailableDictionaryCatalogue);

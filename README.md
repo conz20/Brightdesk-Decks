@@ -111,6 +111,27 @@ These are configured build targets, not confirmation that a package has passed i
 - **Selection pane**: see everything on the slide in order, name it, hide it, lock it, or move it forward and back. A locked thing cannot be moved or deleted by accident. Arrange also has Bring to front and Send to back.
 - **Action buttons**: next, back, first, last, home, end and more, already joined to what they do.
 - **Format Painter** copies the colours, outline, effects and letters of one thing to another, and **Animation Painter** copies its animations. Double-click to use them many times.
+- **Layout ideas**: up to seven other ways to show what is on a slide, such as a round picture, a coloured side, boxes, steps or a timeline. They are worked out on this computer.
+- **Your own slide layouts**: move the title and text of a slide, choose a background, add shapes or a logo, and save it as a layout for new slides.
+- **A background for one slide**: a colour, or colours that go over into each other. PowerPoint files keep it, and the places of the title and text.
+- **A file with a password**: lock a PowerPoint or Brightdesk file the way Office does (AES-256). Locked PowerPoint files from other programs open too, after the password.
+- **Reuse slides** from another presentation: choose them by their pictures, and they take the design of yours.
+- **Compare** with another presentation: every changed, new, missing or moved slide side by side. Tick what you want to take over.
+- **Trim** a sound or video: choose where it starts and ends. The show, videos you make and PowerPoint files play only that part.
+- **Record the screen** or one window, with your voice if you like, as a video on the slide. The recording stays on this computer.
+- **Your camera on a slide**, live in the show, round or square. Decks asks first, saves nothing, and turns the camera off on slides without it. PowerPoint files leave it out.
+- **Photo album**: choose many pictures and get slides with one, two, four or six on each, with their names below.
+- **Remove the background** of a picture, on this computer. Rub over a part to keep it or take it away. It works best when the background has other colours than the rest.
+- **Accessibility checker**: finds slides without a title, pictures without a description, words that are small or hard to see, and tables without a header row. It shows where they are and puts most of them right.
+- **WordArt**: large words in twelve ready-made looks, with colours, edges, shadow and glow, straight or bent as an arch, circle, wave or slope. PowerPoint files keep them as real WordArt.
+- **Equations**: write maths the way you say it, such as x = (-b ± sqrt(b^2 - 4ac))/(2a), and see it at once. Alt+= opens it. In PowerPoint it is a real equation that can be changed there.
+- **More than 5,000 icons**, with a search box and filled ones too. They work offline, and each is an ordinary drawing that can be coloured, resized and merged. They come from Tabler Icons, under the MIT licence.
+- **Any colour**: every list of colours has More colours, and an eyedropper that picks a colour from anywhere on the screen.
+- **Slide Zoom**: put small pictures of other slides on a slide. A click in the show goes into the slide, and afterwards the show comes back. It can also make a slide with a list of contents. In PowerPoint the pictures are links to the slides.
+- **Laser pointer, pens and eraser during the show**, on the big screen and in Presenter View. Both show the same. Use the bar that appears when the mouse moves, or Ctrl+L, Ctrl+P, Ctrl+I, Ctrl+E and Ctrl+A. When the show ends you can keep what you drew as drawings on the slides.
+- **Live subtitles**: what you say is written over the show, in English. It is heard and written on this computer, without the internet, and not stored.
+- **Set up slide show**: let the show start again by itself until Esc is pressed, show it in a window, or show it without movement. PowerPoint files keep these choices.
+- **Reading view** plays the slides in an ordinary window for one person. **Outline view** lists the words of every slide, and what you type there is on the slide at once.
 - **Custom shows**: play only some slides, in the order you choose, without changing the presentation. PowerPoint files keep them.
 - **Save as an animated GIF** with your transitions and animations, in three sizes.
 - **Old PowerPoint files** (.ppt and .pps, from PowerPoint 97 to 2003) open with their words, looks, shapes, lines, drawings, pictures and notes. Decks tells you what it could not bring across, such as old animations. Save them as a new .pptx file.
@@ -316,3 +337,11 @@ Opening the program while it is already open now shows the open window. Two copi
 ## Local Rust engine
 
 PowerPoint files are opened and saved on this computer by the DeckCraft Rust engine, with the JavaScript importer and exporter as the fallback. Every installer build starts the packaged program and checks that Rust opens and saves a presentation inside it, on Windows, macOS and Linux. Rust works only on this computer and has no network access.
+
+## Local voice conversion
+
+Brightdesk Decks opens the shared Brightdesk Voice conversion manager from its own Electron shell. The manager imports compatible local VFRM model packages, records the user's licence and source-voice permission confirmations on this device, selects input/output devices, and starts or stops the native local conversion session. Dictation remains a separate speech-to-text feature.
+
+The installer builds the pinned local RVC CPU host and matching oneDNN THREADPOOL runtime and packages them as native resources. No model weights or voice samples are bundled. Imported model assets have their own licences and consent requirements.
+
+**Rollout status:** part of the current source, not yet in a released installer. Automated checks build the installers with the Voice engine inside on Windows x64, macOS universal and Linux x64. Converting a real voice with a licensed model, microphone and speakers has not been tested yet.

@@ -7,10 +7,13 @@ const diagrams = require('./slide-diagrams.js');
 const library = require('./shape-library.js');
 const outlines = require('./slide-outlines.js');
 const links = require('./slide-links.js');
+const wordArt = require('./slide-word-art.js');
+const equations = require('./equations.js');
 const looks = require('./slide-looks.js');
 const commentRules = require('./slide-comments.js');
 const sectionRules = require('./slide-sections.js');
 const showRules = require('./slide-shows.js');
+const { readSetup } = require('./show-path.js');
 
 const SAFE = {
   '&': '&amp;',
@@ -136,7 +139,60 @@ function writeLock(part) {
   return part.replace(new RegExp(`<${holder}([^>]*?)(/?)>`), (_, about, isClosed) => `<${holder}${about}><${lock} ${marks}/>${isClosed ? `</${holder}>` : ''}`);
 }
 const FILLED = ['form', 'drawn', 'rectangle', 'ellipse', 'polygon', 'star'];
+/* ---------- WordArt and equations ---------- */
+const EQUATION_NAME = 'Equation: ';
+function writeWordArt(part, item) {
+  const pen = item.strokeWidth
+    ? `<a:ln w="${Math.round(item.strokeWidth * 9525)}"><a:solidFill><a:srgbClr val="${item.stroke.slice(1).toUpperCase()}"/></a:solidFill></a:ln>`
+    : '<a:ln><a:noFill/></a:ln>';
+  const look = pen + looks.fillXml(item) + (looks.effectsXml(item) || '');
+  return part
+    .replace(
+      /<a:bodyPr([^>]*?)(?:\/>|>[^]*?<\/a:bodyPr>)/,
+      (_, how) => `<a:bodyPr${how}><a:prstTxWarp prst="${wordArt.presetOf(item.bend)}"><a:avLst/></a:prstTxWarp></a:bodyPr>`
+    )
+    .replace(/(<a:rPr[^>]*>)<a:solidFill>[^]*?<\/a:solidFill>/g, (_, start) => start + look);
+}
+// PowerPoint 2010 and later show the real equation. Older ones show its words.
+function writeEquation(part, item) {
+  const [, look = ''] = /<a:rPr[^>]*>(<a:solidFill>[^]*?<\/a:solidFill>)/.exec(part) || [];
+  const omml = equations
+    .toOmml(item.words)
+    .replaceAll('<a:rPr lang="en-AU" i=', `<a:rPr lang="en-AU" sz="${item.size * 100}" i=`)
+    .replaceAll('<a:latin ', `${look}<a:latin `);
+  const real = part.replace(/<a:r>[^]*?<\/a:r>/, () => `<a14:m>${omml}</a14:m>`);
+  return `<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main" Requires="a14">${real}</mc:Choice><mc:Fallback>${part}</mc:Fallback></mc:AlternateContent>`;
+}
+// Words are WordArt when their letters bend, have an edge, or are filled with many colours.
+function readWordArt(body, words, colourOf) {
+  const run = asList(body?.['a:p'])
+    .flatMap(line => asList(line?.['a:r']))
+    .find(item => item?.['a:rPr'])?.['a:rPr'];
+  const preset = at(body, 'a:bodyPr', 'a:prstTxWarp', '@_prst');
+  const edge = run?.['a:ln'];
+  const hasEdge = edge !== undefined && edge['a:noFill'] === undefined && colourOf(edge['a:solidFill']);
+  if (!words.trim() || !(preset || hasEdge || run?.['a:gradFill'] !== undefined)) return null;
+  const look = run ? looks.readXml(run, colourOf) : {};
+  const hasNoFill = run?.['a:noFill'] !== undefined;
+  return {
+    text: words.slice(0, 2000),
+    size: Math.max(8, Math.min(200, Number(run?.['@_sz'] || 4000) / 100)),
+    bold: isOn(run?.['@_b']),
+    italic: isOn(run?.['@_i']),
+    fill: hasNoFill ? null : colourOf(run?.['a:solidFill']) || look.gradient?.stops[0][1] || '#1F1F24',
+    stroke: hasEdge || '#1F1F24',
+    strokeWidth: hasEdge ? Math.max(0.5, Math.min(24, Math.round(Number(edge['@_w'] || 9525) / 4762.5) / 2)) : 0,
+    bend: wordArt.bendOf(preset),
+    ...look
+  };
+}
+
 function writeLook(part, item) {
+  if (item.type === 'wordart' || item.type === 'equation') {
+    // Their shadow and glow belong to the letters.
+    const { shadow: _shadow, glow: _glow, gradient: _gradient, clear: _clear, ...rest } = item;
+    return writeLook(item.type === 'wordart' ? writeWordArt(part, item) : part, { ...rest, type: '' });
+  }
   let next = part;
   if (FILLED.includes(item.type) && (item.gradient || item.clear || item.open)) {
     const fill = item.open ? '<a:noFill/>' : looks.fillXml(item);
@@ -344,7 +400,7 @@ function writeThings(xml, { slide, slides, idOf, relate }) {
       next = writeLook(next, item);
       const click = writeLink(item.link, slides, relate);
       if (click) next = next.replace(/<p:cNvPr [^>]*?(\/?)>/, (tag, isClosed) => (isClosed ? `${tag.slice(0, -2)}>${click}</p:cNvPr>` : `${tag}${click}`));
-      return next;
+      return item.type === 'equation' ? writeEquation(next, item) : next;
     });
   }
   return out;
@@ -356,12 +412,17 @@ const JUMPS = {
   last: 'lastslide',
   end: 'endshow'
 };
+// A Slide Zoom is an ordinary link to a slide in PowerPoint. These words tell Decks that it is one.
+const ZOOM_IN = 'Slide Zoom';
+const ZOOM_BACK = 'Slide Zoom, and back';
 function writeLink(link, slides, relate) {
   if (!link) return '';
   if (link.to === 'web') return `<a:hlinkClick xmlns:r="${REL}" r:id="${relate('hyperlink', link.address, true)}"/>`;
   if (link.to !== 'slide') return `<a:hlinkClick xmlns:r="${REL}" r:id="" action="ppaction://hlinkshowjump?jump=${JUMPS[link.to]}"/>`;
   const index = slides.findIndex(slide => slide.id === link.slide);
-  return index < 0 ? '' : `<a:hlinkClick xmlns:r="${REL}" r:id="${relate('slide', `slide${index + 1}.xml`)}" action="ppaction://hlinksldjump"/>`;
+  return index < 0
+    ? ''
+    : `<a:hlinkClick xmlns:r="${REL}" r:id="${relate('slide', `slide${index + 1}.xml`)}" action="ppaction://hlinksldjump"${link.zoom ? ` tooltip="${link.back ? ZOOM_BACK : ZOOM_IN}"` : ''}/>`;
 }
 // Links to other slides are known by their file until every slide has been read.
 function readLink(about, targets) {
@@ -374,7 +435,11 @@ function readLink(about, targets) {
     return to && { to };
   }
   const target = targets.get(click['@_r:id']);
-  if (/hlinksldjump/.test(action)) return target && { to: 'slide', part: target.target };
+  if (/hlinksldjump/.test(action)) {
+    const words = click['@_tooltip'];
+    const isZoom = [ZOOM_IN, ZOOM_BACK].includes(words);
+    return target && { to: 'slide', part: target.target, ...(isZoom ? { zoom: true } : {}), ...(words === ZOOM_BACK ? { back: true } : {}) };
+  }
   const address = target?.isOutside && links.readAddress(target.target);
   return address ? { to: 'web', address } : undefined;
 }
@@ -614,7 +679,32 @@ async function readShows(zip, names, slides, { parse, readTargets }) {
   return showRules.read(shows.filter(show => show.slides.length));
 }
 
+/* ---------- how the show runs ---------- */
+async function addSetup(zip, given) {
+  const setup = readSetup(given);
+  const file = zip.file('ppt/presProps.xml');
+  if (!file || !Object.keys(setup).length) return;
+  const xml = await file.async('string');
+  const show = `<p:showPr${setup.loop ? ' loop="1"' : ''}${setup.still ? ' showAnimation="0"' : ''}>${setup.reading ? '<p:browse showScrollbar="0"/>' : '<p:present/>'}<p:sldAll/></p:showPr>`;
+  const bare = xml.replace(/<p:showPr\b[^]*?<\/p:showPr>/, '').replace(/<p:presentationPr([^>]*)\/>/, '<p:presentationPr$1></p:presentationPr>');
+  zip.file(
+    'ppt/presProps.xml',
+    bare.replace(/(<p:presentationPr[^>]*>)/, (_, start) => start + show)
+  );
+}
+async function readShowSetup(zip, { parse }) {
+  const file = zip.file('ppt/presProps.xml');
+  const show = file && at(parse(await file.async('string')), 'p:presentationPr', 'p:showPr');
+  if (!show) return undefined;
+  const isOn = value => value === '1' || value === 'true';
+  return readSetup({ loop: isOn(show['@_loop']), still: ['0', 'false'].includes(show['@_showAnimation']), reading: 'p:browse' in show });
+}
+
 module.exports = {
+  EQUATION_NAME,
+  readWordArt,
+  addSetup,
+  readShowSetup,
   addShows,
   readShows,
   safe,

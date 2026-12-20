@@ -1,10 +1,13 @@
 // The slide master: colours, font, footer, date, slide number and logo that every slide shares.
 ((root, factory) => {
   const isNode = typeof module === 'object' && module.exports;
-  const api = factory(isNode ? require('./slide-text-style.js') : root.BrightdeskSlideTextStyle);
+  const api = factory(
+    isNode ? require('./slide-text-style.js') : root.BrightdeskSlideTextStyle,
+    isNode ? require('./slide-places.js') : root.BrightdeskSlidePlaces
+  );
   if (isNode) module.exports = api;
   else root.BrightdeskSlideMaster = api;
-})(typeof window === 'undefined' ? globalThis : window, textStyle => {
+})(typeof window === 'undefined' ? globalThis : window, (textStyle, places) => {
   'use strict';
 
   const isColour = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
@@ -71,9 +74,9 @@
   function paint(stage, { master, theme, slide, index, title, readPicture }) {
     const { background, ink, titleInk } = lookOf(master, theme);
     stage.querySelector(':scope > .slide-master-layer')?.remove();
-    stage.style.background = background;
+    stage.style.background = slide.backdrop && places ? places.backdropCss(slide.backdrop) : background;
     stage.style.color = ink;
-    stage.style.setProperty('--slide-surface', background);
+    stage.style.setProperty('--slide-surface', slide.backdrop?.colour || background);
     if (title && !slide.textStyle?.title?.colour) title.style.color = titleInk;
     if (master?.font && !slide.fontFamily) stage.style.fontFamily = `"${master.font}", Inter, system-ui, sans-serif`;
     const words = footerOf(master, slide, index);

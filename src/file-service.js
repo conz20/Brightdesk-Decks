@@ -8,6 +8,8 @@ const slideTextStyle = require('./slide-text-style');
 const slideObjectsService = require('./slide-objects-service');
 const slideContent = require('./slide-content');
 const deckPptx = require('./deck-pptx');
+const officePassword = require('./office-password');
+const { writeWhole } = require('./video-service');
 const deckMotion = require('./deck-pptx-motion');
 const slideMaster = require('./slide-master');
 const shapeGeometry = require('./vendor/brightdesk-common-libs/shape-geometry');
@@ -693,11 +695,12 @@ function assertPresentationNotesLimit(slides) {
   }
 }
 
-async function openOfficeFile(filePath) {
+async function openOfficeFile(filePath, { password } = {}) {
   const ext = path.extname(filePath).toLowerCase();
   const stat = await fs.stat(filePath);
   if (stat.size > 50 * 1024 * 1024) throw new Error('This file is over the 50 MB import limit.');
-  const buffer = await fs.readFile(filePath);
+  let buffer = await fs.readFile(filePath);
+  if (officePassword.isLocked(buffer)) buffer = officePassword.unlock(buffer, password);
 
   let deckcraftNativeImport = null;
   let deckcraftNativeImportError = null;
@@ -810,7 +813,7 @@ async function openOfficeFile(filePath) {
       if (totalNotesBytes > MAX_PRESENTATION_NOTES_BYTES) throw new Error('The imported presentation speaker notes exceed the 1 MB total limit.');
       const ownFont = read.fontFamily ? { fontFamily: read.fontFamily } : {};
       if (read.isKnown) {
-        const { title, body, layout, textStyle, transition } = read;
+        const { title, body, layout, textStyle, transition, places, backdrop } = read;
         fallbackSlides.push({
           title,
           body,
@@ -819,6 +822,8 @@ async function openOfficeFile(filePath) {
           objects: importedObjects.objects,
           ...ownFont,
           ...(textStyle ? { textStyle } : {}),
+          ...(places ? { places } : {}),
+          ...(backdrop ? { backdrop } : {}),
           ...(transition ? { transition } : {}),
           ...read.pace,
           ...(read.comments ? { comments: read.comments } : {})
@@ -843,10 +848,14 @@ async function openOfficeFile(filePath) {
     for (const { made, link } of clicksRead) {
       const target = link.to === 'slide' && fallbackSlides[names.indexOf(link.part)];
       if (link.to !== 'slide') made.link = link;
-      else if (target) made.link = { to: 'slide', slide: target.id };
+      else if (target) {
+        const { part: _part, ...kept } = link;
+        made.link = { ...kept, slide: target.id };
+      }
     }
     const sections = await deckPptx.readSections(zip, names, fallbackSlides);
     const shows = await deckPptx.readShows(zip, names, fallbackSlides);
+    const showSetup = await deckPptx.readShowSetup(zip);
     let slides = fallbackSlides.length
       ? fallbackSlides
       : [{ title: 'Imported presentation', body: '', notes: '', layout: slidesService.DEFAULT_SLIDE_LAYOUT, objects: [] }];
@@ -895,6 +904,7 @@ async function openOfficeFile(filePath) {
       ...(design.master ? { master: design.master } : {}),
       ...(sections?.length ? { sections } : {}),
       ...(shows?.length ? { shows } : {}),
+      ...(Object.keys(showSetup || {}).length ? { showSetup } : {}),
       ...(Object.keys(pictures).length ? { pictures: slideContent.checkPictures(pictures) } : {}),
       warnings
     };
@@ -932,12 +942,14 @@ function htmlToBlocks(html) {
     .map(text => text.trim())
     .filter(Boolean);
 }
-async function exportOfficeFile(payload, filePath) {
+async function exportOfficeFile(payload, filePath, { password } = {}) {
+  // With a password, only the locked file is ever written to the disk.
+  const put = data => writeWhole(filePath, password ? officePassword.lock(Buffer.from(data), password) : data);
   const kind = payload.kind;
   const ext = path.extname(filePath).toLowerCase();
   if (ext === '.bdesk') {
     const project = validateProject(payload.project);
-    await fs.writeFile(filePath, JSON.stringify(project, null, 2));
+    await put(JSON.stringify(project, null, 2));
     return;
   }
   if (kind === 'pages' && ext === '.docx') {
@@ -983,7 +995,7 @@ async function exportOfficeFile(payload, filePath) {
     if (nativePresentation) {
       const nativeBytes = require('./deckcraft-native-service').exportPptx(nativePresentation);
       if (nativeBytes) {
-        await fs.writeFile(filePath, nativeBytes);
+        await put(nativeBytes);
         return;
       }
     }
@@ -1001,11 +1013,11 @@ async function exportOfficeFile(payload, filePath) {
     const written = [];
     for (const data of payload.slides || []) {
       const slide = pptx.addSlide({ masterName: masterFor(data) });
-      slide.background = { color: look.background.slice(1) };
+      slide.background = { color: (data.backdrop?.colour || look.background).slice(1) };
       const slideFontFamily = (!data.fontFamily && payload.master?.font) || slideTypography.getExportFontFamily(data);
       const objectsWritten = [];
       let partsWritten = 0;
-      const layout = slidesService.getSlideLayoutDefinition(data.layout || slidesService.DEFAULT_SLIDE_LAYOUT);
+      const layout = slidesService.getLayoutOf(data);
       for (const part of ['title', 'body']) {
         const { hidden, ...place } = layout[part];
         if (hidden) continue;
@@ -1038,7 +1050,7 @@ async function exportOfficeFile(payload, filePath) {
       if (speakerNotes.length) slide.addNotes(speakerNotes);
     }
     assertPresentationNotesLimit(payload.slides || []);
-    await fs.writeFile(filePath, await deckPptx.finish(await pptx.write({ outputType: 'nodebuffer' }), written, payload.sections, payload.shows));
+    await put(await deckPptx.finish(await pptx.write({ outputType: 'nodebuffer' }), written, payload.sections, payload.shows, payload.showSetup));
     return;
   }
   if (kind === 'pages' && ext === '.html') {

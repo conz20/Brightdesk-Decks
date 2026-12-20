@@ -107,7 +107,9 @@
   }
   async function insertVideo() {
     const [file] = await pickFiles('video/mp4,video/webm');
-    if (!file) return;
+    if (file) await addVideo(file);
+  }
+  async function addVideo(file) {
     say('Reading the video…');
     try {
       const { data, poster, width, height } = await library.prepareVideo(file);
@@ -270,6 +272,10 @@
   function startEditing(id, cellAt = 0) {
     finishEditing();
     const item = slideNow().objects.find(object => object.id === id);
+    if (item?.type === 'wordart' || item?.type === 'equation') {
+      window.BrightdeskDeckWords.edit(item);
+      return;
+    }
     if (item?.type === 'chart' || item?.type === 'diagram') {
       if (item.type === 'chart') chartDialog(item);
       else window.BrightdeskDeckDiagrams.openDialog(item);
@@ -437,16 +443,15 @@
   function colourMenu(button, caption, key, none) {
     const item = selectedSlideObject();
     const choices = [...(none ? [[none, null]] : []), ...COLOURS, ...(key === 'fill' ? SOFT : [['Black', '#1F1F24']])];
-    frame().menu(
-      button,
-      caption,
-      choices.map(([name, value]) => ({
+    frame().menu(button, caption, [
+      ...choices.map(([name, value]) => ({
         caption: name,
         swatch: value || '',
         current: item[key] === value,
         pick: () => set({ [key]: value })
-      }))
-    );
+      })),
+      ...window.BrightdeskDeckWords.moreColours(value => set({ [key]: value }), item[key])
+    ]);
   }
   function addSize(place, item) {
     frame().choice(place, {
@@ -538,14 +543,18 @@
       });
       tool(ends, { icon: 'forward', caption: 'At the end', size: 'small', pressed: item.endArrow === true, action: () => set({ endArrow: !item.endArrow }) });
     },
-    picture(toolbar) {
+    picture(toolbar, item) {
       const change = frame().group(toolbar, 'Picture');
       frame().large(change, 'picture', 'Change picture', () => void replacePicture());
       frame().large(change, 'crop', 'Crop', window.BrightdeskDeckExtras.cropDialog, { hint: 'Cut off parts of the picture, or put it in a shape' });
+      frame().large(change, 'cutout', 'Remove background', () => void window.BrightdeskDeckPicturesWindow.cutoutDialog(item), {
+        hint: 'Take out what is behind a person or thing, on this computer'
+      });
       fillSlide(change);
       addDescribe(toolbar);
     },
-    video(toolbar) {
+    video(toolbar, item) {
+      window.BrightdeskDeckFilm.trimTool(toolbar, item);
       fillSlide(frame().group(toolbar, 'Video'));
       addDescribe(toolbar);
     },
@@ -553,8 +562,20 @@
       window.BrightdeskDeckDiagrams.diagramTab(toolbar, item, colourMenu);
       addDescribe(toolbar);
     },
+    wordart(toolbar, item) {
+      window.BrightdeskDeckWords.wordArtTab(toolbar, item, { colourMenu, weightMenu, addSize });
+    },
+    equation(toolbar, item) {
+      window.BrightdeskDeckWords.equationTab(toolbar, item, { colourMenu, addSize });
+      addDescribe(toolbar);
+    },
+    camera(toolbar, item) {
+      window.BrightdeskDeckFilm.cameraTab(toolbar, item);
+      fillSlide(frame().group(toolbar, 'Place'));
+    },
     sound(toolbar, item) {
       window.BrightdeskDeckMedia.soundTab(toolbar, item);
+      window.BrightdeskDeckFilm.trimTool(toolbar, item);
       addDescribe(toolbar);
     },
     text(toolbar, item) {
@@ -676,27 +697,55 @@
     picture: 'Picture Format',
     video: 'Video Format',
     sound: 'Sound Format',
+    camera: 'Camera',
     text: 'Text Box',
     table: 'Table Design',
     chart: 'Chart Design',
     diagram: 'Diagram Design',
+    wordart: 'WordArt',
+    equation: 'Equation',
     connector: 'Line Format'
   };
 
   function addInsertTools(toolbar) {
     const { group, large } = frame();
     large(group(toolbar, 'Tables'), 'table', 'Table', tableDialog);
-    large(group(toolbar, 'Images'), 'picture', 'Pictures', () => void insertPictures());
+    const images = group(toolbar, 'Images');
+    large(
+      images,
+      'picture',
+      'Pictures',
+      button =>
+        frame().menu(button, 'Pictures', [
+          { caption: 'From this computer…', pick: () => void insertPictures() },
+          { caption: 'Photo album…', pick: () => window.BrightdeskDeckPicturesWindow.albumDialog() }
+        ]),
+      { menu: true }
+    );
     const drawn = group(toolbar, 'Charts and diagrams');
     large(drawn, 'chart', 'Chart', () => chartDialog(null));
     large(drawn, 'groupItems', 'Diagram', () => window.BrightdeskDeckDiagrams.openDialog(null), {
       hint: 'Steps, cycles, organisation charts and more, made from a list'
     });
-    large(group(toolbar, 'Text'), 'textBox', 'Text box', insertTextBox);
-    window.BrightdeskDeckExtras.addLinkTool(group(toolbar, 'Links'));
+    const words = group(toolbar, 'Text');
+    large(words, 'textBox', 'Text box', insertTextBox);
+    window.BrightdeskDeckWords.addInsertTools(words, images);
+    const linked = group(toolbar, 'Links');
+    window.BrightdeskDeckZoom.addInsertTool(linked);
+    window.BrightdeskDeckExtras.addLinkTool(linked);
     large(group(toolbar, 'Comments'), 'comment', 'Comment', window.BrightdeskDeckExtras.startComment);
     const media = group(toolbar, 'Media');
-    large(media, 'play', 'Video', () => void insertVideo());
+    large(
+      media,
+      'play',
+      'Video',
+      button =>
+        frame().menu(button, 'Video', [
+          { caption: 'Video from this computer…', pick: () => void insertVideo() },
+          { caption: 'Record the screen…', pick: () => void window.BrightdeskDeckFilm.recordScreen() }
+        ]),
+      { menu: true }
+    );
     large(
       media,
       'speak',
@@ -708,6 +757,7 @@
         ]),
       { menu: true }
     );
+    large(media, 'camera', 'Camera', () => void put('camera'), { hint: 'Shows your camera on this slide while you present' });
   }
 
   window.BrightdeskDeckTools = Object.freeze({
@@ -717,9 +767,11 @@
     collect,
     takePictures,
     tabs,
+    readPicture,
     tabName: item => NAMES[item?.type] || 'Shape Format',
     addInsertTools,
     addPictures,
+    addVideo,
     put,
     pickFiles,
     // Puts the data of a sound away and answers with its name.

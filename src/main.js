@@ -20,12 +20,14 @@ const fs = require('node:fs/promises');
 const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension } = require('./file-service');
 const { BUILTIN_LANGUAGES, validateLanguagePack, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
+const { createVoiceManagerHost } = require('@brightdesk/voice/electron/voice-manager');
 const { getUpdaterPreferences } = require('./update-policy');
 const { preparePresentation, prepareAudiencePresentation } = require('./presentation-session');
-const { follow: followLink } = require('./slide-links');
-const { advance: advanceShow } = require('./slide-motion');
+const { advance: advanceShow, follow: followLink } = require('./show-path');
+const showInk = require('./show-ink');
 const { createPace } = require('./show-timing');
 const { createVideoService, writeWhole } = require('./video-service');
+const { createCapture } = require('./decks-capture');
 let mainWindow;
 let agreementWindow;
 let presenterWindow;
@@ -40,6 +42,7 @@ const updatePublishingConfigured = Array.isArray(packageConfig.build?.publish) &
 let updateCheckInProgress = false;
 let lastUpdateCheckAt = 0;
 let dictionaryService;
+let voiceManagerHost;
 const standaloneAppNames = {
   pages: 'Pages', sheets: 'Sheets', slides: 'Decks', notes: 'Notes',
   database: 'Database', forms: 'Forms', lists: 'Lists', planner: 'Planner',
@@ -52,7 +55,14 @@ if (standaloneAppId && !supportedStandaloneApps.has(standaloneAppId)) {
 }
 
 function sendUpdateState(state) { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('updates:state', state); }
-const desktopFrame = standaloneAppId === 'slides' ? createDesktopFrame({ electron, productName: 'Brightdesk Decks', accent: '#b24a00' }) : null;
+// The camera is only for the slide show, and only while the slide that is shown has one.
+const capture = standaloneAppId === 'slides' ? createCapture({
+  electron,
+  getMain: () => mainWindow,
+  getAudience: () => audienceWindow,
+  hasCamera: () => Boolean(presentationState?.slides[presentationState.current]?.objects?.some(item => item.type === 'camera'))
+}) : null;
+const desktopFrame = standaloneAppId === 'slides' ? createDesktopFrame({ electron, productName: 'Brightdesk Decks', accent: '#b24a00', also: capture.permits }) : null;
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1440, height: 920, minWidth: 980, minHeight: 680,
@@ -76,7 +86,7 @@ function isPresentationSender(event) {
 function broadcastPresentation() {
   if (!presentationState) return;
   // The windows keep the pictures they were given at the start.
-  const { pictures: _pictures, ...state } = presentationState;
+  const { pictures: _pictures, ink: _ink, ...state } = presentationState;
   const snapshot = structuredClone(state);
   if (presenterWindow && !presenterWindow.isDestroyed()) {
     presenterWindow.webContents.send('presentation:update', snapshot);
@@ -86,6 +96,14 @@ function broadcastPresentation() {
   }
 }
 
+// Gives both windows, or only the other one, what is drawn or said right now.
+function sendPart(part, { except } = {}) {
+  for (const window of [presenterWindow, audienceWindow]) {
+    if (window && !window.isDestroyed() && window.webContents !== except) window.webContents.send('presentation:part', part);
+  }
+}
+const sendInk = () => sendPart({ strokes: presentationState.ink?.[presentationState.current] || [] });
+
 // The show is at a new slide or effect. Timings are written down, and the next step is planned.
 function notePresentationPlace() {
   presentationPace?.at(presentationState);
@@ -93,15 +111,21 @@ function notePresentationPlace() {
 }
 function movePresentation(control) {
   if (!presentationState) return;
-  Object.assign(presentationState, advanceShow(presentationState, presentationState.slides, control));
+  goInPresentation(advanceShow(presentationState, presentationState.slides, control, { loop: presentationState.setup?.loop }));
+}
+function goInPresentation(place) {
+  const was = presentationState.current;
+  Object.assign(presentationState, place);
   broadcastPresentation();
+  if (was !== presentationState.current) sendInk();
   notePresentationPlace();
 }
 
 function endPresentation() {
   if (closingPresentation || !presentationState) return;
   closingPresentation = true;
-  const { current: finalIndex, mode } = presentationState;
+  const { current: finalIndex, mode, ink = {}, slides } = presentationState;
+  const drawn = Object.entries(ink).filter(([, strokes]) => strokes.length).map(([index, strokes]) => ({ slide: slides[index].id, strokes }));
   const timings = presentationPace?.finish() || [];
   presentationPace = null;
   presentationState = null;
@@ -117,7 +141,7 @@ function endPresentation() {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.show();
     mainWindow.focus();
-    mainWindow.webContents.send('presentation:ended', { current: finalIndex, mode, timings });
+    mainWindow.webContents.send('presentation:ended', { current: finalIndex, mode, timings, drawn });
   }
 }
 
@@ -157,7 +181,16 @@ async function createPresentationWindows(snapshot, sessionId) {
     audienceBounds = { x: p.x + split, y: p.y, width: p.width - split, height: p.height };
   }
 
-  presenterWindow = new BrowserWindow({
+  // Reading view is one ordinary window, with the slide as large as the window allows.
+  const isReading = snapshot.setup?.reading === true;
+  if (isReading) {
+    const { workArea } = primary;
+    const width = Math.min(1180, Math.round(workArea.width * 0.8));
+    const height = Math.min(workArea.height, Math.round((width * 9) / 16) + 80);
+    audienceBounds = { x: workArea.x + Math.round((workArea.width - width) / 2), y: workArea.y + Math.round((workArea.height - height) / 2), width, height };
+  }
+
+  presenterWindow = isReading ? null : new BrowserWindow({
     x: presenterBounds.x, y: presenterBounds.y,
     width: presenterBounds.width, height: presenterBounds.height,
     minWidth: 440, minHeight: 520,
@@ -174,7 +207,7 @@ async function createPresentationWindows(snapshot, sessionId) {
     x: audienceBounds.x, y: audienceBounds.y,
     width: audienceBounds.width, height: audienceBounds.height,
     minWidth: 360, minHeight: 260,
-    title: 'Brightdesk Decks — Slide Show',
+    title: isReading ? `${snapshot.title} — Brightdesk Decks` : 'Brightdesk Decks — Slide Show',
     backgroundColor: '#0b0c13',
     autoHideMenuBar: true,
     show: false,
@@ -186,23 +219,23 @@ async function createPresentationWindows(snapshot, sessionId) {
 
   const presenter = presenterWindow;
   const audience = audienceWindow;
-  attachPresentationWindowLifecycle(presenter, sessionId);
+  if (presenter) attachPresentationWindowLifecycle(presenter, sessionId);
   attachPresentationWindowLifecycle(audience, sessionId);
   await Promise.all([
-    presenter.loadFile(path.join(__dirname, 'presenter.html')),
+    presenter?.loadFile(path.join(__dirname, 'presenter.html')),
     audience.loadFile(path.join(__dirname, 'audience.html'))
   ]);
-  if (!presentationState || presenter.isDestroyed() || audience.isDestroyed()) {
+  if (!presentationState || presenter?.isDestroyed() || audience.isDestroyed()) {
     throw new Error('The presentation windows could not be started.');
   }
 
-  presenter.webContents.send('presentation:init', structuredClone(snapshot));
+  presenter?.webContents.send('presentation:init', structuredClone(snapshot));
   audience.webContents.send('presentation:init', prepareAudiencePresentation(snapshot));
-  presenter.show();
+  presenter?.show();
   audience.show();
-  if (audienceDisplay) audience.setFullScreen(true);
+  if (audienceDisplay && !isReading) audience.setFullScreen(true);
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.hide();
-  presenter.focus();
+  (presenter || audience).focus();
 
   return { ok: true, displayMode: audienceDisplay ? 'extended-display' : 'side-by-side' };
 }
@@ -220,7 +253,7 @@ ipcMain.handle('presentation:start', async (event, payload) => {
   try {
     const started = await createPresentationWindows(snapshot, sessionId);
     if (started.ok && presentationState) {
-      presentationPace = createPace({ slides: snapshot.slides, useTimings: mode === 'show', goOn: () => movePresentation({ action: 'next' }) });
+      presentationPace = createPace({ slides: snapshot.slides, useTimings: mode === 'show', loop: snapshot.setup?.loop, goOn: () => movePresentation({ action: 'next' }) });
       notePresentationPlace();
     }
     return started;
@@ -234,17 +267,34 @@ ipcMain.on('presentation:control', (event, control) => {
   if (!isPresentationSender(event) || !presentationState) return;
   try {
     if (control?.action === 'link') {
-      const does = followLink(presentationState.slides, presentationState.current, control.index);
+      const does = followLink(presentationState, presentationState.slides, control.index);
       // Decks does not go online by itself, so the address is shown to copy.
       if (does?.open) event.sender.send('presentation:address', does.open);
       if (does?.end) endPresentation();
-      if (does?.goTo === undefined) return;
-      control = { action: 'goTo', index: does.goTo };
+      if (!does?.place) return;
+      goInPresentation(does.place);
+      return;
+    }
+    if (control?.action === 'ink') {
+      presentationState.ink = showInk.change(presentationState.ink || {}, presentationState.current, control);
+      const strokes = presentationState.ink[presentationState.current];
+      sendPart({ strokes }, { except: event.sender });
+      return;
+    }
+    if (control?.action === 'laser') {
+      sendPart({ laser: showInk.readLaser(control.at) }, { except: event.sender });
+      return;
     }
     movePresentation(control);
   } catch {
     // Ignore malformed presentation controls from an isolated renderer.
   }
+});
+
+// Subtitles come from the main window, where the words are written down.
+ipcMain.on('presentation:say', (event, words) => {
+  if (!senderIsMain(event) || !presentationState || typeof words?.text !== 'string') return;
+  sendPart({ words: { text: words.text.slice(0, 500), place: words.place === 'top' ? 'top' : 'bottom' } });
 });
 
 ipcMain.on('presentation:end', event => {
@@ -470,9 +520,27 @@ ipcMain.handle('file:open', async event => {
     filters: [{ name: 'Office files', extensions: ['docx','xlsx','xlsm','csv','tsv','pptx','ppt','pps','txt','md','html','bdesk'] }, { name: 'All files', extensions: ['*'] }]
   });
   if (result.canceled || !result.filePaths[0]) return null;
-  return openOfficeFile(result.filePaths[0]);
+  return openChosen(result.filePaths[0]);
 });
-ipcMain.handle('file:export', async (event, payload) => {
+// A file with a password stays chosen until the right password is given, or another file is opened.
+let lockedFile = null;
+async function openChosen(filePath, password) {
+  lockedFile = null;
+  try {
+    return await openOfficeFile(filePath, { password });
+  } catch (error) {
+    if (!['NEEDS_PASSWORD', 'WRONG_PASSWORD'].includes(error.code)) throw error;
+    lockedFile = filePath;
+    return { locked: true, name: path.basename(filePath), wrong: error.code === 'WRONG_PASSWORD' };
+  }
+}
+ipcMain.handle('file:unlock', (event, password) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!lockedFile) throw new Error('Choose the file again.');
+  return openChosen(lockedFile, String(password ?? ''));
+});
+const readPassword = value => (typeof value === 'string' && value ? { password: value } : {});
+ipcMain.handle('file:export', async (event, payload, password) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   if (!payload || !['pages','sheets','slides','notes'].includes(payload.kind)) throw new Error('Unsupported export request.');
   const filters = {
@@ -484,7 +552,7 @@ ipcMain.handle('file:export', async (event, payload) => {
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(payload.title), filters });
   if (result.canceled || !result.filePath) return { canceled: true };
   const filePath = ensureExtension(result.filePath, filters[0]?.extensions?.[0]);
-  await exportOfficeFile(payload, filePath);
+  await exportOfficeFile(payload, filePath, readPassword(password));
   return { canceled: false, filePath };
 });
 ipcMain.handle('decks:handouts', async (event, handouts) => {
@@ -525,18 +593,18 @@ ipcMain.handle('decks:video-cancel', event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   videoService?.cancel();
 });
-ipcMain.handle('project:save', async (event, project) => {
+ipcMain.handle('project:save', async (event, project, password) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(project?.title || 'Brightdesk project') + '.bdesk', filters: [{ name: 'Brightdesk project', extensions: ['bdesk'] }] });
   if (result.canceled || !result.filePath) return { canceled: true };
   const filePath = ensureExtension(result.filePath, 'bdesk');
-  await exportOfficeFile({ project }, filePath); return { canceled: false, filePath };
+  await exportOfficeFile({ project }, filePath, readPassword(password)); return { canceled: false, filePath };
 });
 ipcMain.handle('project:open', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const result = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'Brightdesk project', extensions: ['bdesk'] }] });
   if (result.canceled || !result.filePaths[0]) return null;
-  return openOfficeFile(result.filePaths[0]);
+  return openChosen(result.filePaths[0]);
 });
 ipcMain.handle('file:pdf', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
@@ -550,5 +618,11 @@ ipcMain.handle('updates:check', async event => { if (!senderIsMain(event)) throw
 ipcMain.handle('updates:download', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; await autoUpdater.downloadUpdate(); return { ok: true }; });
 ipcMain.handle('updates:install', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; autoUpdater.quitAndInstall(); return { ok: true }; });
 
-app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); dictionaryService = new DictionaryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
+app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); dictionaryService = new DictionaryService(app.getPath('userData')); voiceManagerHost = createVoiceManagerHost({
+  electron,
+  productName: 'Brightdesk Decks',
+  getMainWindow: () => mainWindow
+});
+Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
+app.on('before-quit', () => { void voiceManagerHost?.dispose(); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

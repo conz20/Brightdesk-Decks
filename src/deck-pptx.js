@@ -66,6 +66,10 @@ function addChart(slide, pptx, item, place, { ink, fontFace }) {
   });
 }
 
+const equations = require('./equations.js');
+const slidePlaces = require('./slide-places.js');
+const slideLooks = require('./slide-looks.js');
+const plainWords = words => words.replace(/&(lt|gt|quot|apos|amp);/g, (_, name) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[name]);
 const isDark = colour => [1, 3, 5].reduce((sum, place, index) => sum + parseInt(colour.slice(place, place + 2), 16) * [0.299, 0.587, 0.114][index], 0) < 140;
 const WRITE = {
   // Only its place is written here. The diagram itself is put there when the file is finished.
@@ -99,6 +103,41 @@ const WRITE = {
       );
   },
   drawn: (...given) => WRITE.form(...given),
+  // The bends, colours and edges of the letters are written when the file is finished.
+  wordart(slide, pptx, item, place, { fontFace }) {
+    slide.addText(
+      item.text.split('\n').map((text, index, all) => ({ text, options: { breakLine: index < all.length - 1 } })),
+      {
+        ...place,
+        rotate: item.rotation,
+        objectName: item.label,
+        align: 'center',
+        valign: 'middle',
+        margin: 0,
+        fontFace: item.font || fontFace,
+        fontSize: item.size,
+        bold: item.bold,
+        italic: item.italic,
+        color: hex(item.fill || item.stroke)
+      }
+    );
+  },
+  equation(slide, pptx, item, place, { ink }) {
+    slide.addText(item.words, {
+      ...place,
+      rotate: item.rotation,
+      objectName: `${extras.EQUATION_NAME}${item.words}`,
+      altText: item.label,
+      align: 'center',
+      valign: 'middle',
+      margin: 0,
+      fontFace: 'Cambria Math',
+      fontSize: item.size,
+      color: item.colour ? hex(item.colour) : ink
+    });
+  },
+  // PowerPoint keeps its camera in a way of its own, so its place stays empty there.
+  camera: () => false,
   picture(slide, pptx, item, place, { pictures }) {
     if (!pictures[item.picture]) return false;
     slide.addImage({
@@ -190,9 +229,33 @@ const nameSounds = (xml, ids) =>
     ids.has(/<p:cNvPr id="(\d+)"/.exec(picture)?.[1]) ? picture.replace('<a:videoFile', '<a:audioFile') : picture
   );
 
+// How much is left out at the start and the end, in thousandths of a second.
+const writeParts = (xml, objects, idOf) => {
+  const cuts = new Map(objects.filter(item => item.skip || item.cut).map(item => [String(idOf(item)), item]));
+  if (!cuts.size) return xml;
+  return xml.replace(/<p:pic>[^]*?<\/p:pic>/g, picture => {
+    const item = cuts.get(/<p:cNvPr id="(\d+)"/.exec(picture)?.[1]);
+    if (!item) return picture;
+    const names = [item.skip ? ` st="${Math.round(item.skip * 1000)}"` : '', item.cut ? ` end="${Math.round(item.cut * 1000)}"` : ''].join('');
+    return picture.replace(/<p14:media ([^>]*)\/>/, (_, about) => `<p14:media ${about}><p14:trim${names}/></p14:media>`);
+  });
+};
+// Every picture with a part left out, by its number.
+function readParts(xml) {
+  const found = new Map();
+  for (const [picture] of xml.matchAll(/<p:pic>[^]*?<\/p:pic>/g)) {
+    const [, about] = /<p14:trim\b([^>]*)>/.exec(picture) || [];
+    if (about === undefined) continue;
+    const read = name => Number(new RegExp(`\\b${name}="([\\d.]+)"`).exec(about)?.[1] || 0) / 1000;
+    const part = { ...(read('st') ? { skip: read('st') } : {}), ...(read('end') ? { cut: read('end') } : {}) };
+    found.set(/<p:cNvPr id="(\d+)"/.exec(picture)?.[1], part);
+  }
+  return found;
+}
+
 // PptxGenJS leaves an empty value where a chart has a gap, and PowerPoint asks to repair that.
 // Transitions and effects are added here too, because PptxGenJS has neither.
-async function finish(data, written = [], sections = undefined, shows = undefined) {
+async function finish(data, written = [], sections = undefined, shows = undefined, setup = undefined) {
   const zip = await JSZip.loadAsync(data);
   const types = await zip.file('[Content_Types].xml').async('string');
   zip.file('[Content_Types].xml', types.replaceAll('"audio/mp3"', '"audio/mpeg"').replaceAll('"audio/m4a"', '"audio/mp4"'));
@@ -208,7 +271,9 @@ async function finish(data, written = [], sections = undefined, shows = undefine
     const idOf = item => (objects.includes(item.id) ? 2 + parts + objects.indexOf(item.id) : null);
     const slides = written.map(one => one.slide);
     const sounds = new Set([...(slide.objects || []).filter(item => item.type === 'sound').map(idOf), idOf({ id: 'voice' })].map(String));
-    zip.file(name, extras.writeThings(nameSounds(xml, sounds), { slide, slides, idOf, relate: rels.add }));
+    const own = slide.backdrop?.gradient;
+    const ready = own ? xml.replace(/<p:bg>[^]*?<\/p:bg>/, () => `<p:bg><p:bgPr>${slideLooks.fillXml({ gradient: own })}<a:effectLst/></p:bgPr></p:bg>`) : xml;
+    zip.file(name, extras.writeThings(writeParts(nameSounds(ready, sounds), slide.objects || [], idOf), { slide, slides, idOf, relate: rels.add }));
     rels.save();
   }
   await extras.addComments(
@@ -225,6 +290,7 @@ async function finish(data, written = [], sections = undefined, shows = undefine
     written.map(one => one.slide),
     shows
   );
+  await extras.addSetup(zip, setup);
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
 
@@ -268,6 +334,16 @@ function lookOf(body) {
   if (lines['a:buAutoNum']) look.list = 'number';
   else if (lines['a:buChar']) look.list = 'bullet';
   return look;
+}
+// A slide can have a background of its own: one colour, or colours that go over into each other.
+function readBackdrop(xml, usual) {
+  const [, inside] = /<p:bgPr[^>]*>([^]*?)<\/p:bgPr>/.exec(xml) || [];
+  if (!inside) return null;
+  const parts = parse(`<bg xmlns:a="a">${inside}</bg>`).bg;
+  const { gradient } = slideLooks.readXml(parts, colourOf);
+  if (gradient) return { gradient };
+  const colour = colourOf(parts['a:solidFill']);
+  return colour && colour.toUpperCase() !== usual.toUpperCase() ? { colour: colour.toUpperCase() } : null;
 }
 // Only what differs from the slide layout is kept with a slide.
 function ownLook(look, part, layout, { background, ink, titleInk }) {
@@ -503,6 +579,7 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
   const look = slideMaster.lookOf(design?.master, design?.theme || 'paper');
   const effects = deckMotion.readEffects(given);
   const sounds = deckMotion.readSounds(given);
+  const parts = readParts(given);
   const timing = deckMotion.readTiming(given);
   let voice = null;
   const effectAt = new Map();
@@ -525,6 +602,7 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
   const found = [];
   let skipped = 0;
   const places = {};
+  const spots = {};
   const shapesOnly = [];
   let isKnown = false;
   let layout = null;
@@ -555,11 +633,24 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
       else if (kind === 'ctrTitle') layout = 'title-slide';
       if (!role) continue;
       const words = linesOf(body);
+      if (words.trim() && !spots[role] && at(shape, 'p:spPr', 'a:xfrm', 'a:off') !== undefined) spots[role] = readTransform(shape['p:spPr'], slideSize);
       if (words.trim()) fonts[role] ??= fontOf(body, fontDesign, role);
       places[role] = places[role] ? { ...places[role], words: `${places[role].words}\n${words}` } : { words, look: lookOf(body) };
       continue;
     }
     const words = linesOf(body);
+    const equation = name.startsWith(extras.EQUATION_NAME) && plainWords(name.slice(extras.EQUATION_NAME.length));
+    if (equation && equations.isGood(equation)) {
+      const { size = 32, colour = null } = lookOf(body);
+      add(id, 'equation', readTransform(shape['p:spPr'], slideSize), { words: equation, size, colour: colour === look.ink ? null : colour, label: 'Equation' });
+      continue;
+    }
+    const art = extras.readWordArt(body, words, colourOf);
+    if (art) {
+      const font = fontOf(body, fontDesign, 'box');
+      add(id, 'wordart', readTransform(shape['p:spPr'], slideSize), { ...art, ...(font ? { font } : {}), label: name || 'WordArt' });
+      continue;
+    }
     const preset = at(shape, 'p:spPr', 'a:prstGeom', '@_prst');
     const ready = extras.formOfName(name) || (words.trim() || !KNOWN_SHAPES.has(preset) ? extras.formOfPreset(preset) : null);
     // The spot of a shape in the file is its number here, so its outline can be read in the right order.
@@ -632,10 +723,20 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
       const { isVoice, ...how } = sounds.get(at(item, 'p:nvPicPr', 'p:cNvPr').number) || { auto: false };
       if (isVoice) voice = sound;
       else
-        add(id, 'sound', transform, { sound, auto: false, loop: false, across: false, hide: false, ...how, label: (words || name || 'Sound').slice(0, 500) });
+        add(id, 'sound', transform, {
+          sound,
+          auto: false,
+          loop: false,
+          across: false,
+          hide: false,
+          ...how,
+          ...parts.get(at(item, 'p:nvPicPr', 'p:cNvPr').number),
+          label: (words || name || 'Sound').slice(0, 500)
+        });
     } else if (video)
       add(id, 'video', transform, {
         video,
+        ...parts.get(at(item, 'p:nvPicPr', 'p:cNvPr').number),
         ...(image ? { poster: image } : {}),
         label: name || 'Video'
       });
@@ -730,8 +831,13 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
   if (!isKnown) return { found, skipped, isKnown, fontFamily, comments, pace };
   if (!slidesService.SLIDE_LAYOUTS.includes(layout)) layout = places.body ? 'title-and-content' : places.title ? 'title-only' : 'blank';
   const style = {};
+  const ownPlaces = {};
+  const backdrop = readBackdrop(xml, look.background);
   for (const role of ['title', 'body']) {
     if (!places[role]) continue;
+    const spot = spots[role] && slidePlaces.placeOf({ x: spots[role].x / 96, y: spots[role].y / 96, w: spots[role].width / 96, h: spots[role].height / 96 });
+    const usual = slidesService.getSlideLayoutDefinition(layout)[role];
+    if (spot && !usual.hidden && slidePlaces.isPlace(spot) && !slidePlaces.isSame(spot, slidePlaces.placeOf(usual))) ownPlaces[role] = spot;
     const own = ownLook(places[role].look, role, layout, look);
     if (fonts[role] && fonts[role] !== font) own.font = fonts[role];
     if (Object.keys(own).length) style[role] = own;
@@ -747,6 +853,8 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
     title: places.title?.words || '',
     body: places.body?.words || '',
     ...(transition ? { transition } : {}),
+    ...(Object.keys(ownPlaces).length ? { places: ownPlaces } : {}),
+    ...(backdrop ? { backdrop } : {}),
     ...(Object.keys(style).length ? { textStyle: style } : {})
   };
 }
@@ -759,9 +867,11 @@ const readSections = (zip, names, slides) => extras.readSections(zip, names, sli
 
 const readShows = (zip, names, slides) => extras.readShows(zip, names, slides, { parse, readTargets });
 
+const readShowSetup = zip => extras.readShowSetup(zip, { parse });
+
 // The voice recorded for a slide. It lies in the corner, out of sight in the show.
 function addVoice(slide, pptx, voice, pictures) {
   return WRITE.sound(slide, pptx, { sound: voice, label: 'Brightdesk recording' }, { x: 12.75, y: 6.95, w: 0.45, h: 0.45 }, { pictures });
 }
 
-module.exports = { nameOf, partName, addContent, addVoice, finish, readSlide, readDesign, readSections, readShows, joinLines: extras.joinLines };
+module.exports = { nameOf, partName, addContent, addVoice, finish, readSlide, readDesign, readSections, readShows, readShowSetup, joinLines: extras.joinLines };
