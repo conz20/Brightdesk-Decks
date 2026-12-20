@@ -33,7 +33,8 @@
   const copyOf = stage => {
     const copy = stage.cloneNode(true);
     copy.removeAttribute('id');
-    copy.querySelectorAll('[id]').forEach(item => item.removeAttribute('id'));
+    // The gradients of shapes are found by their name.
+    copy.querySelectorAll('[id]:not(defs *)').forEach(item => item.removeAttribute('id'));
     copy.setAttribute('aria-hidden', 'true');
     copy.inert = true;
     return copy;
@@ -63,7 +64,7 @@
         `translate(${x}px, ${y}px) translate(${width / 2}px, ${height / 2}px) rotate(${rotation}deg) scale(${width / item.width}, ${height / item.height}) translate(${-item.width / 2}px, ${-item.height / 2}px)`;
       group.style.transformOrigin = '0 0';
       play(group, [{ transform: placed(match.item) }, { transform: placed(item) }]);
-      if (item.fill && match.item.fill && item.fill !== match.item.fill && !['text'].includes(item.type))
+      if (item.fill && match.item.fill && item.fill !== match.item.fill && !item.gradient && !match.item.gradient && !['text'].includes(item.type))
         play(group.querySelector('path'), [{ fill: match.item.fill }, { fill: item.fill }]);
     });
     for (const name of ['.slide-show-text', '.slide-title', '.slide-body']) {

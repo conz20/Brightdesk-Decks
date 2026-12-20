@@ -545,6 +545,27 @@
     ])
   };
 
+  // Buttons for a slide show. The sign on each was drawn for Brightdesk.
+  const button = (...lines) => ({ d: rect(0, 0, 100, 100), ...(lines.length ? { more: lines.join('') } : {}) });
+  const left = (x, width) => poly([x + width, 26], [x, 50], [x + width, 74]);
+  const ACTIONS = {
+    'Button: previous': button(left(33, 32)),
+    'Button: next': button(mirror(left(33, 32))),
+    'Button: first': button(left(40, 32), way([30, 26], [30, 74])),
+    'Button: last': button(mirror(left(40, 32) + way([30, 26], [30, 74]))),
+    'Button: home': button(way([22, 50], [50, 24], [78, 50]), way([30, 44], [30, 76], [44, 76], [44, 58], [56, 58], [56, 76], [70, 76], [70, 44])),
+    'Button: return': button(way([38, 26], [24, 40], [38, 54]), `M24 40L60 40${bend(60, 57, 17, 17, -90, 90)}L38 74`),
+    'Button: information': button(oval(50, 50, 27), way([50, 46], [50, 64]), oval(50, 37, 1)),
+    'Button: help': button(oval(50, 50, 27), `M41 43${bend(50, 43, 9, 9, 180, 405)}L50 56L50 59`, oval(50, 66, 1)),
+    'Button: document': button(way([34, 24], [56, 24], [68, 36], [68, 76], [34, 76], [34, 24]), way([56, 24], [56, 36], [68, 36])),
+    'Button: sound': button(
+      poly([26, 42], [37, 42], [50, 30], [50, 70], [37, 58], [26, 58]),
+      `M${at(spot(50, 50, 13, 13, -45))}${bend(50, 50, 13, 13, -45, 45)}M${at(spot(50, 50, 25, 25, -45))}${bend(50, 50, 25, 25, -45, 45)}`
+    ),
+    'Button: video': button(rect(24, 34, 36, 32), poly([60, 46], [76, 36], [76, 64], [60, 54])),
+    'Button: blank': button()
+  };
+
   const GROUPS = {
     Lines: LINES,
     Rectangles: RECTANGLES,
@@ -553,7 +574,8 @@
     'Number signs': SIGNS,
     Flowchart: FLOW,
     'Stars and banners': STARS,
-    Callouts: CALLOUTS
+    Callouts: CALLOUTS,
+    'Action buttons': ACTIONS
   };
   const all = new Map(
     Object.entries(GROUPS).flatMap(([group, shapes]) => Object.entries(shapes).map(([name, shape]) => [name, Object.freeze({ name, group, ...shape })]))

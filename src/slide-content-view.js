@@ -7,6 +7,7 @@
   const content = window.BrightdeskSlideContent;
   const charts = window.BrightdeskSheetCharts;
   const library = window.BrightdeskShapeLibrary;
+  const looks = window.BrightdeskSlideLooks;
   const isDark = colour => [1, 3, 5].reduce((sum, at, index) => sum + parseInt(colour.slice(at, at + 2), 16) * [0.299, 0.587, 0.114][index], 0) < 140;
   let readPicture = () => undefined;
 
@@ -74,15 +75,21 @@
 
   const DRAW = {
     form(object) {
-      const { d, more, open } = library.pathsOf(object.form, object.width, object.height, object.strokeWidth);
+      const { d, more, open } =
+        object.type === 'drawn'
+          ? { d: window.BrightdeskSlideOutlines.pathsOf(object.way, object.width, object.height), open: object.open }
+          : library.pathsOf(object.form, object.width, object.height, object.strokeWidth);
+      const seen = 1 - (object.clear || 0) / 100;
       const look = {
         stroke: object.strokeWidth ? object.stroke : 'none',
         'stroke-width': object.strokeWidth,
         'stroke-linejoin': 'round',
-        'stroke-linecap': 'round'
+        'stroke-linecap': 'round',
+        ...(open ? { 'stroke-opacity': seen } : {})
       };
       const place = svg('g');
-      place.append(svg('path', { d, fill: open || !object.fill ? 'none' : object.fill, 'fill-rule': 'evenodd', ...look }));
+      const fill = open || !object.fill ? 'none' : looks.paint(place, object);
+      place.append(svg('path', { d, fill, 'fill-opacity': seen, 'fill-rule': 'evenodd', ...look }));
       if (more) place.append(svg('path', { d: more, fill: 'none', ...look }));
       const box = document.createElement('div');
       box.className = 'slide-content-box slide-form-text';
@@ -98,6 +105,7 @@
       place.append(page(object, box));
       return place;
     },
+    drawn: object => DRAW.form(object),
     diagram(object) {
       const place = svg('g');
       for (const part of window.BrightdeskSlideDiagrams.partsOf(object)) {
@@ -238,7 +246,15 @@
   };
 
   window.BrightdeskSlideContentView = Object.freeze({
-    draw: (object, choices = {}) => DRAW[object.type](object, choices),
+    draw(object, choices = {}) {
+      const made = DRAW[object.type](object, choices);
+      const filter = looks.filterOf(object);
+      if (!filter) return made;
+      const place = svg('g');
+      place.style.filter = filter;
+      place.append(made);
+      return place;
+    },
     // The editor reads pictures from this computer, and the slide show from what it was given.
     readPicturesFrom(read) {
       readPicture = read;

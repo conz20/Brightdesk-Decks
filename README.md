@@ -104,6 +104,16 @@ These are configured build targets, not confirmation that a package has passed i
 - **Rehearse and record**: rehearse writes down how long each slide and effect takes, and record adds your voice. The show then goes on by itself, and a click still moves it on. Presenter View shows the time on this slide and in all.
 - **Save as a video**: an MP4 in HD, Full HD or 4K with your transitions, animations, videos, voice and sounds. It is made on this computer.
 - **Diagrams**: process, chevron steps, timeline, block list, headings with details, cycle, organisation chart, pyramid, funnel, overlapping circles and four fields. Write one line for each box, and Decks draws the rest.
+- **Merge shapes**: choose two or more shapes and make one of them with Union, Combine, Fragment, Intersect or Subtract.
+- **Draw** on the slide by hand with a pen, thin pen, marker or highlighter, in any colour and thickness. The eraser rubs a whole line out. A line that closes becomes a shape you can fill.
+- **Gradients, see-through fills, shadow and glow** for shapes, from ready-made choices. The slide show, PDF, video and PowerPoint file show them too.
+- **Smart guides**: things you drag snap to the edges, middles and gaps of the others. Hold Alt to move freely, or turn them off in the View tab.
+- **Selection pane**: see everything on the slide in order, name it, hide it, lock it, or move it forward and back. A locked thing cannot be moved or deleted by accident. Arrange also has Bring to front and Send to back.
+- **Action buttons**: next, back, first, last, home, end and more, already joined to what they do.
+- **Format Painter** copies the colours, outline, effects and letters of one thing to another, and **Animation Painter** copies its animations. Double-click to use them many times.
+- **Custom shows**: play only some slides, in the order you choose, without changing the presentation. PowerPoint files keep them.
+- **Save as an animated GIF** with your transitions and animations, in three sizes.
+- **Old PowerPoint files** (.ppt and .pps, from PowerPoint 97 to 2003) open with their words, looks, shapes, lines, drawings, pictures and notes. Decks tells you what it could not bring across, such as old animations. Save them as a new .pptx file.
 - **Slide master**: one background, title colour, text colour, font, footer, date, slide number and logo for every slide.
 - Save every slide as a PNG picture from File, then Export.
 - PowerPoint files keep all of these as real PowerPoint pictures, shapes, joined lines, text boxes, tables, charts, diagrams, videos, sounds, links, comments, sections, transitions, timings, animations and slide master, and Decks reads them back. A diagram is a group of ordinary shapes in PowerPoint. Recordings are turned into WAV sounds, because PowerPoint does not play the smaller kind Decks keeps. The title and text of a slide made in PowerPoint keep their size, colour and alignment.

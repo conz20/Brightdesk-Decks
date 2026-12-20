@@ -201,6 +201,7 @@
     addMenu(after, 'emphasis', 'Emphasis', plain('emphasis'));
     addMenu(after, 'path', 'Motion path', MOVES);
     addMenu(after, 'exit', 'Exit', plain('exit'));
+    window.BrightdeskDeckDrawing.addPainter(after, 'effects');
     const steps = motion.stepsOf(slideNow());
     const order = stack(group(toolbar, 'Order'));
     const own = item ? motion.eventsOf(slideNow()).filter(event => event.item === item) : [];
