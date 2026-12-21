@@ -78,6 +78,9 @@ module.exports = {
     extendInfo: { NSMicrophoneUsageDescription: 'Brightdesk uses the microphone only when you press Dictate, record a sound or start local voice conversion.', NSCameraUsageDescription: 'Brightdesk Decks uses the camera only to show it on a slide where you put it.' },
     artifactName: 'Brightdesk-' + appSlug + '-${version}-${arch}.${ext}'
   },
+  dmg: {
+    license: 'TERMS_AND_CONDITIONS.txt'
+  },
   pkg: {
     license: 'TERMS_AND_CONDITIONS.txt',
     welcome: 'installer/mac-welcome.txt',
