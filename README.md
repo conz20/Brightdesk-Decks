@@ -316,6 +316,8 @@ The standalone installer uses the native identifiers expected by Brightdesk Suit
 
 `scripts/build-app.js` starts electron-builder's own CLI with the running Node.js binary rather than `npx` through a shell, so installer builds on Windows also work from folders whose paths contain spaces or shell characters. `tests/build-app-invocation.test.js` covers this.
 
+electron-builder's macOS signing tools use `plist`, which is overridden to **5.2.2** for [GHSA-rwwr-mcmf-whxp](https://github.com/advisories/GHSA-rwwr-mcmf-whxp) (uncontrolled recursion in its binary property-list parser, fixed in 5.0.1). plist 5 is an ES module; Node.js 26 loads it from those CommonJS tools. `tests/plist-override.test.js` checks the lockfile and that property lists still read and write. Regenerating the lockfile also removed leftover entries that no package depends on any more. macOS signing itself has not been run with plist 5 yet.
+
 ## Offline acceptance
 
 `tests/offline-acceptance.e2e.test.js` opens the real Decks three times with the network turned off, using a new, empty profile each time. `tests/offline/network-recorder.js` blocks every connection that the main process or any window tries to make, and writes each attempt down. Brightdesk Notes, Pages and Sheets use the same recorder. The Decks-specific steps are in `tests/offline/product-steps.js`: typing on the current slide, and Find. The test checks that:
