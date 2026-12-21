@@ -152,6 +152,8 @@ These are configured build targets, not confirmation that a package has passed i
 - **Old PowerPoint files** (.ppt and .pps, from PowerPoint 97 to 2003) open with their words, looks, shapes, lines, drawings, pictures and notes. Decks tells you what it could not bring across, such as old animations. Save them as a new .pptx file.
 - **Slide master**: one background, title colour, text colour, font, footer, date, slide number and logo for every slide.
 - **Templates with real pictures**: 10 ready-made presentations (a pitch, a quarterly review, a project start, a marketing plan, a company profile, a course, a science project, a team update, a portfolio and a celebration), each with its own look, on the Home and New pages. Search or choose a group, look at every slide in a large picture, then press Create. The pictures are taken from Brightdesk Decks itself, so they show what opens. They come with the product and work offline.
+- **Opens on Home, like Word**: the window starts on the Home page, with a blank file, the template pictures and recent work. Back or Esc goes straight to your work, and File > Options > Start up turns this off. `tests/start-on-home.test.js` covers it.
+- **A real picture of the empty file**: like Word, the empty file is the first card among the templates on Home and New, with a picture of what opens, taken from the product itself in light and dark. `npm run templates:pictures blank` takes it again.
 - Save every slide as a PNG picture from File, then Export.
 - PowerPoint files keep all of these as real PowerPoint pictures, shapes, joined lines, text boxes, tables, charts, diagrams, videos, sounds, links, comments, sections, transitions, timings, animations and slide master, and Decks reads them back. A diagram is a group of ordinary shapes in PowerPoint. Recordings are turned into WAV sounds, because PowerPoint does not play the smaller kind Decks keeps. The title and text of a slide made in PowerPoint keep their size, colour and alignment.
 - See rulers in centimetres along the top and left of the slide. Turn them on or off in the View tab.
@@ -314,6 +316,19 @@ The standalone installer uses the native identifiers expected by Brightdesk Suit
 
 `scripts/build-app.js` starts electron-builder's own CLI with the running Node.js binary rather than `npx` through a shell, so installer builds on Windows also work from folders whose paths contain spaces or shell characters. `tests/build-app-invocation.test.js` covers this.
 
+## Offline acceptance
+
+`tests/offline-acceptance.e2e.test.js` opens the real Decks three times with the network turned off, using a new, empty profile each time. `tests/offline/network-recorder.js` blocks every connection that the main process or any window tries to make, and writes each attempt down. Brightdesk Notes, Pages and Sheets use the same recorder. The Decks-specific steps are in `tests/offline/product-steps.js`: typing on the current slide, and Find. The test checks that:
+
+- the first-start agreement, slide text and installing a bundled language pack all work without a connection;
+- typing still saves while an update check fails, and the check can be tried again without restarting;
+- after closing and reopening, all the slide text is still there and Find locates it;
+- no request carries the presentation, and nothing tries to reach anywhere except the official update locations. In the current run, Decks made no network attempts at all.
+
+It needs a display, so `npm test` skips it. Run it with `BRIGHTDESK_OFFLINE_E2E=1 npm run test:offline` on Windows or macOS; on Linux, put `xvfb-run -a` in front. Set `BRIGHTDESK_OFFLINE_REPORT` to a folder to keep the evidence files. `.github/workflows/offline-acceptance.yml` runs the test on Windows, macOS and Linux for every change to Decks, and keeps the evidence for 30 days.
+
+The test runs Decks from source. The installed builds have not yet been tested offline, and neither have update checks against a real release, so the offline-first status remains **Not yet evidenced** until they are.
+
 ## Local dependency folder
 
 The `.gitignore` file keeps the locally installed `node_modules/` folder out of the repository, so dependency installs never show up as untracked changes.
@@ -342,7 +357,7 @@ The program used to refuse to start when the language file on the computer diffe
 
 ### Installer icon
 
-The Windows, macOS and Linux installers use the icon files in `installer/icons/`, made from `src/branding/icons/decks.svg`. Sizes up to 48 pixels use a simpler drawing, so the icon stays clear on a taskbar. The finished installers still need to be looked at on a real Windows, macOS and Linux computer.
+The Windows, macOS and Linux installers use the icon files in `installer/icons/`, made from `src/branding/icons/decks.svg`. Sizes up to 48 pixels use a simpler drawing, so the icon stays clear on a taskbar. The finished installers still need to be looked at on a real Windows, macOS and Linux computer. The small Brightdesk logo, `src/branding/mark.svg`, matches the new Brightdesk Office Suite icon: the same four panels on a deep ink tile.
 
 ### Recent work
 
