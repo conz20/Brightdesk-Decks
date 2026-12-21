@@ -13,7 +13,7 @@
 
 <p align="center"><sub>Select the picture to open it full size.</sub></p>
 
-> **Drawn from the real product.** This is a vector drawing of the Brightdesk Decks window as it was on 20 December 2026, running from source on Linux with made-up sample content. It is not a verified screenshot of an installed copy.
+> **Drawn from the real product.** This is a vector drawing of the Brightdesk Decks window as it was on 21 December 2026, running from source on Linux with made-up sample content. It is not a verified screenshot of an installed copy.
 
 Brightdesk Decks is a dedicated desktop application within the independent Brightdesk Office Suite. It uses the shared Brightdesk design language and opens directly into Decks.
 
@@ -52,6 +52,19 @@ Brightdesk Common-Libs now has a local-only waveform geometry helper for already
 This product bundles the canonical Brightdesk motion stylesheet locally at `src/motion.css`, loaded after `src/design-system.css`. Existing product controls use the shared fast timing and standard easing tokens (120 ms); the shared scale also defines 180 ms and 260 ms transitions. Reusable surface, interactive-control, overlay, progress and loading-indicator primitives are available for product-owned components.
 
 The stylesheet is packaged with the desktop product and does not load from GitHub or another network service at runtime. The `prefers-reduced-motion: reduce` setting disables the shared transitions and spinner animation. Motion does not replace keyboard focus, accessibility semantics or component-specific state handling.
+
+## Languages
+
+The Decks window, with its ribbon, menus, panes, bottom bar and File area, can be shown in 16 languages: English (Australia), Arabic, Chinese (Simplified and Traditional), French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese (Brazil), Russian, Spanish, Turkish and Vietnamese.
+
+- The first time it opens, Decks uses the language of the computer when it is one of these, and English otherwise. Another language can be chosen under Help, Languages. It works at once and needs no internet.
+- Slides, notes, comments and file names stay as you typed them. A word on a slide such as "Layout" also stays the same when a menu or pane lists it.
+- Command search finds a command by its name in the chosen language and by its English name. Keyboard shortcuts are the same in every language.
+- **Not yet read by native speakers.** The translations were written by an AI assistant. Corrections are welcome.
+- **Still in English:** the names and descriptions of the templates, longer button tips, the Fonts window and most messages.
+- In Arabic the window runs from right to left.
+
+The words are in `src/window-words/`, one file for each language, and `src/window-words.js` shows them. The tests fail when a word, or a blank such as `{count}`, is missing.
 
 ## Fonts and text sizes
 
@@ -138,6 +151,7 @@ These are configured build targets, not confirmation that a package has passed i
 - **Save as an animated GIF** with your transitions and animations, in three sizes.
 - **Old PowerPoint files** (.ppt and .pps, from PowerPoint 97 to 2003) open with their words, looks, shapes, lines, drawings, pictures and notes. Decks tells you what it could not bring across, such as old animations. Save them as a new .pptx file.
 - **Slide master**: one background, title colour, text colour, font, footer, date, slide number and logo for every slide.
+- **Templates with real pictures**: 10 ready-made presentations (a pitch, a quarterly review, a project start, a marketing plan, a company profile, a course, a science project, a team update, a portfolio and a celebration), each with its own look, on the Home and New pages. Search or choose a group, look at every slide in a large picture, then press Create. The pictures are taken from Brightdesk Decks itself, so they show what opens. They come with the product and work offline.
 - Save every slide as a PNG picture from File, then Export.
 - PowerPoint files keep all of these as real PowerPoint pictures, shapes, joined lines, text boxes, tables, charts, diagrams, videos, sounds, links, comments, sections, transitions, timings, animations and slide master, and Decks reads them back. A diagram is a group of ordinary shapes in PowerPoint. Recordings are turned into WAV sounds, because PowerPoint does not play the smaller kind Decks keeps. The title and text of a slide made in PowerPoint keep their size, colour and alignment.
 - See rulers in centimetres along the top and left of the slide. Turn them on or off in the View tab.
@@ -154,7 +168,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Print full page slides, notes pages with the slide above its notes, an outline, or handouts with 1, 2, 3, 4, 6 or 9 slides. The 3 slide handout has lines to write on.
 - Create handouts from File, then Export. They are saved as a Word document with notes or blank lines, next to or below each slide, or as an outline.
 - Email your work as text, or save a PDF to attach. Decks opens your own email program; you choose who it goes to and press Send.
-- Choose Light, Dark or Match my computer. The same design is used on Windows, macOS and Linux.
+- Choose Light, Dark or Match my computer. The same design is used on Windows, macOS and Linux. The font boxes change with the rest of the window.
 
 The print preview uses PDF.js 6.5.438 from Mozilla (Apache License 2.0), kept in `src/frame/pdfjs/` with its licence. Printing has been checked up to the point where the job is handed to the computer. It has not been tried with a real printer on Windows, macOS or Linux. On a Mac, separate page ranges are sent as separate jobs, because macOS takes one range per job.
 
@@ -328,7 +342,7 @@ The program used to refuse to start when the language file on the computer diffe
 
 ### Installer icon
 
-The Windows, macOS and Linux installers use `src/branding/icons/decks.svg`. Before, they carried the default Electron icon.
+The Windows, macOS and Linux installers use the icon files in `installer/icons/`, made from `src/branding/icons/decks.svg`. Sizes up to 48 pixels use a simpler drawing, so the icon stays clear on a taskbar. The finished installers still need to be looked at on a real Windows, macOS and Linux computer.
 
 ### Recent work
 
@@ -339,6 +353,10 @@ Opening the program while it is already open now shows the open window. Two copi
 ## Local Rust engine
 
 PowerPoint files are opened and saved on this computer by the DeckCraft Rust engine, with the JavaScript importer and exporter as the fallback. Every installer build starts the packaged program and checks that Rust opens and saves a presentation inside it, on Windows, macOS and Linux. Rust works only on this computer and has no network access.
+
+### Mac microphone and camera permission
+
+A signed Mac build blocks the microphone and camera unless the installer declares them. `installer/entitlements.mac.plist` now does, so dictation and local voice conversion can ask for permission once the installers are signed. This has not been tested in a signed build, because signing credentials are not set up yet.
 
 ## Local voice conversion
 
