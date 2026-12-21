@@ -512,5 +512,6 @@
   "Brightdesk is up to date.": "Brightdesk 已是最新版本。",
   "Downloading update: {blank}%": "正在下載更新：{blank}%",
   "Update service is not configured in this build.": "此版本未設定更新服務。",
-  "Brightdesk {blank} and its updated app modules are ready. Restart to apply the update.": "Brightdesk {blank} 及其更新的模組已準備就緒。重新啟動即可套用更新。"
+  "Brightdesk {blank} and its updated app modules are ready. Restart to apply the update.": "Brightdesk {blank} 及其更新的模組已準備就緒。重新啟動即可套用更新。",
+  "File opened": "已開啟檔案"
 }

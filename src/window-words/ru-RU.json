@@ -512,5 +512,6 @@
   "Brightdesk is up to date.": "Brightdesk обновлён до последней версии.",
   "Downloading update: {blank}%": "Загрузка обновления: {blank}%",
   "Update service is not configured in this build.": "Служба обновлений в этой сборке не настроена.",
-  "Brightdesk {blank} and its updated app modules are ready. Restart to apply the update.": "Brightdesk {blank} и обновлённые модули готовы. Перезапустите, чтобы применить обновление."
+  "Brightdesk {blank} and its updated app modules are ready. Restart to apply the update.": "Brightdesk {blank} и обновлённые модули готовы. Перезапустите, чтобы применить обновление.",
+  "File opened": "Файл открыт"
 }

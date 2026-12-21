@@ -512,5 +512,6 @@
   "Brightdesk is up to date.": "Brightdesk đã là bản mới nhất.",
   "Downloading update: {blank}%": "Đang tải bản cập nhật: {blank}%",
   "Update service is not configured in this build.": "Dịch vụ cập nhật chưa được thiết lập trong bản dựng này.",
-  "Brightdesk {blank} and its updated app modules are ready. Restart to apply the update.": "Brightdesk {blank} và các mô-đun đã cập nhật đã sẵn sàng. Khởi động lại để áp dụng bản cập nhật."
+  "Brightdesk {blank} and its updated app modules are ready. Restart to apply the update.": "Brightdesk {blank} và các mô-đun đã cập nhật đã sẵn sàng. Khởi động lại để áp dụng bản cập nhật.",
+  "File opened": "Đã mở tệp"
 }

@@ -512,5 +512,6 @@
   "Brightdesk is up to date.": "Brightdesk güncel.",
   "Downloading update: {blank}%": "Güncelleme indiriliyor: %{blank}",
   "Update service is not configured in this build.": "Güncelleme hizmeti bu derlemede yapılandırılmamış.",
-  "Brightdesk {blank} and its updated app modules are ready. Restart to apply the update.": "Brightdesk {blank} ve güncellenen modülleri hazır. Güncellemeyi uygulamak için yeniden başlatın."
+  "Brightdesk {blank} and its updated app modules are ready. Restart to apply the update.": "Brightdesk {blank} ve güncellenen modülleri hazır. Güncellemeyi uygulamak için yeniden başlatın.",
+  "File opened": "Dosya açıldı"
 }

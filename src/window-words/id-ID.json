@@ -512,5 +512,6 @@
   "Brightdesk is up to date.": "Brightdesk sudah yang terbaru.",
   "Downloading update: {blank}%": "Mengunduh pembaruan: {blank}%",
   "Update service is not configured in this build.": "Layanan pembaruan tidak dikonfigurasi di build ini.",
-  "Brightdesk {blank} and its updated app modules are ready. Restart to apply the update.": "Brightdesk {blank} dan modulnya yang diperbarui sudah siap. Mulai ulang untuk menerapkan pembaruan."
+  "Brightdesk {blank} and its updated app modules are ready. Restart to apply the update.": "Brightdesk {blank} dan modulnya yang diperbarui sudah siap. Mulai ulang untuk menerapkan pembaruan.",
+  "File opened": "File dibuka"
 }

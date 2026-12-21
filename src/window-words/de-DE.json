@@ -512,5 +512,6 @@
   "Brightdesk is up to date.": "Brightdesk ist auf dem neuesten Stand.",
   "Downloading update: {blank}%": "Update wird heruntergeladen: {blank} %",
   "Update service is not configured in this build.": "Der Updatedienst ist in diesem Build nicht eingerichtet.",
-  "Brightdesk {blank} and its updated app modules are ready. Restart to apply the update.": "Brightdesk {blank} und seine aktualisierten Module sind bereit. Starten Sie neu, um das Update anzuwenden."
+  "Brightdesk {blank} and its updated app modules are ready. Restart to apply the update.": "Brightdesk {blank} und seine aktualisierten Module sind bereit. Starten Sie neu, um das Update anzuwenden.",
+  "File opened": "Datei geöffnet"
 }

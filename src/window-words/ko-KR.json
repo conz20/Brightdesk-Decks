@@ -512,5 +512,6 @@
   "Brightdesk is up to date.": "Brightdesk가 최신 상태입니다.",
   "Downloading update: {blank}%": "업데이트 다운로드 중: {blank}%",
   "Update service is not configured in this build.": "이 빌드에는 업데이트 서비스가 설정되어 있지 않습니다.",
-  "Brightdesk {blank} and its updated app modules are ready. Restart to apply the update.": "Brightdesk {blank} 및 업데이트된 모듈이 준비되었습니다. 업데이트를 적용하려면 다시 시작하세요."
+  "Brightdesk {blank} and its updated app modules are ready. Restart to apply the update.": "Brightdesk {blank} 및 업데이트된 모듈이 준비되었습니다. 업데이트를 적용하려면 다시 시작하세요.",
+  "File opened": "파일을 열었습니다"
 }
