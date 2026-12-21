@@ -125,8 +125,8 @@
     const workspace = slideWrap.querySelector('.slide-workspace');
     const main = workspace.querySelector('.slide-main');
     const stage = main.querySelector('.slide-stage');
-    stage.querySelector('.slide-title').placeholder = 'Click to add title';
-    stage.querySelector('.slide-body').placeholder = slideNow().layout === 'title-slide' ? 'Click to add subtitle' : 'Click to add text';
+    stage.querySelector('.slide-title').placeholder = window.BrightdeskWindowWords.say('Click to add title');
+    stage.querySelector('.slide-body').placeholder = window.BrightdeskWindowWords.say(slideNow().layout === 'title-slide' ? 'Click to add subtitle' : 'Click to add text');
     const canvas = make('div', { className: 'deck-canvas' }, [stage]);
     canvas.addEventListener('pointerdown', event => {
       if (event.target !== canvas && event.target !== stage) return;
@@ -138,7 +138,7 @@
     });
     const notes = main.querySelector('.slide-notes');
     notes.hidden = !showNotes;
-    notes.querySelector('textarea').placeholder = 'Click to add notes';
+    notes.querySelector('textarea').placeholder = window.BrightdeskWindowWords.say('Click to add notes');
     rulers = window.BrightdeskDeckRulers.create(canvas, SLIDE);
     main.prepend(rulers.board);
     rulers.refresh(showRuler);
@@ -265,6 +265,8 @@
     bar.setAttribute('role', 'group');
     bar.setAttribute('aria-label', 'Slide and zoom');
     $('workspace').append(bar);
+    // The bottom bar is made after the language is chosen, so it is translated here.
+    window.BrightdeskWindowWords.show(bar);
     window.BrightdeskStatusMenu.attach({
       bar,
       key: 'decks',
