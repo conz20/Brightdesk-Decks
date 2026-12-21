@@ -54,5 +54,37 @@
   "travel-story": {
     "made": "e26e5abf77cc557b",
     "pictures": 7
+  },
+  "weekly-briefing": {
+    "made": "20ffa6a1c0a2cb40",
+    "pictures": 5
+  },
+  "short-lesson": {
+    "made": "63f477baac78a5b7",
+    "pictures": 5
+  },
+  "one-promise": {
+    "made": "cdb0a57bd5e160e6",
+    "pictures": 5
+  },
+  "field-notes": {
+    "made": "95d01a80579bab39",
+    "pictures": 5
+  },
+  "report-aloud": {
+    "made": "16f752f5c8f73005",
+    "pictures": 5
+  },
+  "evening-talk": {
+    "made": "8f2aef3a83c6888a",
+    "pictures": 5
+  },
+  "infographic": {
+    "made": "ee3989fb1d0f1cfb",
+    "pictures": 5
+  },
+  "year-calendar": {
+    "made": "2ac67a3dc5a71080",
+    "pictures": 6
   }
 }
