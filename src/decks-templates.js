@@ -1053,6 +1053,237 @@
           k.end('Cheers!', ['Here is to the next sixty years.'], party, dots.slice(2, 7))
         ];
       }
+    },
+    {
+      id: 'annual-report',
+      name: 'Annual report',
+      group: 'Business',
+      about: 'Look back at a whole year in eight slides: the highlights, the figures, the people and the plans.',
+      inside: ['Highlights and key figures', 'A chart of five years and a table', 'The year in four steps and what comes next'],
+      words: 'yearly results shareholders board company',
+      slides() {
+        const k = kit({ head: 'Playfair Display', ink: '#26323A', quiet: '#66747D', main: '#C98A1B', deep: '#17424F', pale: '#EEF4F5', mark: 'line', corner: 4 });
+        const deep = slope(30, '#0E2C36', '#17424F', '#27667A');
+        return [
+          k.cover(
+            'The year in\nreview',
+            'Annual report | Example Company',
+            [form('Rectangle', 800, 0, 480, 720, '#C98A1B'), form('Oval', 660, 220, 280, 280, '#F3E3C2'), form('Oval', 730, 290, 140, 140, '#17424F')],
+            { backdrop: deep, places: [80, 200, 560, 210], size: 60 }
+          ),
+          k.cards(
+            'What we are proud of',
+            [
+              ['A new workshop', 'Twice the space, and half the electricity of the old one.'],
+              ['Thirty new people', 'Eleven of them are learning a trade with us.'],
+              ['Our best rating', 'Nine out of ten customers would choose us again.']
+            ],
+            { numbers: false, height: 330 }
+          ),
+          k.figures(
+            'The year in figures',
+            [
+              ['$8.4m', 'Sales, 11% more'],
+              ['$940k', 'Profit before tax'],
+              ['186', 'People on the team'],
+              ['4.8', 'Rating, out of 5']
+            ],
+            'Growth came from repairs and from customers who returned. New shops made up only a small part.'
+          ),
+          k.graph(
+            'Five years of steady growth',
+            'column',
+            [
+              ['', 'Sales, $ million'],
+              ['2022', 5.1],
+              ['2023', 5.9],
+              ['2024', 6.6],
+              ['2025', 7.6],
+              ['2026', 8.4]
+            ],
+            ['Sales have grown every year', 'Repairs are now a quarter of the work', 'No single customer is more than 6%'],
+            'Sales, $ million'
+          ),
+          k.steps('How the year went', [
+            ['Summer', 'New workshop', 'We moved in January and lost only four days.'],
+            ['Autumn', 'First class', 'Eleven apprentices started together.'],
+            ['Winter', 'Online orders', 'One order in three now comes in online.'],
+            ['Spring', 'Record month', 'October was the best month we ever had.']
+          ]),
+          k.sheet(
+            'Where the money came from',
+            [
+              ['', 'Last year', 'This year', 'Change'],
+              ['New work', '$4.9m', '$5.2m', '+6%'],
+              ['Repairs', '$1.6m', '$2.1m', '+31%'],
+              ['Training', '$0.4m', '$0.5m', '+25%'],
+              ['Shop', '$0.7m', '$0.6m', '-14%']
+            ],
+            'All figures are examples for the twelve months to 30 June.'
+          ),
+          k.split(
+            'What comes next',
+            ['We will do', ['Open a second workshop', 'Train fifteen more apprentices', 'Use only electric vans']],
+            ['We will stop', ['Selling products we cannot repair', 'Printing the catalogue', 'Working on Sundays']]
+          ),
+          k.end('Thank you', ['To our customers, our neighbours and everyone on the team.', 'hello@example.com'], deep, [form('Ring', 940, 380, 260, 260, '#C98A1B')])
+        ];
+      }
+    },
+    {
+      id: 'sales-proposal',
+      name: 'Sales proposal',
+      group: 'Business',
+      about: 'Show a customer that you understand their problem, what you suggest, what it costs and when it can start.',
+      inside: ['The need and your answer', 'Three packages with prices', 'Timeline, promise and next step'],
+      words: 'offer quote customer pitch client',
+      slides() {
+        const k = kit({ ink: '#1F2A30', quiet: '#5E6E76', main: '#0E9384', deep: '#134E48', pale: '#E3F5F2', mark: 'side', corner: 18 });
+        const sea = slope(60, '#0B3B37', '#0E9384');
+        return [
+          k.cover(
+            'A calmer front desk',
+            'Proposal for Example Clinic | [Date]',
+            [box(800, 120, 400, 480, '#FFFFFF', 28), box(840, 170, 320, 70, '#E3F5F2', 18), box(840, 270, 320, 70, '#0E9384', 18), box(840, 370, 220, 70, '#E3F5F2', 18), box(840, 470, 320, 70, '#134E48', 18)],
+            { backdrop: sea, places: [80, 240, 660, 170] }
+          ),
+          k.split(
+            'What we heard from you',
+            ['Today', ['The phone rings while people wait', 'Appointments are written down twice', 'One in ten patients forgets to come']],
+            ['What you want', ['Time for the person at the desk', 'One calendar for all rooms', 'Reminders that send themselves']]
+          ),
+          k.cards('What we suggest', [
+            ['One calendar', 'All rooms and all doctors on one screen.'],
+            ['Book online', 'Patients choose a time, day or night.'],
+            ['Reminders', 'A message goes out the day before.']
+          ]),
+          k.sheet(
+            'Three ways to start',
+            [
+              ['', 'Basic', 'Plus', 'Complete'],
+              ['Calendar for all rooms', 'Yes', 'Yes', 'Yes'],
+              ['Booking online', 'No', 'Yes', 'Yes'],
+              ['Training for the team', '2 hours', '1 day', '2 days'],
+              ['Price for the first year', '$3,200', '$5,400', '$7,900']
+            ],
+            'We recommend Plus for a clinic with four rooms. Example prices, without GST.'
+          ),
+          k.steps('Ready in six weeks', [
+            ['Week 1', 'Plan', 'We sit at your desk for one morning.'],
+            ['Week 2 to 3', 'Set up', 'Rooms, people and opening times.'],
+            ['Week 4 to 5', 'Practise', 'Training and a trial run.'],
+            ['Week 6', 'Start', 'We are with you all day.']
+          ]),
+          k.quote('The phone is quiet, and we have time to say good morning again.', 'Reception manager at an example clinic', sea),
+          k.end('Shall we start\nin March?', ['Say yes by the end of the month, and we hold the date for you.', 'Ben Cole | ben@example.com | 0400 000 000'], sea, [form('Oval', 980, 420, 240, 240, '#7FD6CB')])
+        ];
+      }
+    },
+    {
+      id: 'workshop',
+      name: 'Workshop',
+      group: 'Teaching',
+      about: 'Lead a lively half day with a group: the plan, the rules, the exercises and what everyone takes home.',
+      inside: ['Plan for the day', 'Rules and two exercises', 'What we decided and next steps'],
+      words: 'brainstorm facilitation training group team',
+      slides() {
+        const k = kit({ ink: '#2B2440', quiet: '#6D6685', main: '#F0643C', deep: '#44337A', pale: '#F1EDFB', mark: 'dot', corner: 26 });
+        const glow = slope(20, '#44337A', '#7A5BD0');
+        return [
+          k.cover(
+            'Good ideas,\ntogether',
+            'Workshop | [Date] | Room 2',
+            [
+              box(790, 130, 190, 190, '#FFD166', 24),
+              box(1000, 180, 190, 190, '#F0643C', 24),
+              box(760, 350, 190, 190, '#7FD6CB', 24),
+              box(980, 400, 190, 190, '#FFFFFF', 24)
+            ],
+            { backdrop: glow, places: [80, 220, 640, 200], size: 58 }
+          ),
+          k.steps('Our half day', [
+            ['9:00', 'Arrive', 'Coffee, names and one question each.'],
+            ['9:30', 'Collect', 'As many ideas as we can.'],
+            ['10:45', 'Choose', 'Three votes for everyone.'],
+            ['11:30', 'Plan', 'Who does what by when.']
+          ]),
+          k.cards('Three simple rules', [
+            ['Every idea counts', 'We judge later. Strange ideas are welcome.'],
+            ['One voice at a time', 'Write it down, so it is not lost.'],
+            ['Phones away', 'There is a break at half past ten.']
+          ]),
+          k.slide('Exercise 1: ten ideas in ten minutes', [
+            box(72, 184, 700, 450, '#F1EDFB', 26),
+            k.words(108, 214, 630, 390, 'Work in groups of four\nWrite one idea on each card\nTen cards in ten minutes\nPut them on the wall, without talking', { size: 27, list: 'bullet' }),
+            form('Oval', 850, 220, 330, 330, '#F0643C', { text: '10', size: 110, bold: true, colour: '#FFFFFF', font: 'Archivo' }),
+            k.words(850, 566, 330, 50, 'minutes', { size: 24, align: 'center' })
+          ]),
+          k.split(
+            'Exercise 2: look closer',
+            ['Why it could work', ['Who would be happy with it?', 'What do we have already?', 'What is the smallest first step?']],
+            ['Why it could fail', ['What does it cost?', 'Who has to agree?', 'What would stop people?']]
+          ),
+          k.sheet(
+            'What we decided',
+            [
+              ['Idea', 'Votes', 'Who leads', 'First step by'],
+              ['Free coffee before ten', '9', 'Grace', 'Friday'],
+              ['A map for visitors', '7', 'Sam', 'Next Wednesday'],
+              ['One phone number for everything', '6', 'Ivy', 'End of the month']
+            ],
+            'Take a photo of this slide before you go.'
+          ),
+          k.end('Thank you for\nyour ideas', ['Notes and photos arrive tomorrow.', 'Tell us one thing we should do differently next time.'], glow, [box(960, 420, 200, 200, '#FFD166', 24)])
+        ];
+      }
+    },
+    {
+      id: 'travel-story',
+      name: 'Travel story',
+      group: 'Personal',
+      about: 'Share a trip with family and friends: the route, the best places, your pictures and a few tips.',
+      inside: ['Places for your own pictures', 'The route in four steps', 'Tips for the next traveller'],
+      words: 'holiday photos trip vacation album',
+      slides() {
+        const k = kit({ head: 'Playfair Display', ink: '#22333B', quiet: '#6B7B82', main: '#E07A5F', deep: '#1D5C63', pale: '#FBF0E6', paper: '#FFFDF9', mark: 'line', corner: 8 });
+        const dusk = slope(90, '#1D5C63', '#417D7A', '#E8A87C');
+        const frame = (x, y, width, height, words) => [
+          box(x, y, width, height, '#DCE7E6', 8),
+          k.words(x, y + height / 2 - 20, width, 40, words, { size: 18, align: 'center', colour: '#5B7573' })
+        ];
+        return [
+          k.cover(
+            'Ten days\nin Tasmania',
+            'By [Your name], February',
+            [form('Oval', 900, 110, 220, 220, '#FFE8C7'), form('Triangle', 700, 330, 420, 390, '#174A50'), form('Triangle', 930, 410, 350, 310, '#0F363B')],
+            { backdrop: dusk, places: [80, 170, 600, 210], size: 62 }
+          ),
+          k.steps('Our route', [
+            ['Day 1 to 3', 'Hobart', 'Markets, harbour and a very steep hill.'],
+            ['Day 4 to 5', 'Port Arthur', 'Old stones and a wild coast.'],
+            ['Day 6 to 8', 'Freycinet', 'White sand and cold water.'],
+            ['Day 9 to 10', 'Launceston', 'A gorge in the middle of town.']
+          ]),
+          k.slide('The best view', [...frame(72, 176, 740, 460, 'Your picture'), k.strong(848, 190, 360, 90, 'Six in the morning', { size: 28, colour: '#1D5C63' }), k.words(848, 290, 360, 320, 'We climbed for an hour in the dark. Then the sun came up over the bay, and nobody said a word.', { size: 23 })]),
+          k.slide('Small moments', [...frame(72, 176, 360, 460, 'Your picture'), ...frame(460, 176, 360, 215, 'Your picture'), ...frame(460, 421, 360, 215, 'Your picture'), ...frame(848, 176, 360, 460, 'Your picture')]),
+          k.figures(
+            'The trip in numbers',
+            [
+              ['1,140', 'Kilometres by car'],
+              ['86', 'Kilometres on foot'],
+              ['9', 'Wallabies in the garden'],
+              ['1', 'Lost hat']
+            ],
+            'And eleven scallop pies, which we would all eat again.'
+          ),
+          k.cards('If you want to go', [
+            ['When', 'February and March. Long days, and the sea is almost warm.'],
+            ['Bring', 'A rain jacket, a warm jumper and good shoes. Every day.'],
+            ['Do not miss', 'The Saturday market. Arrive before nine and hungry.']
+          ]),
+          k.end('Where next?', ['Ideas are welcome. We have the hats.'], dusk, [form('Oval', 980, 120, 180, 180, '#FFE8C7')])
+        ];
+      }
     }
   ];
 
