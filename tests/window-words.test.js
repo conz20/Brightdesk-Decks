@@ -45,6 +45,32 @@ test('slide numbers and shortcuts are kept when a word is translated', () => {
   assert.equal(say('Bold (Ctrl+B)'), 'Fett (Ctrl+B)');
 });
 
+test('messages are translated, and names in them stay as they were written', () => {
+  const say = translatorFor('de-DE');
+  assert.equal(say('Presentation ended'), 'Präsentation beendet');
+  assert.equal(say('Found on slide 7'), 'Auf Folie 7 gefunden');
+  assert.equal(say('Replaced 3 times'), '3-mal ersetzt');
+  assert.equal(say('“Holiday” has the same slides as this presentation'), '„Holiday“ hat dieselben Folien wie diese Präsentation');
+  assert.equal(say('Bold cannot be used here'), 'Bold kann hier nicht verwendet werden');
+  assert.equal(say('Nothing to undo'), 'Nichts rückgängig zu machen');
+  assert.equal(say('Downloading update: 42%'), 'Update wird heruntergeladen: 42 %');
+});
+
+test('the computer’s own small windows ask in the chosen language', () => {
+  const asked = [];
+  const window = { confirm: message => { asked.push(message); return true; } };
+  const document = { querySelectorAll: () => [], body: {} };
+  class MutationObserver { observe() {} disconnect() {} }
+  vm.runInNewContext(read('window-words.js'), { window, document, WeakMap, Set, MutationObserver });
+  const question = 'Export failed: disk full';
+  assert.equal(window.confirm(question), true);
+  window.BrightdeskWindowWords.setWords(wordsOf('ja-JP'));
+  window.confirm(question);
+  window.BrightdeskWindowWords.setWords({});
+  window.confirm(question);
+  assert.deepEqual(asked, [question, '書き出しに失敗しました: disk full', question]);
+});
+
 test('words that are not from the window stay as they are', () => {
   const say = translatorFor('de-DE');
   for (const own of ['Holiday plans', 'Slide of the week', 'constructor', 'toString']) assert.equal(say(own), own);
