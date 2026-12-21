@@ -20,11 +20,18 @@ module.exports = {
     body.dispatchEvent(new Event('input', { bubbles: true }));`,
   // Uses Find on the Home tab and returns 1 when Decks reports the slide it found, otherwise 0.
   search: (word) => `
-    const button = [...document.querySelectorAll('button')].find(b => (b.getAttribute('aria-label') || b.innerText || '').trim().toLowerCase() === 'find');
-    if (!button) throw new Error('The Find button is missing.');
-    button.click();
-    await wait(500);
+    // The ribbon is drawn after the slide, and a hidden button has no visible text, so match its
+    // shortcut too. If it still is not there, press Ctrl+F as a person would.
+    const findButton = () => [...document.querySelectorAll('button')].find(b => b.getAttribute('aria-keyshortcuts') === 'Control+F' || (b.getAttribute('aria-label') || b.textContent || '').trim().toLowerCase() === 'find');
+    const ribbonBy = Date.now() + 20000;
+    while (!findButton() && Date.now() < ribbonBy) await wait(250);
+    const button = findButton();
+    if (button) button.click();
+    else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', ctrlKey: true, bubbles: true }));
+    const dialogBy = Date.now() + 5000;
+    while (!document.querySelector('dialog[open]') && Date.now() < dialogBy) await wait(100);
     const box = [...document.querySelectorAll('dialog[open]')].pop();
+    if (!box) throw new Error('Find did not open (Find button ' + (button ? 'found' : 'missing') + ', buttons drawn: ' + document.querySelectorAll('button').length + ').');
     box.querySelector('input').value = ${JSON.stringify(word)};
     box.querySelector('button[type=submit]').click();
     await wait(800);
