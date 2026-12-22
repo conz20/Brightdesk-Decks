@@ -62,7 +62,8 @@ The Decks window, with its ribbon, menus, panes, bottom bar and File area, can b
 - Command search finds a command by its name in the chosen language and by its English name. Keyboard shortcuts are the same in every language.
 - **Not yet read by native speakers.** The translations were written by an AI assistant. Corrections are welcome.
 - Messages are translated too: the notes at the bottom of the window, update messages and the questions and notes Decks shows in a small window, such as "Export failed". A name inside a message, such as a presentation, a colour or an error from the computer, stays as it was written.
-- **Still in English:** the names and descriptions of the templates, longer button tips, the Fonts window, and a few messages of the older shared screens.
+- Hover tips are translated too, including the longer button tips, the drawing, recording and picture tools and the version line under Help. A keyboard shortcut in a tip stays as it is, such as (Ctrl+Alt+M).
+- **Still in English:** the names and descriptions of the templates, the Fonts window, and a few messages of the older shared screens.
 - In Arabic the window runs from right to left.
 
 The words are in `src/window-words/`, one file for each language, and `src/window-words.js` shows them. The tests fail when a word, or a blank such as `{count}`, is missing.
