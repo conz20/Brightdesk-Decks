@@ -257,6 +257,13 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
   }
   // The words chosen inside the box, from start to end. Nothing when no words are chosen,
   // or when the selection goes outside the box.
+  // Ctrl+B, Ctrl+I and Ctrl+U (Cmd on a Mac) switch bold, italics and underline, as in PowerPoint.
+  const SHORTCUTS = { b: 'bold', i: 'italic', u: 'underline' };
+  function shortcutLook(event) {
+    if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return null;
+    return SHORTCUTS[String(event.key).toLowerCase()] || null;
+  }
+
   function wordsAt(root, range) {
     if (!range || range.collapsed) return null;
     const start = pointIn(root, range.startContainer, range.startOffset);
@@ -414,6 +421,7 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
     applyRunStyle,
     looksIn,
     wordsAt,
-    placeIn
+    placeIn,
+    shortcutLook
   });
 });
