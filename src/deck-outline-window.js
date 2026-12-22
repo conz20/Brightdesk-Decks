@@ -5,6 +5,7 @@
 
   const KEY = 'brightdesk-decks-outline';
   const frame = () => window.BrightdeskFrame;
+  const textStyle = () => window.BrightdeskSlideTextStyle;
   const isOpen = () => localStorage.getItem(KEY) === 'on';
   const FIELDS = [
     ['title', 'Title'],
@@ -44,7 +45,8 @@
       redraw(true);
     });
     box.addEventListener('input', () => {
-      slide[name] = box.value;
+      // Words with looks of their own keep them, as in the slide itself.
+      textStyle().typePart(slide, name, box.value, slideService.getLayoutOf(slide)[name]);
       grow(box);
       persist();
       typing.at = [box.selectionStart, box.selectionEnd];
@@ -62,10 +64,9 @@
         return;
       }
       // Like in other outlines, Enter after a title makes the next slide.
-      const made = slideService.createSlide({
-        title: box.value.slice(box.selectionEnd)
-      });
-      slide.title = box.value.slice(0, box.selectionStart);
+      const rest = textStyle().splitPart(slide, 'title', box.selectionStart, box.selectionEnd, slideService.getLayoutOf(slide).title);
+      const made = slideService.createSlide({ title: rest.words });
+      if (rest.runs) textStyle().setTextStyle(made, 'title', { runs: rest.runs });
       activeDoc().slides.splice(index + 1, 0, made);
       activeDoc().current = index + 1;
       typing = { id: made.id, name: 'title', at: [0, 0] };
