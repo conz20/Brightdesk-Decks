@@ -821,13 +821,15 @@ function renderSlides() {
   body.setAttribute('aria-label', 'Slide text');
   body.lang = state.proofingLanguage;
 
+  // Words with looks of their own keep them while the title and text are typed.
+  const typePart = (part, words) => window.BrightdeskSlideTextStyle.typePart(slide, part, words, slideService.getLayoutOf(slide)[part]);
   title.addEventListener('input', () => {
-    slide.title = title.value;
+    typePart('title', title.value);
     persist();
     updateSlideThumbnail(doc.current, slide);
   });
   body.addEventListener('input', () => {
-    slide.body = body.value;
+    typePart('body', body.value);
     persist();
     updateSlideThumbnail(doc.current, slide);
   });

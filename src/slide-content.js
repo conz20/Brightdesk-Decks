@@ -44,6 +44,17 @@
     value.left + value.right <= 0.98 &&
     value.top + value.bottom <= 0.98;
   const isForm = value => typeof value === 'string' && shapes.has(value);
+  // Words in a text box with a look of their own. A part that is left out looks like the box.
+  const MAX_RUNS = 500;
+  const RUN_RULES = { font: isFont, size: isSize, bold: isSwitch, italic: isSwitch, underline: isSwitch, colour: isMaybeColour };
+  const isRun = run =>
+    run !== null &&
+    typeof run === 'object' &&
+    !Array.isArray(run) &&
+    typeof run.text === 'string' &&
+    run.text.length > 0 &&
+    Object.entries(run).every(([field, value]) => field === 'text' || (Object.hasOwn(RUN_RULES, field) && RUN_RULES[field](value)));
+  const isRuns = value => Array.isArray(value) && value.length >= 1 && value.length <= MAX_RUNS && value.every(isRun);
 
   const SHAPE_RULES = {
     fill: isMaybeColour,
@@ -123,7 +134,8 @@
         align: value => ['left', 'center', 'right'].includes(value),
         list: value => [null, 'bullet', 'number'].includes(value),
         // Only a text box whose font differs from its slide has one.
-        font: isFont
+        font: isFont,
+        runs: isRuns
       }
     },
     wordart: {
@@ -192,6 +204,10 @@
 
   function check(object) {
     const { name, rules, start } = KINDS[object.type];
+    // Runs that no longer hold the words of their box are dropped, so the words themselves are never lost.
+    const { runs } = object;
+    if (object.type === 'text' && Array.isArray(runs) && runs.every(run => typeof run?.text === 'string') && runs.map(run => run.text).join('') !== object.text)
+      delete object.runs;
     for (const field of [...Object.keys(start), ...(needed[object.type] || [])]) {
       if (object[field] === undefined) throw new Error(`The ${name.toLowerCase()} on this slide is not complete.`);
     }
@@ -280,10 +296,56 @@
         count += 1;
         return put;
       });
+    // Words of a box with different looks keep their looks. New words take the look of the first word they
+    // replace, as in PowerPoint, so the runs always hold the box's words.
+    const swapRuns = item => {
+      const starts = [];
+      let at = 0;
+      for (const run of item.runs) {
+        starts.push(at);
+        at += run.text.length;
+      }
+      const lookAt = place => {
+        let index = item.runs.length - 1;
+        while (index > 0 && starts[index] > place) index -= 1;
+        return index;
+      };
+      const pieces = [];
+      const add = (words, index) => {
+        if (!words) return;
+        const last = pieces[pieces.length - 1];
+        if (last && last.index === index) last.text += words;
+        else pieces.push({ index, text: words });
+      };
+      const copy = (from, to) => {
+        for (let place = from; place < to; ) {
+          const index = lookAt(place);
+          const end = Math.min(to, starts[index] + item.runs[index].text.length);
+          add(item.text.slice(place, end), index);
+          place = end;
+        }
+      };
+      let done = 0;
+      for (const match of item.text.matchAll(pattern)) {
+        copy(done, match.index);
+        count += 1;
+        add(put, lookAt(match.index));
+        done = match.index + match[0].length;
+      }
+      copy(done, item.text.length);
+      item.runs = pieces.map(piece => ({ ...item.runs[piece.index], text: piece.text }));
+      item.text = item.runs.map(run => run.text).join('');
+    };
     for (const slide of slides) {
       for (const part of ['title', 'body', 'notes']) if (slide[part]) slide[part] = swap(slide[part]);
       for (const item of slide.objects || []) {
-        if (item.text) item.text = swap(item.text);
+        if (item.text && Array.isArray(item.runs) && item.runs.map(run => run.text).join('') === item.text) swapRuns(item);
+        else if (item.text) {
+          const before = item.text;
+          item.text = swap(item.text);
+          // Runs that did not hold the box's words cannot be kept, so the box goes back to one look.
+          if (item.text !== before) delete item.runs;
+        }
         if (item.type === 'chart' && item.title) item.title = swap(item.title);
         if (item.cells) item.cells = item.cells.map(row => row.map(swap));
       }
@@ -302,6 +364,7 @@
     MAX_ROWS,
     MAX_COLUMNS,
     MAX_PICTURE_TEXT,
+    MAX_RUNS,
     PICTURE_ID,
     nameOf: type => KINDS[type].name,
     isContent,

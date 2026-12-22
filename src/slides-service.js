@@ -88,6 +88,8 @@
     if (slide.notes !== undefined && typeof slide.notes !== 'string') {
       throw new Error('The Brightdesk slide contains invalid speaker notes.');
     }
+    // Words of the title or text with looks of their own are checked as those of a text box.
+    slideTextStyle.checkRuns(slide, getSlideLayoutDefinition(slide.layout ?? DEFAULT_SLIDE_LAYOUT));
     slideTextStyle.validateTextStyle(slide.textStyle);
     slideMotion.checkTransition(slide.transition);
     showTiming.check(slide);
