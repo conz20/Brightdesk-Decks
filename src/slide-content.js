@@ -296,13 +296,54 @@
         count += 1;
         return put;
       });
+    // Words of a box with different looks keep their looks. New words take the look of the first word they
+    // replace, as in PowerPoint, so the runs always hold the box's words.
+    const swapRuns = item => {
+      const starts = [];
+      let at = 0;
+      for (const run of item.runs) {
+        starts.push(at);
+        at += run.text.length;
+      }
+      const lookAt = place => {
+        let index = item.runs.length - 1;
+        while (index > 0 && starts[index] > place) index -= 1;
+        return index;
+      };
+      const pieces = [];
+      const add = (words, index) => {
+        if (!words) return;
+        const last = pieces[pieces.length - 1];
+        if (last && last.index === index) last.text += words;
+        else pieces.push({ index, text: words });
+      };
+      const copy = (from, to) => {
+        for (let place = from; place < to; ) {
+          const index = lookAt(place);
+          const end = Math.min(to, starts[index] + item.runs[index].text.length);
+          add(item.text.slice(place, end), index);
+          place = end;
+        }
+      };
+      let done = 0;
+      for (const match of item.text.matchAll(pattern)) {
+        copy(done, match.index);
+        count += 1;
+        add(put, lookAt(match.index));
+        done = match.index + match[0].length;
+      }
+      copy(done, item.text.length);
+      item.runs = pieces.map(piece => ({ ...item.runs[piece.index], text: piece.text }));
+      item.text = item.runs.map(run => run.text).join('');
+    };
     for (const slide of slides) {
       for (const part of ['title', 'body', 'notes']) if (slide[part]) slide[part] = swap(slide[part]);
       for (const item of slide.objects || []) {
-        if (item.text) {
+        if (item.text && Array.isArray(item.runs) && item.runs.map(run => run.text).join('') === item.text) swapRuns(item);
+        else if (item.text) {
           const before = item.text;
           item.text = swap(item.text);
-          // The changed words no longer match their looks, so the box goes back to one look.
+          // Runs that did not hold the box's words cannot be kept, so the box goes back to one look.
           if (item.text !== before) delete item.runs;
         }
         if (item.type === 'chart' && item.title) item.title = swap(item.title);
