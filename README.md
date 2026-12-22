@@ -17,6 +17,13 @@
 
 Brightdesk Decks is a dedicated desktop application within the independent Brightdesk Office Suite. It uses the shared Brightdesk design language and opens directly into Decks.
 
+
+## Local Rust presentation engine
+
+Brightdesk Decks includes a Rust Node-API adapter built from the locally maintained DeckCraft presentation crates. It performs bounded, on-device PowerPoint presentation import and can preserve and export an unchanged imported presentation through the native model. The adapter declares `networkAccess: false`; no presentation content is sent to an online service. The existing Brightdesk slide model and JavaScript/PptxGenJS export path remain in place for editing and fallback cases.
+
+The standalone installer workflow builds the native adapter for Windows, universal macOS and Linux. Pull-request builds also verify that the native module can be loaded from the packaged application's `app.asar.unpacked` resources and safely rejects malformed synthetic PPTX input. This package-load smoke test is distinct from full installed-app offline/privacy acceptance and Microsoft PowerPoint compatibility certification.
+
 ## Shared Brightdesk design standard
 
 This product follows the [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) for branding, icon usage, layout, responsive behaviour and accessibility.

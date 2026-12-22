@@ -45,3 +45,15 @@ test('product installer workflow pins the approved Rust native build toolchain',
   const workflow = read('.github/workflows/product-installers.yml');
   assert.match(workflow, /toolchain:\s*1\.100\.1/);
 });
+
+test('PR installer matrix loads the actual packaged DeckCraft Rust addon on every OS', () => {
+  const workflow = read('.github/workflows/product-installers.yml');
+  const verifier = read('scripts/verify-packaged-deckcraft-native.js');
+
+  assert.ok(workflow.includes("github.event_name == 'pull_request'"));
+  assert.ok(workflow.includes('npm run dist:product:${{ matrix.platform }}'));
+  assert.ok(workflow.includes('node scripts/verify-packaged-deckcraft-native.js ${{ matrix.platform }}'));
+  assert.ok(verifier.includes("'app.asar.unpacked'"));
+  assert.ok(verifier.includes("typeof addon.importPptx"));
+  assert.ok(verifier.includes('assert.equal(info.networkAccess, false)'));
+});
