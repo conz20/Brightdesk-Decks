@@ -60,6 +60,7 @@ The Decks window, with its ribbon, menus, panes, bottom bar and File area, can b
 - The first time it opens, Decks uses the language of the computer when it is one of these, and English otherwise. Another language can be chosen under Help, Languages. It works at once and needs no internet.
 - Slides, notes, comments and file names stay as you typed them. A word on a slide such as "Layout" also stays the same when a menu or pane lists it.
 - Command search finds a command by its name in the chosen language and by its English name. Keyboard shortcuts are the same in every language.
+- Each button's tip shows its keyboard shortcut once. Tips that already named their keys used to show them twice (`tests/shortcut-tips-once.test.js`).
 - **Not yet read by native speakers.** The translations were written by an AI assistant. Corrections are welcome.
 - Messages are translated too: the notes at the bottom of the window, update messages and the questions and notes Decks shows in a small window, such as "Export failed". A name inside a message, such as a presentation, a colour or an error from the computer, stays as it was written.
 - **Still in English:** the names and descriptions of the templates, longer button tips, the Fonts window, and a few messages of the older shared screens.
