@@ -8,6 +8,7 @@ const outlines = require('./slide-outlines.js');
 const slideObjects = require('./slide-objects-service.js');
 const slidesService = require('./slides-service.js');
 const slideTypography = require('./slide-typography.js');
+const textStyle = require('./slide-text-style.js');
 
 const TYPES = {
   document: 0x03e8,
@@ -92,6 +93,8 @@ const inside = (record, ...types) => {
 
 /* ---------- words ---------- */
 // What is said about a run of words, as far as Decks can show it.
+// The look of the box is the look of its first words. Every run of words is answered too,
+// with the number of letters it covers and its own look.
 function readStyle(data, length, { fonts, colourOf }) {
   let at = 0;
   const take = size => {
@@ -100,6 +103,7 @@ function readStyle(data, length, { fonts, colourOf }) {
     return value;
   };
   const look = {};
+  const runs = [];
   try {
     for (let seen = 0; seen < length + 1;) {
       const isFirst = seen === 0;
@@ -120,24 +124,57 @@ function readStyle(data, length, { fonts, colourOf }) {
         if ([0, 1, 2].includes(align)) look.align = ['left', 'center', 'right'][align];
       }
     }
-    take(4);
-    const mask = take(4);
-    const flags = mask & 0xffff ? take(2) : 0;
-    const face = mask & 0x10000 ? take(2) : null;
-    for (const bit of [0x200000, 0x400000, 0x800000]) if (mask & bit) at += 2;
-    const size = mask & 0x20000 ? take(2) : 0;
-    const colour = mask & 0x40000 ? take(4) : null;
-    if (mask & 1) look.bold = (flags & 1) !== 0;
-    if (mask & 2) look.italic = (flags & 2) !== 0;
-    if (mask & 4 && flags & 4) look.underline = true;
-    if (size >= 1) look.size = Math.max(8, Math.min(120, size));
-    const font = face !== null && slideTypography.normalizeFontFamily(fonts[face]);
-    if (font) look.font = font;
-    if (colour !== null) look.colour = colourOf(colour >>> 24 === 0xfe ? colour & 0xffffff : ((colour >>> 24) | 0x08000000) >>> 0);
+    for (let seen = 0; seen < length + 1;) {
+      const count = take(4);
+      const mask = take(4);
+      const flags = mask & 0xffff ? take(2) : 0;
+      const face = mask & 0x10000 ? take(2) : null;
+      for (const bit of [0x200000, 0x400000, 0x800000]) if (mask & bit) at += 2;
+      const size = mask & 0x20000 ? take(2) : 0;
+      const colour = mask & 0x40000 ? take(4) : null;
+      if (mask & 0x80000) at += 2;
+      const own = {};
+      if (mask & 1) own.bold = (flags & 1) !== 0;
+      if (mask & 2) own.italic = (flags & 2) !== 0;
+      if (mask & 4) own.underline = (flags & 4) !== 0;
+      if (size >= 1) own.size = Math.max(8, Math.min(120, size));
+      const font = face !== null && slideTypography.normalizeFontFamily(fonts[face]);
+      if (font) own.font = font;
+      if (colour !== null) own.colour = colourOf(colour >>> 24 === 0xfe ? colour & 0xffffff : ((colour >>> 24) | 0x08000000) >>> 0);
+      if (seen === 0) {
+        const { underline, ...rest } = own;
+        Object.assign(look, rest, underline ? { underline } : {});
+      }
+      runs.push({ count, look: own });
+      if (!count) break;
+      seen += count;
+    }
   } catch {
     // A style that ends too early says as much as was read.
   }
-  return look;
+  return { look, runs };
+}
+
+// Paragraphs end with a return, and a vertical tab is a new line in the same one.
+const tidyWords = words => words.replace(/[\r\v]/g, '\n').replace(/[^\t\n\u0020-\ud7ff\ue000-\ufffd\ud800-\udfff]/g, '');
+// The words cut where their look changes and tidied as the whole text is.
+// Words after the last run that was read look like their box.
+function cutWords(raw, runs) {
+  const pieces = [];
+  let from = 0;
+  for (const { count, look } of runs) {
+    if (from >= raw.length) break;
+    pieces.push({ ...look, text: raw.slice(from, from + count) });
+    from += count;
+  }
+  if (pieces.length && from < raw.length) pieces.push({ text: raw.slice(from) });
+  for (const piece of pieces) piece.text = tidyWords(piece.text);
+  // The returns at the end are left out, as they are from the words.
+  for (let index = pieces.length - 1; index >= 0; index -= 1) {
+    pieces[index].text = pieces[index].text.replace(/\n+$/, '');
+    if (pieces[index].text) break;
+  }
+  return pieces.filter(piece => piece.text);
 }
 function readTexts(records, about) {
   const texts = [];
@@ -152,14 +189,12 @@ function readTexts(records, about) {
       texts.push(now);
     } else if (now && type === TYPES.textChars) now.text = body.toString('utf16le');
     else if (now && type === TYPES.textBytes) now.text = body.toString('latin1');
-    else if (now && type === TYPES.textStyle) now.look = readStyle(body, now.text.length, about);
+    else if (now && type === TYPES.textStyle) ({ look: now.look, runs: now.runs } = readStyle(body, now.text.length, about));
   }
-  // Paragraphs end with a return, and a vertical tab is a new line in the same one.
-  for (const one of texts)
-    one.text = one.text
-      .replace(/[\r\v]/g, '\n')
-      .replace(/[^\t\n\u0020-\ud7ff\ue000-\ufffd\ud800-\udfff]/g, '')
-      .replace(/\n+$/, '');
+  for (const one of texts) {
+    if (one.runs) one.runs = cutWords(one.text, one.runs);
+    one.text = tidyWords(one.text).replace(/\n+$/, '');
+  }
   return texts;
 }
 
@@ -504,6 +539,7 @@ function openPpt(data) {
     const { found } = readShapes(inside(item.part, TYPES.drawing), slide);
     let skipped = 0;
     const style = {};
+    const wordRuns = {};
     const bodies = [];
     for (const one of found) {
       const words = one.text?.text || one.art;
@@ -513,11 +549,13 @@ function openPpt(data) {
         if (kind === 6 || slide.isOpening) made.layout = 'title-slide';
         else if (made.layout === 'blank') made.layout = 'title-only';
         style.title = one.text.look;
+        if (words === one.text.text) wordRuns.title = one.text.runs;
         continue;
       }
       if (one.place && [1, 5, 7, 8].includes(kind) && !bodies.length) {
         bodies.push(words || '');
         style.body = one.text.look;
+        if (words === one.text.text) wordRuns.body = one.text.runs;
         continue;
       }
       if ([8, 9, 7].includes(one.place) && !words?.trim()) continue;
@@ -541,6 +579,11 @@ function openPpt(data) {
       delete rest.colour;
       const given = Object.fromEntries(Object.entries({ ...rest, ...(list ? { list } : {}) }).filter(([name, value]) => value !== false || name === 'bold'));
       if (given.size) given.size = Math.max(8, Math.min(96, given.size));
+      // Words that look different from their title or text keep a look of their own, without the colour.
+      const shown = textStyle.readTextStyle({ textStyle: { [part]: given } }, part, known[part]);
+      const words = wordRuns[part]?.map(({ colour: _colour, ...run }) => (run.size ? { ...run, size: Math.min(96, run.size) } : run));
+      const runs = words && textStyle.tidyRuns(made[part], words, shown);
+      if (runs) given.runs = runs;
       if (Object.keys(given).length) own[part] = given;
     }
     if (Object.keys(own).length) made.textStyle = own;
@@ -608,15 +651,21 @@ function addThing(made, one, words, { readPicture }) {
   const isPlain = one.isBox || (one.number === 1 && !one.fill && !one.strokeWidth);
   if (isPlain) {
     if (!words?.trim()) return;
+    const text = words.slice(0, 20000);
+    const box = { size: 18, ...letters, ...(look.underline ? { underline: true } : {}), ...(one.fill && look.colour ? { colour: look.colour } : {}) };
+    // Words that look different from their box keep a look of their own. A colour needs the box's own fill, as the box's colour does.
+    const own = text === one.text?.text && one.text.runs?.map(({ colour, ...run }) => (one.fill && colour ? { ...run, colour } : run));
+    const runs = own && textStyle.tidyRuns(text, own, box);
     slideObjects.createSlideObject(made, 'text', {
       ...place,
       height: Math.min(720 - y, Math.max(height, roomFor(words, look.size || 18, width))),
-      text: words.slice(0, 20000),
+      text,
       size: 18,
       ...letters,
       ...(look.underline ? { underline: true } : {}),
       ...(look.align ? { align: look.align } : {}),
       ...(look.list ? { list: look.list } : {}),
+      ...(runs ? { runs } : {}),
       fill: one.fill,
       ...(one.fill && look.colour ? { colour: look.colour } : {}),
       label: 'Text box'
@@ -648,4 +697,4 @@ function addThing(made, one, words, { readPicture }) {
   });
 }
 
-module.exports = { openPpt };
+module.exports = { openPpt, readStyle };
