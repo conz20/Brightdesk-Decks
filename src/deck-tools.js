@@ -441,6 +441,13 @@
         finishEditing();
         return;
       }
+      const shortcut = isText && runStyle.shortcutLook(event);
+      if (shortcut) {
+        event.preventDefault();
+        const words = chosenWords();
+        if (words) styleWords({ [shortcut]: !words.allOn(shortcut) });
+        return;
+      }
       if (event.key !== 'Tab' || isText) return;
       event.preventDefault();
       const next = places.indexOf(event.target) + (event.shiftKey ? -1 : 1);
