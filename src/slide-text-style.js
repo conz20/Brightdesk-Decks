@@ -177,6 +177,112 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
     return found;
   }
 
+  /* ---------- a new look for some of the words ---------- */
+  // The runs of a box, cut so that a run starts at each of the places given.
+  // A box without runs of its own is one run with all its words.
+  function cutRuns(box, runs, places) {
+    const cut = [];
+    let at = 0;
+    for (const run of hasRuns(box.text, runs) ? runs : [{ text: box.text }]) {
+      const end = at + run.text.length;
+      let from = 0;
+      for (const place of [...places.filter(place => place > at && place < end).map(place => place - at), run.text.length]) {
+        cut.push({ ...run, text: run.text.slice(from, place) });
+        from = place;
+      }
+      at = end;
+    }
+    return cut;
+  }
+  const within = (box, start, end) => {
+    const last = box.text.length;
+    const from = Math.max(0, Math.min(last, start));
+    return [from, Math.max(from, Math.min(last, end))];
+  };
+  // The pieces of the box, each marked when it lies from start to end.
+  function piecesWithin(box, runs, start, end) {
+    const [from, to] = within(box, start, end);
+    let at = 0;
+    return cutRuns(box, runs, [from, to]).map(piece => {
+      const place = at;
+      at += piece.text.length;
+      return { piece, inside: place >= from && at <= to && piece.text.length > 0 };
+    });
+  }
+
+  // Gives the words from start to end the changes. A change to null takes the look of the box,
+  // except the colour, where null is the colour of the slide.
+  // Answers with the tidied runs, or undefined when every word looks like the box.
+  function applyRunStyle(box, runs, start, end, changes) {
+    const pieces = piecesWithin(box, runs, start, end).map(({ piece, inside }) => {
+      if (!inside) return piece;
+      for (const [name, value] of Object.entries(changes)) {
+        if (!RUN_FIELDS.includes(name)) continue;
+        if (value === null && name !== 'colour') delete piece[name];
+        else piece[name] = value;
+      }
+      return piece;
+    });
+    return tidyRuns(box.text, pieces, box);
+  }
+
+  // The whole look of each piece from start to end; with nothing chosen, the look at start.
+  // Line breaks show no look, so they only count when nothing else is chosen.
+  function looksIn(box, runs, start, end) {
+    const [from, to] = within(box, start, end);
+    const lookOf = ({ text: _words, ...own }) => ({ ...lookOfBox(box), ...own });
+    const all = piecesWithin(box, runs, from, Math.max(to, from + 1)).filter(({ inside }) => inside);
+    const words = all.filter(({ piece }) => !/^\n+$/.test(piece.text));
+    const chosen = (words.length ? words : all).map(({ piece }) => lookOf(piece));
+    return chosen.length ? chosen : [lookOfBox(box)];
+  }
+
+  // The place of a point of a selection, counted in letters from the start of the box. A line break counts as one.
+  const lengthOf = node => (node.nodeType === 3 ? node.data.length : node.nodeName === 'BR' ? 1 : [...node.childNodes].reduce((sum, kid) => sum + lengthOf(kid), 0));
+  function pointIn(root, container, offset) {
+    let count = 0;
+    const walk = node => {
+      if (node === container) {
+        if (node.nodeType === 3) count += offset;
+        else count += [...node.childNodes].slice(0, offset).reduce((sum, kid) => sum + lengthOf(kid), 0);
+        return true;
+      }
+      if (node.nodeType === 3 || node.nodeName === 'BR') {
+        count += lengthOf(node);
+        return false;
+      }
+      return [...node.childNodes].some(walk);
+    };
+    return walk(root) ? count : null;
+  }
+  // The words chosen inside the box, from start to end. Nothing when no words are chosen,
+  // or when the selection goes outside the box.
+  function wordsAt(root, range) {
+    if (!range || range.collapsed) return null;
+    const start = pointIn(root, range.startContainer, range.startOffset);
+    const end = pointIn(root, range.endContainer, range.endOffset);
+    return start === null || end === null || end <= start ? null : { start, end };
+  }
+  // The other way round: the text node, and the place in it, for a count of letters.
+  function placeIn(root, at) {
+    let count = 0;
+    let found = null;
+    const walk = node => {
+      if (node.nodeType === 3) {
+        if (at <= count + node.data.length) found = { node, offset: at - count };
+        else count += node.data.length;
+        return Boolean(found);
+      }
+      if (node.nodeName === 'BR') {
+        count += 1;
+        return false;
+      }
+      return [...node.childNodes].some(walk);
+    };
+    walk(root);
+    return found || { node: root, offset: root.childNodes.length };
+  }
+
   // Puts the words in their place. Text boxes hold their own words, so those are only styled.
   function paint(element, style, text, runs) {
     Object.assign(element.style, {
@@ -304,6 +410,10 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
     tidyRuns,
     piecesOf,
     fillRuns,
-    readRuns
+    readRuns,
+    applyRunStyle,
+    looksIn,
+    wordsAt,
+    placeIn
   });
 });
