@@ -253,6 +253,16 @@ function readParts(xml) {
   return found;
 }
 
+// PptxGenJS writes the line settings again before every run of a line, after the first run.
+// Only the first belongs there: PowerPoint wants them at the start, and the bullet is lost otherwise.
+const lineSettingsFirst = xml =>
+  xml.replace(/<a:p>([^]*?)<\/a:p>/g, (whole, inside) => {
+    const firstRun = inside.indexOf('<a:r>');
+    if (firstRun < 0) return whole;
+    const rest = inside.slice(firstRun).replace(/<a:pPr\b[^>]*?(?:\/>|>[^]*?<\/a:pPr>)/g, '');
+    return `<a:p>${inside.slice(0, firstRun)}${rest}</a:p>`;
+  });
+
 // PptxGenJS leaves an empty value where a chart has a gap, and PowerPoint asks to repair that.
 // Transitions and effects are added here too, because PptxGenJS has neither.
 async function finish(data, written = [], sections = undefined, shows = undefined, setup = undefined) {
@@ -266,7 +276,7 @@ async function finish(data, written = [], sections = undefined, shows = undefine
   for (const [index, { slide, parts, objects }] of written.entries()) {
     const name = `ppt/slides/slide${index + 1}.xml`;
     // The slide itself is number 1, then come its title and text.
-    const xml = deckMotion.finishSlide(await zip.file(name).async('string'), slide, 2 + parts, objects);
+    const xml = deckMotion.finishSlide(lineSettingsFirst(await zip.file(name).async('string')), slide, 2 + parts, objects);
     const rels = await extras.openRels(zip, name);
     const idOf = item => (objects.includes(item.id) ? 2 + parts + objects.indexOf(item.id) : null);
     const slides = written.map(one => one.slide);
@@ -362,8 +372,8 @@ const ROLES = { title: 'title', ctrTitle: 'title', body: 'body', subTitle: 'body
 const firstLevel = style => at(style, 'a:lvl1pPr', 'a:defRPr');
 
 // The choice nearest to the words wins: the words, their box, the slide layout, the master, then the theme.
-function fontOf(body, design, role) {
-  const run = (body?.['a:p'] || []).flatMap(item => item?.['a:r'] || []).find(item => plain(item['a:t']).trim());
+// A run may be given, for the font of those words only; otherwise the first words decide.
+function fontOf(body, design, role, run = (body?.['a:p'] || []).flatMap(item => item?.['a:r'] || []).find(item => plain(item['a:t']).trim())) {
   const words = plain(run?.['a:t']);
   const places = [run?.['a:rPr'], firstLevel(body?.['a:lstStyle']), ...(design.styles[role] || [])];
   const find = script => {
@@ -373,6 +383,35 @@ function fontOf(body, design, role) {
   };
   const own = EAST_ASIAN.test(words) ? find('ea') : COMPLEX.test(words) ? find('cs') : null;
   return slideTypography.normalizeFontFamily(own || find('latin'));
+}
+
+// The words of a text box with the look of each run, as far as it differs from the box.
+// Paragraphs and line breaks become "\n", as they do in linesOf, so the runs hold exactly the words of the box.
+function readRuns(body, design, box, isPlainColour) {
+  const runs = [];
+  (body?.['a:p'] || []).forEach((paragraph, index) => {
+    if (index) runs.push({ text: '\n' });
+    for (const run of paragraph?.['a:r'] || []) {
+      const text = plain(run['a:t']);
+      if (!text || text === '\n') {
+        runs.push({ text });
+        continue;
+      }
+      const look = at(run, 'a:rPr') || {};
+      const colour = colourOf(look['a:solidFill']);
+      runs.push({
+        text,
+        // What a run leaves out is what PowerPoint shows when nothing is chosen.
+        size: look['@_sz'] ? Math.max(8, Math.min(96, Math.round(Number(look['@_sz']) / 50) / 2)) : 18,
+        bold: ['1', 'true'].includes(look['@_b']),
+        italic: ['1', 'true'].includes(look['@_i']),
+        underline: Boolean(look['@_u'] && look['@_u'] !== 'none'),
+        colour: colour && !isPlainColour(colour) ? colour : null,
+        font: fontOf(body, design, 'box', run) || box.font
+      });
+    }
+  });
+  return textStyle.tidyRuns(runs.map(run => run.text).join(''), runs, box);
 }
 
 // The fonts a slide takes from its layout, master and theme. Slides share these, so each is read once for a file.
@@ -701,12 +740,16 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
     const font = fontOf(body, fontDesign, 'box');
     fonts.box ??= font;
     const wordLook = lookOf(body);
-    if (wordLook.colour && (wordLook.colour === look.ink || !deckMotion.canBeRead(wordLook.colour, fill || look.background))) delete wordLook.colour;
+    const isPlainColour = colour => colour === look.ink || !deckMotion.canBeRead(colour, fill || look.background);
+    if (wordLook.colour && isPlainColour(wordLook.colour)) delete wordLook.colour;
+    const text = words.slice(0, 20000);
+    const runs = text === words ? readRuns(body, fontDesign, { size: 18, ...wordLook, font }, isPlainColour) : undefined;
     add(id, 'text', readTransform(shape['p:spPr'], slideSize), {
-      text: words.slice(0, 20000),
+      text,
       size: 18,
       ...wordLook,
       ...(font ? { font } : {}),
+      ...(runs ? { runs } : {}),
       fill: !isBox && form && form !== 'rect' ? null : fill,
       label: name || 'Text box'
     });
@@ -829,6 +872,17 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
   const font = fonts.body || fonts.title || fonts.box || null;
   const fontFamily = font === (design?.master?.font || 'Inter') ? null : font;
   for (const item of found) if (['text', 'form'].includes(item.type) && item.given.font === font) delete item.given.font;
+  // A run in the font its box shows anyway needs no font of its own.
+  for (const item of found.filter(one => one.given?.runs)) {
+    const shown = item.given.font ?? font;
+    const runs = textStyle.tidyRuns(
+      item.given.text,
+      item.given.runs.map(({ font: own, ...run }) => (own && own !== shown ? { ...run, font: own } : run)),
+      item.given
+    );
+    if (runs) item.given.runs = runs;
+    else delete item.given.runs;
+  }
 
   const pace = { ...(timing ? { timing } : {}), ...(voice ? { voice } : {}) };
   if (!isKnown) return { found, skipped, isKnown, fontFamily, comments, pace };
