@@ -387,8 +387,11 @@ function fontOf(body, design, role, run = (body?.['a:p'] || []).flatMap(item => 
 
 // The words of a text box with the look of each run, as far as it differs from the box.
 // Paragraphs and line breaks become "\n", as they do in linesOf, so the runs hold exactly the words of the box.
-function readRuns(body, design, box, isPlainColour) {
+// For the title or text of a slide, the part is given: what a run leaves out is then the look of the part,
+// and the runs are answered whole, to be joined with the other boxes of the part and tidied afterwards.
+function readRuns(body, design, box, isPlainColour, part = null) {
   const runs = [];
+  const own = (value, read) => (value === undefined && part ? undefined : read);
   (body?.['a:p'] || []).forEach((paragraph, index) => {
     if (index) runs.push({ text: '\n' });
     for (const run of paragraph?.['a:r'] || []) {
@@ -402,16 +405,16 @@ function readRuns(body, design, box, isPlainColour) {
       runs.push({
         text,
         // What a run leaves out is what PowerPoint shows when nothing is chosen.
-        size: look['@_sz'] ? Math.max(8, Math.min(96, Math.round(Number(look['@_sz']) / 50) / 2)) : 18,
-        bold: ['1', 'true'].includes(look['@_b']),
-        italic: ['1', 'true'].includes(look['@_i']),
-        underline: Boolean(look['@_u'] && look['@_u'] !== 'none'),
+        size: look['@_sz'] ? Math.max(8, Math.min(96, Math.round(Number(look['@_sz']) / 50) / 2)) : part ? undefined : 18,
+        bold: own(look['@_b'], ['1', 'true'].includes(look['@_b'])),
+        italic: own(look['@_i'], ['1', 'true'].includes(look['@_i'])),
+        underline: own(look['@_u'], Boolean(look['@_u'] && look['@_u'] !== 'none')),
         colour: colour && !isPlainColour(colour) ? colour : null,
-        font: fontOf(body, design, 'box', run) || box.font
+        font: fontOf(body, design, part || 'box', run) || box.font
       });
     }
   });
-  return textStyle.tidyRuns(runs.map(run => run.text).join(''), runs, box);
+  return part ? runs : textStyle.tidyRuns(runs.map(run => run.text).join(''), runs, box);
 }
 
 // The fonts a slide takes from its layout, master and theme. Slides share these, so each is read once for a file.
@@ -674,7 +677,12 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
       const words = linesOf(body);
       if (words.trim() && !spots[role] && at(shape, 'p:spPr', 'a:xfrm', 'a:off') !== undefined) spots[role] = readTransform(shape['p:spPr'], slideSize);
       if (words.trim()) fonts[role] ??= fontOf(body, fontDesign, role);
-      places[role] = places[role] ? { ...places[role], words: `${places[role].words}\n${words}` } : { words, look: lookOf(body) };
+      // Words with a look of their own are kept, as in a text box. The colour the part has anyway is no look of its own.
+      const isPlainColour = colour => colour === (role === 'title' ? look.titleInk : look.ink) || !deckMotion.canBeRead(colour, look.background);
+      const runs = readRuns(body, fontDesign, {}, isPlainColour, role);
+      places[role] = places[role]
+        ? { ...places[role], words: `${places[role].words}\n${words}`, runs: [...places[role].runs, { text: '\n' }, ...runs] }
+        : { words, look: lookOf(body), runs };
       continue;
     }
     const words = linesOf(body);
@@ -897,6 +905,14 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
     if (spot && !usual.hidden && slidePlaces.isPlace(spot) && !slidePlaces.isSame(spot, slidePlaces.placeOf(usual))) ownPlaces[role] = spot;
     const own = ownLook(places[role].look, role, layout, look);
     if (fonts[role] && fonts[role] !== font) own.font = fonts[role];
+    // Only the words that look different from their title or text keep a look of their own.
+    const shown = { ...textStyle.readTextStyle({ textStyle: { [role]: own } }, role, usual), font: own.font ?? font };
+    const runs = textStyle.tidyRuns(
+      places[role].words,
+      places[role].runs.map(({ font: inFont, ...run }) => (inFont && inFont !== shown.font ? { ...run, font: inFont } : run)),
+      shown
+    );
+    if (runs) own.runs = runs;
     if (Object.keys(own).length) style[role] = own;
   }
   return {

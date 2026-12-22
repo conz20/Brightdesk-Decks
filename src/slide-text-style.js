@@ -19,7 +19,9 @@
     colour: value => typeof value === 'string' && /^#[0-9A-F]{6}$/i.test(value),
     align: value => ['left', 'center', 'right'].includes(value),
     list: value => ['bullet', 'number'].includes(value),
-    font: value => typeof value === 'string' && FONT_NAME.test(value)
+    font: value => typeof value === 'string' && FONT_NAME.test(value),
+    // Words of the title or text with a look of their own, kept as the words of a text box are.
+    runs: value => Array.isArray(value) && value.length >= 1 && value.length <= MAX_RUNS && value.every(isRun)
   };
   const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -103,6 +105,20 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
   const lookOfBox = box => Object.fromEntries(RUN_FIELDS.map(name => [name, box[name] ?? USUAL_LOOK[name]]));
   const joined = runs => runs.map(run => run.text).join('');
   const hasRuns = (text, runs) => Array.isArray(runs) && runs.length > 0 && joined(runs) === text;
+  // A run is checked as the words of a text box are. A part that is left out looks like its box.
+  const RUN_RULES = {
+    font: value => RULES.font(value),
+    size: value => typeof value === 'number' && Number.isInteger(value * 2) && value >= 8 && value <= 120,
+    bold: isSwitch,
+    italic: isSwitch,
+    underline: isSwitch,
+    colour: value => value === null || RULES.colour(value)
+  };
+  const isRun = run =>
+    isRecord(run) &&
+    typeof run.text === 'string' &&
+    run.text.length > 0 &&
+    Object.entries(run).every(([field, value]) => field === 'text' || (Object.hasOwn(RUN_RULES, field) && RUN_RULES[field](value)));
 
   // Keeps only what differs from the box and joins neighbours that look the same.
   // Nothing is kept when the runs do not hold exactly the words of the box, or when every run looks like the box.
@@ -226,6 +242,61 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
     return tidyRuns(box.text, pieces, box);
   }
 
+  /* ---------- words with different looks in the title and text of a slide ---------- */
+  // The title and text are typed in plain boxes, so the looks follow the words by where the typing was:
+  // the words before and after keep their looks, and typed words take the look of the word before them.
+  function typedRuns(before, after, runs, box) {
+    if (!hasRuns(before, runs)) return undefined;
+    const most = Math.min(before.length, after.length);
+    let start = 0;
+    while (start < most && before[start] === after[start]) start += 1;
+    let end = 0;
+    while (end < most - start && before[before.length - 1 - end] === after[after.length - 1 - end]) end += 1;
+    const gone = before.length - end;
+    let at = 0;
+    const placed = cutRuns({ text: before }, runs, [start, gone]).map(piece => {
+      const from = at;
+      at += piece.text.length;
+      return { piece, from, to: at };
+    });
+    const near = placed.find(({ from, to }) => (start ? from < start && to >= start : to > 0));
+    const { text: _words, ...look } = near?.piece || {};
+    const made = [
+      ...placed.filter(({ to }) => to <= start).map(({ piece }) => piece),
+      { ...look, text: after.slice(start, after.length - end) },
+      ...placed.filter(({ from }) => from >= gone).map(({ piece }) => piece)
+    ];
+    return tidyRuns(after, made, box);
+  }
+
+  // New words typed in the title or text of a slide. Words with looks of their own keep them.
+  function typePart(slide, part, words, layout) {
+    const runs = slide.textStyle?.[part]?.runs;
+    if (runs) setTextStyle(slide, part, { runs: typedRuns(slide[part] || '', words, runs, readTextStyle(slide, part, layout)) ?? null });
+    slide[part] = words;
+    return slide;
+  }
+
+  // Runs that no longer hold the words of their title or text are dropped, so the words themselves are never lost.
+  // With the layout of the slide, good runs that look like their part are dropped too.
+  function checkRuns(slide, layout) {
+    for (const part of PARTS) {
+      const own = slide?.textStyle?.[part];
+      const runs = own?.runs;
+      if (!Array.isArray(runs) || !runs.every(run => typeof run?.text === 'string')) continue;
+      const words = typeof slide[part] === 'string' ? slide[part] : '';
+      if (joined(runs) !== words) delete own.runs;
+      else if (layout && RULES.runs(runs)) {
+        const kept = tidyRuns(words, runs, readTextStyle(slide, part, layout[part]));
+        if (kept) own.runs = kept;
+        else delete own.runs;
+      }
+      if (!Object.keys(own).length) delete slide.textStyle[part];
+    }
+    if (slide?.textStyle && typeof slide.textStyle === 'object' && !Object.keys(slide.textStyle).length) delete slide.textStyle;
+    return slide;
+  }
+
   // The whole look of each piece from start to end; with nothing chosen, the look at start.
   // Line breaks show no look, so they only count when nothing else is chosen.
   function looksIn(box, runs, start, end) {
@@ -336,7 +407,8 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
       [body, 'body']
     ].forEach(([element, part]) => {
       place(element, layout[part]);
-      paint(element, readTextStyle(slide, part, layout[part]), own ? undefined : slide[part] || '');
+      const style = readTextStyle(slide, part, layout[part]);
+      paint(element, style, own ? undefined : slide[part] || '', style.runs);
     });
   }
 
@@ -415,6 +487,10 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
     drawShowSlide,
     exportText,
     tidyRuns,
+    hasRuns,
+    typedRuns,
+    typePart,
+    checkRuns,
     piecesOf,
     fillRuns,
     readRuns,
