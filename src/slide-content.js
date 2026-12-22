@@ -337,7 +337,23 @@
       item.text = item.runs.map(run => run.text).join('');
     };
     for (const slide of slides) {
-      for (const part of ['title', 'body', 'notes']) if (slide[part]) slide[part] = swap(slide[part]);
+      for (const part of ['title', 'body', 'notes']) {
+        if (!slide[part]) continue;
+        const style = slide.textStyle?.[part];
+        const runs = style?.runs;
+        if (Array.isArray(runs) && runs.map(run => run.text).join('') === slide[part]) {
+          // The title and body keep their word looks the same way a text box does.
+          const words = { text: slide[part], runs };
+          swapRuns(words);
+          slide[part] = words.text;
+          style.runs = words.runs;
+          continue;
+        }
+        const before = slide[part];
+        slide[part] = swap(slide[part]);
+        // Looks that did not hold these words cannot be kept, so the part goes back to one look.
+        if (style && 'runs' in style && slide[part] !== before) delete style.runs;
+      }
       for (const item of slide.objects || []) {
         if (item.text && Array.isArray(item.runs) && item.runs.map(run => run.text).join('') === item.text) swapRuns(item);
         else if (item.text) {
