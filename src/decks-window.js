@@ -314,14 +314,18 @@
   function addFontTools(toolbar) {
     const font = stack(group(toolbar, 'Font'), 'bd-rows');
     const names = stack(font, 'bd-row');
+    // With words chosen in a text box while typing, the font tools are for those words only.
+    const tools = window.BrightdeskDeckTools;
+    const words = tools.chosenWords();
     // With the cursor in the title or text, the font is for those words. Otherwise it is for the whole slide.
-    const fontNow = (part && textNow().font) || slideTypography.getSlideFontFamily(slideNow()) || '';
+    const fontNow = words ? words.look.font || '' : (part && textNow().font) || slideTypography.getSlideFontFamily(slideNow()) || '';
     choice(names, {
       caption: 'Slide font',
       width: 152,
       value: fontNow,
       choices: [['', 'Theme font (Inter)'], ...[...new Set([fontNow, ...slideTypography.FONT_FAMILIES])].filter(Boolean).map(name => [name, name])],
       pick: family => {
+        if (tools.styleWords({ font: family || null })) return;
         if (part) {
           changeText({ font: family || null });
           return;
@@ -335,18 +339,21 @@
       }
     });
     const now = textNow();
-    const sizes = [...new Set([...textStyle.SIZES, now.size])].sort((one, two) => one - two);
+    const look = words ? words.look : now;
+    const usable = Boolean(words || part);
+    const changeLook = changes => tools.styleWords(changes) || changeText(changes);
+    const sizes = [...new Set([...textStyle.SIZES, look.size])].sort((one, two) => one - two);
     const size = choice(names, {
       caption: 'Text size',
       width: 74,
-      value: String(now.size),
+      value: String(look.size),
       choices: sizes.map(value => [String(value), String(value)]),
-      pick: value => changeText({ size: Number(value) })
+      pick: value => changeLook({ size: Number(value) })
     });
-    size.disabled = !part;
-    const hint = caption => (part ? caption : 'Click in the title or text first');
+    size.disabled = !usable;
+    const hint = caption => (usable ? caption : 'Click in the title or text first');
     const step = (container, mark, caption, by) =>
-      tool(container, { mark, caption, hint: hint(caption), disabled: !part, action: () => changeText({ size: textStyle.stepSize(now.size, by) }) });
+      tool(container, { mark, caption, hint: hint(caption), disabled: !usable, action: () => changeLook({ size: textStyle.stepSize(look.size, by) }) });
     step(names, 'A+', 'Larger text', 1);
     step(names, 'A−', 'Smaller text', -1);
     const looks = stack(font, 'bd-row');
@@ -360,9 +367,13 @@
         markClass: `is-${name}`,
         caption,
         hint: hint(caption),
-        pressed: now[name],
-        disabled: !part,
-        action: () => changeText({ [name]: !now[name] })
+        pressed: look[name],
+        disabled: !usable,
+        // Chosen words are switched on unless every one of them is on already.
+        action: () => {
+          const chosen = tools.chosenWords();
+          changeLook({ [name]: chosen ? !chosen.allOn(name) : !now[name] });
+        }
       })
     );
     tool(looks, {
@@ -371,16 +382,16 @@
       caption: 'Text colour',
       hint: hint('Text colour'),
       menu: true,
-      disabled: !part,
+      disabled: !usable,
       action: button =>
         menu(button, 'Text colour', [
           ...[['Theme colour', null], ...COLOURS].map(([caption, colour]) => ({
             caption,
             swatch: colour || '',
-            current: now.colour === colour,
-            pick: () => changeText({ colour })
+            current: look.colour === colour,
+            pick: () => changeLook({ colour })
           })),
-          ...window.BrightdeskDeckWords.moreColours(colour => changeText({ colour }), now.colour)
+          ...window.BrightdeskDeckWords.moreColours(colour => changeLook({ colour }), look.colour)
         ])
     });
     const paragraph = stack(group(toolbar, 'Paragraph'), 'bd-rows');
