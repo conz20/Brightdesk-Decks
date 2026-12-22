@@ -21,9 +21,11 @@ contextBridge.exposeInMainWorld('brightdesk', {
   saveHandouts: handouts => ipcRenderer.invoke('decks:handouts', handouts),
   savePictures: pictures => ipcRenderer.invoke('decks:pictures', pictures),
   listPrinters: () => ipcRenderer.invoke('print:printers'),
+  printerAbilities: name => ipcRenderer.invoke('print:abilities', name),
+  addPrinter: () => ipcRenderer.invoke('print:add-printer'),
   printPreview: choices => ipcRenderer.invoke('print:preview', choices),
   printDocument: (choices, pages, count) => ipcRenderer.invoke('print:send', choices, pages, count),
-  printWithSystem: choices => ipcRenderer.invoke('print:system', choices),
+  printWithSystem: (choices, pages, count) => ipcRenderer.invoke('print:system', choices, pages, count),
   savePrintedPdf: (choices, pages, count, title) => ipcRenderer.invoke('print:save-pdf', choices, pages, count, title),
   composeEmail: message => ipcRenderer.invoke('email:compose', message),
   armSpeechMicrophone: () => window.navigator?.userActivation?.isActive === true
