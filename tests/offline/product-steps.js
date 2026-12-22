@@ -12,8 +12,8 @@ module.exports = {
   // Adds the words to the current slide's text, as a person typing there would.
   typeWords: (words) => `
     const slideBy = Date.now() + 20000;
-    while (!document.querySelector('textarea.slide-body') && Date.now() < slideBy) await wait(250);
-    const body = document.querySelector('textarea.slide-body');
+    while (!document.querySelector('.deck-canvas .slide-body') && Date.now() < slideBy) await wait(250);
+    const body = document.querySelector('.deck-canvas .slide-body');
     if (!body) throw new Error('No slide text box to type into.');
     body.focus();
     body.value = (body.value ? body.value + '\\n' : '') + ${JSON.stringify(words)};

@@ -108,7 +108,7 @@
   // Types into the box the person last clicked, the way a keyboard would.
   let lastField = null;
   document.addEventListener('focusin', event => {
-    if (event.target.matches('textarea, input:is([type="text"], [type="search"], :not([type])), [contenteditable="true"]')) lastField = event.target;
+    if (event.target.matches('textarea, input:is([type="text"], [type="search"], :not([type])), [contenteditable="true"], [contenteditable="plaintext-only"]')) lastField = event.target;
   });
 
   function typeIntoField({ text, command }) {
@@ -118,10 +118,11 @@
     }
     if (document.activeElement !== lastField) lastField.focus();
     if (command) {
-      if (lastField.matches('textarea, [contenteditable="true"]')) document.execCommand('insertText', false, command === 'paragraph' ? '\n\n' : '\n');
+      if (lastField.matches('textarea, [contenteditable="true"], [contenteditable="plaintext-only"]')) document.execCommand('insertText', false, command === 'paragraph' ? '\n\n' : '\n');
       return;
     }
-    const before = lastField.isContentEditable ? '' : lastField.value.slice(0, lastField.selectionStart);
+    // The title and text of a slide answer as a plain text box does, so a space goes between words there too.
+    const before = typeof lastField.value === 'string' ? lastField.value.slice(0, lastField.selectionStart) : '';
     document.execCommand('insertText', false, before && !/\s$/.test(before) ? ` ${text}` : text);
   }
 

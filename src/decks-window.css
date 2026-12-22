@@ -20,10 +20,10 @@ html.bd-slides .deck-canvas .slide-stage { position: relative; box-sizing: borde
 html.bd-slides .theme-lavender { background: #f3f2fd; color: #27264a; }
 html.bd-slides .theme-midnight { background: #242746; color: #fff; }
 html.bd-slides .theme-paper { background: #fff; color: #1f1f24; }
-html.bd-slides .deck-canvas :is(.slide-title, .slide-body) { position: absolute; z-index: 1; box-sizing: border-box; display: block; min-height: 0; max-width: none; margin: 0; padding: 0; color: inherit; background: none; border: 1px dashed transparent; border-radius: 0; outline: 0; resize: none; line-height: 1.2; overflow: hidden; }
+html.bd-slides .deck-canvas :is(.slide-title, .slide-body) { position: absolute; z-index: 1; box-sizing: border-box; display: block; min-height: 0; max-width: none; margin: 0; padding: 0; color: inherit; background: none; border: 1px dashed transparent; border-radius: 0; outline: 0; resize: none; line-height: 1.2; white-space: pre-wrap; overflow-wrap: break-word; overflow: hidden; cursor: text; }
 html.bd-slides .deck-canvas .slide-title { font-weight: 600; letter-spacing: 0; }
 html.bd-slides .deck-canvas .slide-body { font-weight: 400; }
-html.bd-slides .deck-canvas :is(.slide-title, .slide-body)::placeholder { color: inherit; opacity: .55; }
+html.bd-slides .deck-canvas :is(.slide-title, .slide-body).is-empty::before { content: attr(data-placeholder); position: absolute; inset: 0; color: inherit; opacity: .55; text-align: inherit; align-content: inherit; pointer-events: none; }
 html.bd-slides .deck-canvas :is(.slide-title, .slide-body):hover { border-color: #9a9aa5; }
 html.bd-slides .deck-canvas :is(.slide-title, .slide-body):focus { border: 1px solid var(--bd-accent2); outline: 0; }
 html.bd-slides .deck-canvas .slide-shapes-layer { z-index: 2; pointer-events: none; }
