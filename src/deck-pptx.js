@@ -820,6 +820,9 @@ async function readSlide({ zip, part, xml: given, slideSize, pictures, design, r
   // A slide with no words at all is simply blank.
   if (!isKnown && found.length && !/<a:t>/.test(xml.replace(/<p:graphicFrame>[^]*?<\/p:graphicFrame>/g, ''))) isKnown = true;
   if (!isKnown && /<p:spTree>/.test(xml) && !(tree['p:sp'] || []).length && !found.length) isKnown = true;
+  // A slide of free text boxes only, as LibreOffice and other programs write them, keeps each box
+  // where it is and in its own font, as PowerPoint shows it. Groups still fall back, so no words are lost.
+  if (!isKnown && !skipped && !(tree['p:grpSp'] || []).length && found.some(item => item.type === 'text')) isKnown = true;
 
   // The slide takes the font of its main text. A title or text box with another font keeps its own.
   // What the slide would show anyway is left out, so it still follows the slide master.

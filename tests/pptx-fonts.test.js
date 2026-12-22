@@ -109,3 +109,27 @@ test('changing only a font counts as a change to an opened presentation', () => 
   assert.notEqual(createNativeSourceSnapshot([slide], { master: { font: 'Georgia' } }), before);
   assert.equal(createNativeSourceSnapshot([slide], { theme: 'paper' }), before);
 });
+
+// LibreOffice writes free text as plain shapes: no placeholder and no text box mark.
+const plainShape = (id, y, text, font) =>
+  `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Text ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="457200" y="${y}"/><a:ext cx="8229600" cy="914400"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>` +
+  `<p:txBody><a:bodyPr/><a:p><a:r><a:rPr lang="en-US" sz="3600"><a:latin typeface="${font}"/></a:rPr><a:t>${text}</a:t></a:r></a:p></p:txBody></p:sp>`;
+
+test('a slide of free text boxes keeps each box in its place and font, as PowerPoint shows it', async () => {
+  const slide = await openWith(plainShape(2, 365760, 'Title in Lobster', 'Lobster') + plainShape(3, 1828800, 'Box in Courier New', 'Courier New'));
+  assert.equal(slide.title, '');
+  assert.equal(slide.body, '');
+  assert.equal(slide.layout, 'blank');
+  assert.equal(slide.fontFamily, 'Lobster');
+  assert.deepEqual(
+    slide.objects.map(item => [item.type, item.text, item.font, item.y < 100]),
+    [['text', 'Title in Lobster', undefined, true], ['text', 'Box in Courier New', 'Courier New', false]]
+  );
+});
+
+test('a slide with grouped shapes still keeps all its words in the title and text', async () => {
+  const group = `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="9" name="Group"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${plainShape(10, 0, 'Inside a group', 'Arial')}</p:grpSp>`;
+  const slide = await openWith(plainShape(2, 365760, 'Outside', 'Lobster') + group);
+  assert.equal(slide.title, 'Outside');
+  assert.match(slide.body, /Inside a group/);
+});
