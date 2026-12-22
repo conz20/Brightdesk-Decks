@@ -112,3 +112,28 @@ test('the bottom bar, made after the language is chosen, is shown in that langua
   assert.match(read('decks-window.js'), /\$\('workspace'\)\.append\(bar\);\n\s+\/\/[^\n]*\n\s+window\.BrightdeskWindowWords\.show\(bar\);/);
   for (const { code } of translated) for (const word of ['Fit', 'Background', 'Arrange']) assert.notEqual(wordsOf(code)[word] ?? word, word, `${code}: ${word}`);
 });
+
+test('hover tips are translated, and their keys and version stay the same', () => {
+  const say = translatorFor('de-DE');
+  assert.equal(say('Comment on this slide, or on what is chosen (Ctrl+Alt+M)'), 'Diese Folie oder die Auswahl kommentieren (Ctrl+Alt+M)');
+  assert.equal(say('Choose and move things again (Esc)'), 'Wieder Objekte auswählen und verschieben (Esc)');
+  assert.equal(say('Create handouts'), 'Handzettel erstellen');
+  assert.equal(say('Version 0.1.0. Free and independent. Your presentations stay on this device.'), 'Version 0.1.0. Kostenlos und unabhängig. Ihre Präsentationen bleiben auf diesem Gerät.');
+});
+
+test('every tip written in the Decks window has a word in every language', () => {
+  // A slide's own name and the product name are not window words.
+  const notWords = new Set(['Untitled slide', 'Brightdesk Decks', 'title']);
+  const tips = new Set();
+  for (const file of fs.readdirSync(src).filter(name => /^(?:deck|slide)/.test(name) && name.endsWith('.js'))) {
+    for (const match of read(file).matchAll(/\b(?:hint|title|tip):\s*'((?:[^'\\]|\\.)+)'/g)) {
+      const text = match[1].replace(/\\'/g, "'").replace(/ \((?:Ctrl|Alt|Shift|F\d)[^)]*\)$/, '');
+      if (/[a-z]/.test(text) && !notWords.has(text)) tips.add(text);
+    }
+  }
+  assert.ok(tips.size > 40, `only ${tips.size} tips found`);
+  for (const { code } of translated) {
+    const words = wordsOf(code);
+    assert.deepEqual([...tips].filter(tip => !Object.hasOwn(words, tip)), [], code);
+  }
+});
