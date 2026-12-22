@@ -790,7 +790,7 @@ async function openOfficeFile(filePath, { password } = {}) {
       const numbered = new Map();
       let skipped = read.skipped;
       for (const item of read.found) {
-        // Without a known title, the words stay together in the title and text, as before.
+        // When the slide could not be read box by box, its words stay together in the title and text.
         if (item.type === 'text' && !read.isKnown) continue;
         try {
           if (item.shape && importedObjects.objects.length < slideObjectsService.MAX_SLIDE_OBJECTS) importedObjects.objects.push(item.shape);
