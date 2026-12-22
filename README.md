@@ -367,6 +367,9 @@ The Files page of the Brightdesk Suite lists what was worked on last. For that, 
 
 Opening the program while it is already open now shows the open window. Two copies at once could not both save their work.
 
+## Local Rust engine
+
+PowerPoint files are opened and saved on this computer by the DeckCraft Rust engine, with the JavaScript importer and exporter as the fallback. Every installer build starts the packaged program and checks that Rust opens and saves a presentation inside it, on Windows, macOS and Linux. Rust works only on this computer and has no network access.
 
 ### Mac microphone and camera permission
 

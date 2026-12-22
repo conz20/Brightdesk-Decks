@@ -1,5 +1,6 @@
 'use strict';
 const path = require('node:path');
+const { assertWholeNativeFile } = require('./native-file-check');
 const MAX_PPTX_BYTES = 50 * 1024 * 1024;
 const MAX_PRESENTATION_JSON_BYTES = 50 * 1024 * 1024;
 const ADDON_PATH = path.join(__dirname, 'native/deckcraft/index.node');
@@ -7,11 +8,12 @@ let cachedAddon;
 function loadAddon() {
   if (cachedAddon !== undefined) return cachedAddon;
   try {
+    assertWholeNativeFile(ADDON_PATH);
     cachedAddon = require(ADDON_PATH);
     for (const name of ['importPptx', 'exportPptx', 'engineInfo']) if (typeof cachedAddon[name] !== 'function') throw new Error('The Brightdesk DeckCraft native binary is missing the ' + name + ' API.');
     return cachedAddon;
   } catch (error) {
-    if (error?.code === 'MODULE_NOT_FOUND' || error?.code === 'ERR_DLOPEN_FAILED') { cachedAddon = null; return null; }
+    if (error?.code === 'MODULE_NOT_FOUND' || error?.code === 'ERR_DLOPEN_FAILED' || error?.code === 'NATIVE_MODULE_INCOMPLETE') { cachedAddon = null; return null; }
     throw error;
   }
 }
