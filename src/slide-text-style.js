@@ -95,8 +95,90 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
     });
   }
 
+  /* ---------- words with different looks in one text box ---------- */
+  // A run holds some of the words of a text box and only the parts of its look that differ from the box.
+  const RUN_FIELDS = Object.freeze(['font', 'size', 'bold', 'italic', 'underline', 'colour']);
+  const MAX_RUNS = 500;
+  const USUAL_LOOK = { bold: false, italic: false, underline: false, colour: null };
+  const lookOfBox = box => Object.fromEntries(RUN_FIELDS.map(name => [name, box[name] ?? USUAL_LOOK[name]]));
+  const joined = runs => runs.map(run => run.text).join('');
+  const hasRuns = (text, runs) => Array.isArray(runs) && runs.length > 0 && joined(runs) === text;
+
+  // Keeps only what differs from the box and joins neighbours that look the same.
+  // Nothing is kept when the runs do not hold exactly the words of the box, or when every run looks like the box.
+  function tidyRuns(text, runs, box) {
+    if (!Array.isArray(runs) || !runs.every(run => typeof run?.text === 'string') || joined(runs) !== text) return undefined;
+    const usual = lookOfBox(box);
+    const kept = [];
+    for (const run of runs) {
+      if (!run.text) continue;
+      const own = { text: run.text };
+      for (const name of RUN_FIELDS) if (run[name] !== undefined && run[name] !== usual[name]) own[name] = run[name];
+      const last = kept.at(-1);
+      // A line break shows no look, so it joins the words before it and a run can go on over it.
+      const isBreak = /^\n+$/.test(own.text);
+      if (last && (isBreak || RUN_FIELDS.every(name => last[name] === own[name]))) last.text += own.text;
+      else kept.push(own);
+    }
+    if (kept.length > MAX_RUNS || !kept.some(run => RUN_FIELDS.some(name => run[name] !== undefined))) return undefined;
+    return kept;
+  }
+
+  // The words cut into lines, and each line into pieces with one look. A run may go over a line break.
+  // `at` is the number of the run each piece came from, so typed words can find their run again.
+  function piecesOf(text, runs) {
+    const usable = hasRuns(text, runs);
+    const lines = [[]];
+    (usable ? runs : [{ text }]).forEach(({ text: words, ...look }, at) => {
+      words.split('\n').forEach((part, index) => {
+        if (index) lines.push([]);
+        if (part) lines.at(-1).push({ text: part, look: usable ? look : {}, at });
+      });
+    });
+    return lines;
+  }
+
+  // One piece of words as it is drawn. Sizes are in proportion to the box, so they scale with it everywhere.
+  function pieceOf(piece, style) {
+    const look = { ...lookOfBox(style), ...piece.look };
+    const span = document.createElement('span');
+    span.dataset.run = String(piece.at);
+    span.textContent = piece.text;
+    Object.assign(span.style, {
+      fontFamily: piece.look.font ? `"${piece.look.font}", Inter, system-ui, sans-serif` : '',
+      fontSize: piece.look.size && style.size ? `${(piece.look.size / style.size).toFixed(4)}em` : '',
+      fontWeight: look.bold ? '700' : '400',
+      fontStyle: look.italic ? 'italic' : 'normal',
+      textDecoration: look.underline ? 'underline' : 'none',
+      // Without a colour of its own, the words take the colour of the slide.
+      color: look.colour || ''
+    });
+    return span;
+  }
+  const piecesIn = (line, style) => line.map(piece => pieceOf(piece, style));
+  // The runs of a box without a list: one piece each, with the line breaks between them.
+  function fillRuns(element, style, text, runs) {
+    // The box takes the slide colour, so a run with no colour of its own shows in it.
+    element.style.color = 'inherit';
+    element.replaceChildren(...piecesOf(text, runs).flatMap((line, index) => [...(index ? [document.createTextNode('\n')] : []), ...piecesIn(line, style)]));
+  }
+  // Reads the runs back after typing. Words typed inside a piece join its run; words outside take the look of the box.
+  // Anything else in the box means the runs cannot be trusted, so none are given.
+  function readRuns(element, runs) {
+    const found = [];
+    for (const node of element.childNodes) {
+      if (node.nodeType === 3) found.push({ text: node.data });
+      else if (node.nodeName === 'BR') found.push({ text: '\n' });
+      else if (node.nodeName === 'SPAN' && node.childElementCount === 0 && runs?.[Number(node.dataset.run)]) {
+        const { text: _old, ...look } = runs[Number(node.dataset.run)];
+        found.push({ ...look, text: node.textContent });
+      } else return null;
+    }
+    return found;
+  }
+
   // Puts the words in their place. Text boxes hold their own words, so those are only styled.
-  function paint(element, style, text) {
+  function paint(element, style, text, runs) {
     Object.assign(element.style, {
       // Without its own font, the text follows the slide.
       fontFamily: style.font ? `"${style.font}", Inter, system-ui, sans-serif` : '',
@@ -112,16 +194,22 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
       element.style.paddingLeft = style.list ? '1.3em' : '0';
       return;
     }
+    const withRuns = hasRuns(text, runs);
     if (!style.list) {
-      element.textContent = text;
+      if (withRuns) fillRuns(element, style, text, runs);
+      else element.textContent = text;
       return;
     }
+    if (withRuns) element.style.color = 'inherit';
     let number = 0;
+    const lines = withRuns ? piecesOf(text, runs) : text.split('\n').map(words => [{ text: words, look: {}, at: 0 }]);
     element.replaceChildren(
-      ...text.split('\n').map(words => {
+      ...lines.map(pieces => {
+        const words = pieces.map(piece => piece.text).join('');
         const line = document.createElement('span');
         line.className = 'slide-list-line';
-        line.textContent = words || '\u200b';
+        if (withRuns && words) line.replaceChildren(...piecesIn(pieces, style));
+        else line.textContent = words || '\u200b';
         if (words.trim()) line.dataset.mark = style.list === 'number' ? `${(number += 1)}.` : '•';
         return line;
       })
@@ -162,8 +250,9 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
     if (style.font) options.fontFace = style.font;
     if (style.underline) options.underline = { style: 'sng' };
     if (style.colour) options.color = style.colour.slice(1);
-    if (!style.list) return { text, options };
     const bullet = style.list === 'number' ? { type: 'number' } : true;
+    if (hasRuns(text, style.runs)) return exportRuns(text, style, bullet);
+    if (!style.list) return { text, options };
     const lines = text.split('\n');
     return {
       text: lines.map((words, index) => ({
@@ -177,5 +266,44 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
     };
   }
 
-  return Object.freeze({ SIZES, THEMES, validateTextStyle, readTextStyle, setTextStyle, stepSize, paint, drawSlide, drawShowSlide, exportText });
+  // Words with different looks for the PowerPoint file writer. Each run carries its whole look, because the
+  // writer only fills in what a run leaves empty, so a run that is not bold in a bold box would come out bold.
+  function exportRuns(text, style, bullet) {
+    const lines = piecesOf(text, style.runs);
+    const runs = lines.flatMap((line, index) => {
+      const pieces = line.length ? line : [{ text: '', look: {} }];
+      const words = pieces.map(piece => piece.text).join('');
+      return pieces.map((piece, at) => {
+        const look = { ...lookOfBox(style), ...piece.look };
+        const options = { bold: look.bold, italic: look.italic, fontSize: look.size };
+        if (look.font) options.fontFace = look.font;
+        if (look.underline) options.underline = { style: 'sng' };
+        if (look.colour) options.color = look.colour.slice(1);
+        // The bullet belongs to a line, so it goes on its first run.
+        if (at === 0 && style.list && words.trim()) options.bullet = bullet;
+        if (at === pieces.length - 1 && index < lines.length - 1) options.breakLine = true;
+        return { text: piece.text, options };
+      });
+    });
+    return { text: runs, options: { align: style.align } };
+  }
+
+  return Object.freeze({
+    SIZES,
+    THEMES,
+    RUN_FIELDS,
+    MAX_RUNS,
+    validateTextStyle,
+    readTextStyle,
+    setTextStyle,
+    stepSize,
+    paint,
+    drawSlide,
+    drawShowSlide,
+    exportText,
+    tidyRuns,
+    piecesOf,
+    fillRuns,
+    readRuns
+  });
 });

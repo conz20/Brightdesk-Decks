@@ -248,7 +248,7 @@
     },
     text(object) {
       const box = document.createElement('div');
-      window.BrightdeskSlideTextStyle.paint(box, object, object.text);
+      window.BrightdeskSlideTextStyle.paint(box, object, object.text, object.runs);
       box.className = `slide-content-box slide-text-box${object.list ? ' has-list' : ''}`;
       box.style.fontSize = `${(object.size * 4) / 3}px`;
       box.style.background = object.fill || 'none';

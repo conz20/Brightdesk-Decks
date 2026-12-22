@@ -289,10 +289,28 @@
     [...group.children].slice(1).forEach(part => part.remove());
     const whole = group.querySelector(isForm ? '.slide-form-text' : isText ? '.slide-text-box' : 'table');
     const places = isText ? [whole] : [...group.querySelectorAll('td')];
+    const textStyle = window.BrightdeskSlideTextStyle;
+    // Words with looks of their own keep them while they are typed.
+    const hasRuns = !isForm && Array.isArray(item.runs);
     if (isText) {
-      whole.textContent = item.text;
+      if (hasRuns) textStyle.fillRuns(whole, item, item.text, item.runs);
+      else whole.textContent = item.text;
       whole.style.outline = '1px dashed #9a9aa5';
     }
+    // The looks of the typed words, read from the box. If the box holds anything unexpected,
+    // the words are kept with one look rather than risk mixing them up.
+    const typedRuns = text => {
+      if (!hasRuns) return undefined;
+      const found = textStyle.readRuns(whole, item.runs);
+      if (!found) return undefined;
+      const all = found.map(run => run.text).join('');
+      // The box may end with a line break of its own, as the words read from it do not.
+      if (all !== text && all === `${text}\n`) {
+        const last = found.findLast(run => run.text);
+        last.text = last.text.slice(0, -1);
+      }
+      return textStyle.tidyRuns(text, found, item);
+    };
     places.forEach(place => {
       place.contentEditable = 'plaintext-only';
       place.setAttribute('role', 'textbox');
@@ -326,9 +344,10 @@
         removeEmpty(id);
         return;
       }
+      const runs = typedRuns(text);
       whole.style.height = 'auto';
       const height = Math.max(24, Math.min(720 - item.y, Math.max(item.height, Math.ceil(whole.scrollHeight) + 2)));
-      if (text !== item.text || height !== item.height) updateSelectedSlideShape(id, { text, height });
+      if (text !== item.text || height !== item.height || JSON.stringify(runs) !== JSON.stringify(item.runs)) updateSelectedSlideShape(id, { text, height, runs });
       else renderSlides();
     };
     editing = commit;
