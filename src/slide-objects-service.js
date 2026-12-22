@@ -390,6 +390,8 @@
     if (!shape) throw new Error('The selected slide shape could not be found.');
     const changes = { ...patch };
     if (!('locked' in changes) && PLACE_FIELDS.some(field => field in changes)) assertFree(shape);
+    // New words without their looks leave the box with one look, rather than looks that no longer fit the words.
+    if (shape.runs && 'text' in changes && !('runs' in changes) && changes.text !== shape.text) changes.runs = undefined;
     if (shape.type === 'connector') {
       // An end that is moved by hand lets go of what it was joined to.
       if ((changes.startX ?? changes.startY) !== undefined && !('from' in changes)) changes.from = undefined;

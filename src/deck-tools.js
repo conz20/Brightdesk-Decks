@@ -262,6 +262,104 @@
     editing = null;
     done?.();
   }
+
+  /* ---------- a new look for the chosen words of a text box ---------- */
+  const runStyle = window.BrightdeskSlideTextStyle;
+  // Lists, menus and colour boxes of the ribbon. While one of them is used, the words chosen before stay chosen.
+  const RIBBON = '.bd-select, .bd-menu, .bd-tool, input[type="color"]';
+  // The words chosen in the text box being typed in, and how to choose them again after it is drawn again.
+  let wordsHere = null;
+  let chooseWords = null;
+  // The words that were chosen when a list or menu of the ribbon took the focus.
+  let chosen = null;
+  document.addEventListener(
+    'pointerdown',
+    event => {
+      if (!event.target.closest?.(RIBBON)) chosen = null;
+    },
+    true
+  );
+  // The title and text of the slide are typed in plain boxes, which tell the chosen words themselves.
+  const PART_BOX = '.deck-canvas :is(.slide-title, .slide-body)';
+  function partWords(box) {
+    if (!box?.matches?.(PART_BOX) || !(box.selectionEnd > box.selectionStart)) return null;
+    const part = box.matches('.slide-title') ? 'title' : 'body';
+    return { part, start: box.selectionStart, end: box.selectionEnd, text: slideNow()[part] || '' };
+  }
+  // The title or text with its whole look, as the box its chosen words are in.
+  const partBox = part => ({
+    ...runStyle.readTextStyle(slideNow(), part, window.BrightdeskSlidesService.getLayoutOf(slideNow())[part]),
+    text: slideNow()[part] || ''
+  });
+  // A list or menu of the ribbon keeps the words chosen in the title or text, as it does for a text box.
+  document.addEventListener(
+    'focusout',
+    event => {
+      const found = event.relatedTarget?.closest?.(RIBBON) && partWords(event.target);
+      if (found) chosen = found;
+    },
+    true
+  );
+  const wordsChosen = () => wordsHere?.() || partWords(document.activeElement) || chosen;
+  // The ribbon shows the look of the words chosen in the title or text.
+  let partShown = 'null';
+  document.addEventListener(
+    'selectionchange',
+    () => {
+      if (!document.activeElement?.matches?.(PART_BOX)) return;
+      const look = JSON.stringify(chosenWords()?.look ?? null);
+      if (look === partShown) return;
+      partShown = look;
+      renderToolbar();
+    },
+    true
+  );
+  // The look of the first chosen word, for the ribbon, and whether every chosen word has a look switched on.
+  function chosenWords() {
+    const at = wordsChosen();
+    if (at?.part) {
+      const box = partBox(at.part);
+      if (box.text !== at.text) return null;
+      const looks = runStyle.looksIn(box, box.runs, at.start, at.end);
+      return { look: looks[0], allOn: name => looks.every(look => look[name]) };
+    }
+    const item = at && slideNow().objects.find(object => object.id === at.id);
+    if (item?.type !== 'text') return null;
+    const looks = runStyle.looksIn({ ...item, text: at.text }, at.runs, at.start, at.end);
+    return { look: looks[0], allOn: name => looks.every(look => look[name]) };
+  }
+  // Gives only the chosen words of the title or text the changes, and chooses them again.
+  function stylePartWords(at, changes) {
+    const box = partBox(at.part);
+    if (box.text !== at.text) return false;
+    const runs = runStyle.applyRunStyle(box, box.runs, at.start, at.end, changes);
+    runStyle.setTextStyle(slideNow(), at.part, { runs: runs ?? null });
+    persist();
+    renderSlides();
+    const again = document.querySelector(`.deck-canvas .slide-${at.part}`);
+    again?.focus({ preventScroll: true });
+    again?.setSelectionRange(at.start, at.end);
+    renderToolbar();
+    return true;
+  }
+  // Gives only the chosen words the changes, as PowerPoint does, and chooses them again so more changes can follow.
+  // Answers false when no words are chosen, so the change is for the whole box or slide as before.
+  function styleWords(changes) {
+    const at = wordsChosen();
+    if (!at) return false;
+    chosen = null;
+    if (at.part) return stylePartWords(at, changes);
+    // What was typed is kept first, so the words and their places match.
+    finishEditing();
+    const item = slideNow().objects.find(object => object.id === at.id);
+    if (item?.type !== 'text') return false;
+    const runs = runStyle.applyRunStyle(item, item.runs, at.start, at.end, changes);
+    if (JSON.stringify(runs) !== JSON.stringify(item.runs)) updateSelectedSlideShape(item.id, { runs });
+    startEditing(item.id);
+    chooseWords?.(at.start, at.end);
+    renderToolbar();
+    return true;
+  }
   function removeEmpty(id) {
     slideObjectsService.deleteSlideObject(slideNow(), id);
     choose(null);
@@ -289,10 +387,37 @@
     [...group.children].slice(1).forEach(part => part.remove());
     const whole = group.querySelector(isForm ? '.slide-form-text' : isText ? '.slide-text-box' : 'table');
     const places = isText ? [whole] : [...group.querySelectorAll('td')];
+    const textStyle = window.BrightdeskSlideTextStyle;
+    // Words with looks of their own keep them while they are typed.
+    const hasRuns = !isForm && Array.isArray(item.runs);
     if (isText) {
-      whole.textContent = item.text;
+      if (hasRuns) textStyle.fillRuns(whole, item, item.text, item.runs);
+      else whole.textContent = item.text;
       whole.style.outline = '1px dashed #9a9aa5';
     }
+    // The looks of the typed words, read from the box. If the box holds anything unexpected,
+    // the words are kept with one look rather than risk mixing them up.
+    const typedRuns = text => {
+      if (!hasRuns) return undefined;
+      const found = textStyle.readRuns(whole, item.runs);
+      if (!found) return undefined;
+      const all = found.map(run => run.text).join('');
+      // The box may end with a line break of its own, as the words read from it do not.
+      if (all !== text && all === `${text}\n`) {
+        const last = found.findLast(run => run.text);
+        last.text = last.text.slice(0, -1);
+      }
+      return textStyle.tidyRuns(text, found, item);
+    };
+    // The words chosen in a text box, with the words and their looks as they are now.
+    const isBox = item.type === 'text';
+    const chosenHere = () => {
+      if (!isBox || editing !== commit || !getSelection().rangeCount) return null;
+      const at = textStyle.wordsAt(whole, getSelection().getRangeAt(0));
+      if (!at) return null;
+      const text = wordsIn(whole);
+      return { id, ...at, text, runs: typedRuns(text) };
+    };
     places.forEach(place => {
       place.contentEditable = 'plaintext-only';
       place.setAttribute('role', 'textbox');
@@ -326,14 +451,42 @@
         removeEmpty(id);
         return;
       }
+      const runs = typedRuns(text);
       whole.style.height = 'auto';
       const height = Math.max(24, Math.min(720 - item.y, Math.max(item.height, Math.ceil(whole.scrollHeight) + 2)));
-      if (text !== item.text || height !== item.height) updateSelectedSlideShape(id, { text, height });
+      if (text !== item.text || height !== item.height || JSON.stringify(runs) !== JSON.stringify(item.runs)) updateSelectedSlideShape(id, { text, height, runs });
       else renderSlides();
     };
     editing = commit;
+    if (isBox) {
+      wordsHere = chosenHere;
+      chooseWords = (start, end) => {
+        const [from, to] = [textStyle.placeIn(whole, start), textStyle.placeIn(whole, end)];
+        const range = document.createRange();
+        range.setStart(from.node, from.offset);
+        range.setEnd(to.node, to.offset);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+      };
+      // The ribbon shows the look of the chosen words.
+      let shown = 'null';
+      const follow = () => {
+        if (editing !== commit) {
+          document.removeEventListener('selectionchange', follow);
+          return;
+        }
+        const look = JSON.stringify(chosenWords()?.look ?? null);
+        if (look === shown) return;
+        shown = look;
+        renderToolbar();
+      };
+      document.addEventListener('selectionchange', follow);
+    }
     whole.addEventListener('focusout', event => {
-      if (editing === commit && !whole.contains(event.relatedTarget)) finishEditing();
+      if (editing !== commit || whole.contains(event.relatedTarget)) return;
+      // A list or menu of the ribbon keeps the chosen words for what is picked in it.
+      chosen = event.relatedTarget?.closest?.(RIBBON) ? chosenHere() : null;
+      finishEditing();
     });
     whole.addEventListener('pointerdown', event => event.stopPropagation());
     whole.addEventListener('keydown', event => {
@@ -341,6 +494,13 @@
       if (event.key === 'Escape') {
         event.preventDefault();
         finishEditing();
+        return;
+      }
+      const shortcut = isText && runStyle.shortcutLook(event);
+      if (shortcut) {
+        event.preventDefault();
+        const words = chosenWords();
+        if (words) styleWords({ [shortcut]: !words.allOn(shortcut) });
         return;
       }
       if (event.key !== 'Tab' || isText) return;
@@ -440,26 +600,26 @@
     updateSelectedSlideShape(state.selectedSlideObjectId, changes);
     renderToolbar();
   };
-  function colourMenu(button, caption, key, none) {
-    const item = selectedSlideObject();
+  // A text box may give the change to its chosen words, and show their colour.
+  function colourMenu(button, caption, key, none, change = set, item = selectedSlideObject()) {
     const choices = [...(none ? [[none, null]] : []), ...COLOURS, ...(key === 'fill' ? SOFT : [['Black', '#1F1F24']])];
     frame().menu(button, caption, [
       ...choices.map(([name, value]) => ({
         caption: name,
         swatch: value || '',
         current: item[key] === value,
-        pick: () => set({ [key]: value })
+        pick: () => change({ [key]: value })
       })),
-      ...window.BrightdeskDeckWords.moreColours(value => set({ [key]: value }), item[key])
+      ...window.BrightdeskDeckWords.moreColours(value => change({ [key]: value }), item[key])
     ]);
   }
-  function addSize(place, item) {
+  function addSize(place, item, change = set) {
     frame().choice(place, {
       caption: 'Text size',
       width: 58,
       value: String(item.size),
       choices: [...new Set([...SIZES, item.size])].sort((a, b) => a - b).map(size => [String(size), String(size)]),
-      pick: size => set({ size: Number(size) })
+      pick: size => change({ size: Number(size) })
     });
   }
   async function describe() {
@@ -580,16 +740,19 @@
     },
     text(toolbar, item) {
       const { group, stack, tool, large } = frame();
+      // With words chosen while typing, the font tools are for those words only.
+      const look = { ...item, ...chosenWords()?.look };
+      const change = changes => styleWords(changes) || set(changes);
       large(group(toolbar, 'Text'), 'rename', 'Edit text', () => startEditing(item.id));
       const font = stack(group(toolbar, 'Font'), 'bd-rows');
       const top = stack(font, 'bd-row');
-      addSize(top, item);
+      addSize(top, look, change);
       tool(top, {
         mark: 'A',
         markClass: 'is-coloured',
         caption: 'Text colour',
         menu: true,
-        action: button => colourMenu(button, 'Text colour', 'colour', 'Theme colour')
+        action: button => colourMenu(button, 'Text colour', 'colour', 'Theme colour', change, look)
       });
       tool(top, {
         icon: 'fill',
@@ -607,8 +770,12 @@
           mark,
           markClass: `is-${name}`,
           caption,
-          pressed: item[name],
-          action: () => set({ [name]: !item[name] })
+          pressed: look[name],
+          // Chosen words are switched on unless every one of them is on already.
+          action: () => {
+            const words = chosenWords();
+            change({ [name]: words ? !words.allOn(name) : !item[name] });
+          }
         })
       );
       const paragraph = stack(group(toolbar, 'Paragraph'), 'bd-rows');
@@ -785,6 +952,8 @@
     },
     startEditing,
     finishEditing,
+    chosenWords,
+    styleWords,
     replaceDialog,
     isTyping
   });

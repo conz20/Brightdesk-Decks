@@ -15,6 +15,8 @@ html.bd-slides .deck-board .deck-canvas { min-width: 0; }
 html.bd-slides .deck-canvas :is(.slide-title, .slide-body):placeholder-shown:not(:focus) { border-color: #9a9aa5; }
 html.bd-slides .deck-marks { position: absolute; z-index: 1; box-sizing: border-box; border: 1px solid transparent; line-height: 1.2; white-space: pre-wrap; overflow: hidden; overflow-wrap: break-word; pointer-events: none; }
 html.bd-slides .deck-marks .slide-list-line { color: transparent; }
+html.bd-slides .deck-canvas :is(.slide-title, .slide-body).has-runs { -webkit-text-fill-color: transparent; }
+html.bd-slides .deck-marks.has-runs .slide-list-line { color: inherit; }
 html.bd-slides .deck-marks .slide-list-line::before { color: var(--mark-colour); }
 }`;
 
