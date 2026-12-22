@@ -809,30 +809,34 @@ function renderSlides() {
   stage.dataset.layout = slide.layout || slideService.DEFAULT_SLIDE_LAYOUT;
   stage.style.fontFamily = slideTypography.fontFamilyStack(slide.fontFamily);
 
-  const title = document.createElement('textarea');
-  title.className = 'slide-title';
-  title.value = slide.title || '';
-  title.setAttribute('aria-label', 'Slide title');
-  title.lang = state.proofingLanguage;
-
-  const body = document.createElement('textarea');
-  body.className = 'slide-body';
-  body.value = slide.body || '';
-  body.setAttribute('aria-label', 'Slide text');
-  body.lang = state.proofingLanguage;
-
-  // Words with looks of their own keep them while the title and text are typed.
-  const typePart = (part, words) => window.BrightdeskSlideTextStyle.typePart(slide, part, words, slideService.getLayoutOf(slide)[part]);
-  title.addEventListener('input', () => {
-    typePart('title', title.value);
-    persist();
-    updateSlideThumbnail(doc.current, slide);
-  });
-  body.addEventListener('input', () => {
-    typePart('body', body.value);
-    persist();
-    updateSlideThumbnail(doc.current, slide);
-  });
+  // The title and text are typed straight into their words as they look, bullets and all.
+  const partStyle = window.BrightdeskSlideTextStyle;
+  const slidePart = (part, label) => {
+    const box = document.createElement('div');
+    box.className = `slide-${part}`;
+    box.setAttribute('aria-label', label);
+    box.lang = state.proofingLanguage;
+    const partLayout = () => slideService.getLayoutOf(slide)[part];
+    const keep = () => {
+      persist();
+      updateSlideThumbnail(doc.current, slide);
+    };
+    return window.BrightdeskSlidePartEditor.makePart(box, {
+      read: () => ({ style: partStyle.readTextStyle(slide, part, partLayout()), text: slide[part] || '' }),
+      // Words with looks of their own keep them while the title and text are typed.
+      type: words => {
+        partStyle.typePart(slide, part, words, partLayout());
+        keep();
+      },
+      set: (words, runs) => {
+        slide[part] = words;
+        partStyle.setTextStyle(slide, part, { runs: runs ?? null });
+        keep();
+      }
+    });
+  };
+  const title = slidePart('title', 'Slide title');
+  const body = slidePart('body', 'Slide text');
   stage.append(title, body);
   slideShapesRenderer.renderSlideShapes(stage, slide.objects || [], {
     selectedId: state.selectedSlideObjectId,
@@ -1243,7 +1247,7 @@ function updateDocumentLanguage() {
   const lang = state.proofingLanguage || state.displayLanguage || 'en-AU';
   editor.lang = lang; $('notes-editor').lang = lang;
   sheetWrap.querySelectorAll('input').forEach(input => { input.lang = lang; });
-  slideWrap.querySelectorAll('textarea').forEach(input => { input.lang = lang; });
+  slideWrap.querySelectorAll('textarea, .slide-title, .slide-body').forEach(input => { input.lang = lang; });
 }
 function syncAppNavigation() {
   const host = $('dynamic-app-nav'); if (!host) return;

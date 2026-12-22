@@ -55,36 +55,16 @@
     paintMaster(preview, slide, title);
   }
 
-  // A text box cannot show bullets or words with looks of their own, so a copy behind it holds them.
-  // With looks of their own, the copy shows the words and the typed words are clear; otherwise only the bullets show.
-  function drawMarks(stage, slide) {
-    stage.querySelectorAll('.deck-marks').forEach(item => item.remove());
-    ['title', 'body'].forEach(part => {
-      const layout = layoutOf(slide)[part];
-      const style = textStyle.readTextStyle(slide, part, layout);
-      const box = stage.querySelector(`.slide-${part}`);
-      const hasRuns = !layout.hidden && textStyle.hasRuns(slide[part] || '', style.runs);
-      box.classList.toggle('has-runs', hasRuns);
-      if ((!style.list && !hasRuns) || layout.hidden) return;
-      const marks = make('div', { className: hasRuns ? 'deck-marks has-runs' : 'deck-marks' });
-      marks.setAttribute('aria-hidden', 'true');
-      marks.style.cssText = box.style.cssText;
-      marks.style.paddingLeft = '0';
-      textStyle.paint(marks, style, slide[part] || '', style.runs);
-      // The words are clear, so the bullets need the colour named.
-      const ink = getComputedStyle(box).color;
-      marks.style.setProperty('--mark-colour', ink);
-      if (hasRuns) marks.style.color = ink;
-      box.before(marks);
-    });
-  }
-
   function drawStage() {
     const stage = slideWrap.querySelector('.deck-canvas .slide-stage');
     const slide = slideNow();
-    textStyle.drawSlide(slide, layoutOf(slide), stage.querySelector('.slide-title'), stage.querySelector('.slide-body'), { own: true });
-    paintMaster(stage, slide, stage.querySelector('.slide-title'));
-    drawMarks(stage, slide);
+    const title = stage.querySelector('.slide-title');
+    const body = stage.querySelector('.slide-body');
+    textStyle.drawSlide(slide, layoutOf(slide), title, body, { own: true });
+    // The title and text show their own words with their looks and bullets, where they are typed.
+    title.redraw();
+    body.redraw();
+    paintMaster(stage, slide, title);
     window.BrightdeskDeckDesign.drawPlaces(stage);
   }
 
@@ -150,7 +130,6 @@
     if (partSlide !== slideNow().id) part = null;
     partSlide = slideNow().id;
     drawStage();
-    stage.addEventListener('input', () => drawMarks(stage, slideNow()));
     stage.addEventListener('focusin', event => {
       const chosen = event.target.matches('.slide-title') ? 'title' : event.target.matches('.slide-body') ? 'body' : null;
       if (!chosen || chosen === part) return;
@@ -428,7 +407,7 @@
   }
 
   function useClipboard(command) {
-    if (!document.activeElement?.matches('textarea, input')) {
+    if (!document.activeElement?.matches('textarea, input, .slide-title, .slide-body')) {
       frame.showMessage('Click in the words first.');
       return;
     }

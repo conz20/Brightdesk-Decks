@@ -12,12 +12,7 @@ html.bd-slides .deck-ruler { position: absolute; display: block; background: var
 html.bd-slides .deck-ruler.is-across { top: 0; left: ${THICK}px; border-bottom: 1px solid var(--bd-rule); }
 html.bd-slides .deck-ruler.is-down { top: ${THICK}px; left: 0; border-right: 1px solid var(--bd-rule); }
 html.bd-slides .deck-board .deck-canvas { min-width: 0; }
-html.bd-slides .deck-canvas :is(.slide-title, .slide-body):placeholder-shown:not(:focus) { border-color: #9a9aa5; }
-html.bd-slides .deck-marks { position: absolute; z-index: 1; box-sizing: border-box; border: 1px solid transparent; line-height: 1.2; white-space: pre-wrap; overflow: hidden; overflow-wrap: break-word; pointer-events: none; }
-html.bd-slides .deck-marks .slide-list-line { color: transparent; }
-html.bd-slides .deck-canvas :is(.slide-title, .slide-body).has-runs { -webkit-text-fill-color: transparent; }
-html.bd-slides .deck-marks.has-runs .slide-list-line { color: inherit; }
-html.bd-slides .deck-marks .slide-list-line::before { color: var(--mark-colour); }
+html.bd-slides .deck-canvas :is(.slide-title, .slide-body).is-empty:not(:focus) { border-color: #9a9aa5; }
 }`;
 
   function makeRuler(direction) {
