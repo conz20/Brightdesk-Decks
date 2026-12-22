@@ -55,21 +55,26 @@
     paintMaster(preview, slide, title);
   }
 
-  // A text box cannot show bullets itself, so a copy behind it with clear words holds the bullets.
+  // A text box cannot show bullets or words with looks of their own, so a copy behind it holds them.
+  // With looks of their own, the copy shows the words and the typed words are clear; otherwise only the bullets show.
   function drawMarks(stage, slide) {
     stage.querySelectorAll('.deck-marks').forEach(item => item.remove());
     ['title', 'body'].forEach(part => {
       const layout = layoutOf(slide)[part];
       const style = textStyle.readTextStyle(slide, part, layout);
-      if (!style.list || layout.hidden) return;
       const box = stage.querySelector(`.slide-${part}`);
-      const marks = make('div', { className: 'deck-marks' });
+      const hasRuns = !layout.hidden && textStyle.hasRuns(slide[part] || '', style.runs);
+      box.classList.toggle('has-runs', hasRuns);
+      if ((!style.list && !hasRuns) || layout.hidden) return;
+      const marks = make('div', { className: hasRuns ? 'deck-marks has-runs' : 'deck-marks' });
       marks.setAttribute('aria-hidden', 'true');
       marks.style.cssText = box.style.cssText;
       marks.style.paddingLeft = '0';
-      textStyle.paint(marks, style, slide[part] || '');
+      textStyle.paint(marks, style, slide[part] || '', style.runs);
       // The words are clear, so the bullets need the colour named.
-      marks.style.setProperty('--mark-colour', getComputedStyle(box).color);
+      const ink = getComputedStyle(box).color;
+      marks.style.setProperty('--mark-colour', ink);
+      if (hasRuns) marks.style.color = ink;
       box.before(marks);
     });
   }
@@ -156,6 +161,9 @@
       const name = { b: 'bold', i: 'italic', u: 'underline' }[event.key.toLowerCase()];
       if (!name || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || !part) return;
       event.preventDefault();
+      // With words chosen, only those words change, as in a text box.
+      const words = window.BrightdeskDeckTools.chosenWords();
+      if (words && window.BrightdeskDeckTools.styleWords({ [name]: !words.allOn(name) })) return;
       changeText({ [name]: !textNow()[name] });
     });
     workspace.classList.toggle('is-sorter', sorter);

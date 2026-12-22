@@ -279,14 +279,68 @@
     },
     true
   );
-  const wordsChosen = () => wordsHere?.() || chosen;
+  // The title and text of the slide are typed in plain boxes, which tell the chosen words themselves.
+  const PART_BOX = '.deck-canvas :is(.slide-title, .slide-body)';
+  function partWords(box) {
+    if (!box?.matches?.(PART_BOX) || !(box.selectionEnd > box.selectionStart)) return null;
+    const part = box.matches('.slide-title') ? 'title' : 'body';
+    return { part, start: box.selectionStart, end: box.selectionEnd, text: slideNow()[part] || '' };
+  }
+  // The title or text with its whole look, as the box its chosen words are in.
+  const partBox = part => ({
+    ...runStyle.readTextStyle(slideNow(), part, window.BrightdeskSlidesService.getLayoutOf(slideNow())[part]),
+    text: slideNow()[part] || ''
+  });
+  // A list or menu of the ribbon keeps the words chosen in the title or text, as it does for a text box.
+  document.addEventListener(
+    'focusout',
+    event => {
+      const found = event.relatedTarget?.closest?.(RIBBON) && partWords(event.target);
+      if (found) chosen = found;
+    },
+    true
+  );
+  const wordsChosen = () => wordsHere?.() || partWords(document.activeElement) || chosen;
+  // The ribbon shows the look of the words chosen in the title or text.
+  let partShown = 'null';
+  document.addEventListener(
+    'selectionchange',
+    () => {
+      if (!document.activeElement?.matches?.(PART_BOX)) return;
+      const look = JSON.stringify(chosenWords()?.look ?? null);
+      if (look === partShown) return;
+      partShown = look;
+      renderToolbar();
+    },
+    true
+  );
   // The look of the first chosen word, for the ribbon, and whether every chosen word has a look switched on.
   function chosenWords() {
     const at = wordsChosen();
+    if (at?.part) {
+      const box = partBox(at.part);
+      if (box.text !== at.text) return null;
+      const looks = runStyle.looksIn(box, box.runs, at.start, at.end);
+      return { look: looks[0], allOn: name => looks.every(look => look[name]) };
+    }
     const item = at && slideNow().objects.find(object => object.id === at.id);
     if (item?.type !== 'text') return null;
     const looks = runStyle.looksIn({ ...item, text: at.text }, at.runs, at.start, at.end);
     return { look: looks[0], allOn: name => looks.every(look => look[name]) };
+  }
+  // Gives only the chosen words of the title or text the changes, and chooses them again.
+  function stylePartWords(at, changes) {
+    const box = partBox(at.part);
+    if (box.text !== at.text) return false;
+    const runs = runStyle.applyRunStyle(box, box.runs, at.start, at.end, changes);
+    runStyle.setTextStyle(slideNow(), at.part, { runs: runs ?? null });
+    persist();
+    renderSlides();
+    const again = document.querySelector(`.deck-canvas .slide-${at.part}`);
+    again?.focus({ preventScroll: true });
+    again?.setSelectionRange(at.start, at.end);
+    renderToolbar();
+    return true;
   }
   // Gives only the chosen words the changes, as PowerPoint does, and chooses them again so more changes can follow.
   // Answers false when no words are chosen, so the change is for the whole box or slide as before.
@@ -294,6 +348,7 @@
     const at = wordsChosen();
     if (!at) return false;
     chosen = null;
+    if (at.part) return stylePartWords(at, changes);
     // What was typed is kept first, so the words and their places match.
     finishEditing();
     const item = slideNow().objects.find(object => object.id === at.id);

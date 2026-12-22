@@ -15,7 +15,7 @@ const { readSetup } = require('./show-path');
 const master = require('./slide-master');
 const DEFAULT_SLIDE_LAYOUT = 'title-and-content';
 const slideObjectsService = require('./slide-objects-service');
-const { validateTextStyle } = require('./slide-text-style');
+const { validateTextStyle, checkRuns } = require('./slide-text-style');
 
 function isPlainObject(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -53,6 +53,7 @@ function preparePresentation(payload) {
     }
 
     try {
+      checkRuns(slide);
       validateTextStyle(slide.textStyle);
       motion.checkTransition(slide.transition);
       showTiming.check(slide);
