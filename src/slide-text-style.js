@@ -277,6 +277,16 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
     return slide;
   }
 
+  // Enter in the outline cuts a title in two at the cursor. Both halves keep their looks; chosen words go.
+  function splitPart(slide, part, from, to, layout) {
+    const words = slide[part] || '';
+    const rest = words.slice(to);
+    const runs = slide.textStyle?.[part]?.runs;
+    const restRuns = runs ? typedRuns(words, rest, runs, readTextStyle(slide, part, layout)) : undefined;
+    typePart(slide, part, words.slice(0, from), layout);
+    return { words: rest, runs: restRuns ?? undefined };
+  }
+
   // Runs that no longer hold the words of their title or text are dropped, so the words themselves are never lost.
   // With the layout of the slide, good runs that look like their part are dropped too.
   function checkRuns(slide, layout) {
@@ -490,6 +500,7 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
     hasRuns,
     typedRuns,
     typePart,
+    splitPart,
     checkRuns,
     piecesOf,
     fillRuns,
