@@ -8,7 +8,8 @@ const vm = require('node:vm');
 const { BUILTIN_LANGUAGES, DECKS_TRANSLATION_KEYS, validateWindowWords } = require('../src/language-service');
 
 const src = path.join(__dirname, '..', 'src');
-const read = (...parts) => fs.readFileSync(path.join(src, ...parts), 'utf8');
+// Windows checkouts can end lines with \r\n; the checks below look for \n.
+const read = (...parts) => fs.readFileSync(path.join(src, ...parts), 'utf8').replace(/\r\n/g, '\n');
 const wordsOf = code => validateWindowWords(JSON.parse(read('window-words', `${code}.json`)));
 const translated = BUILTIN_LANGUAGES.filter(language => language.code !== 'en-AU');
 const blanks = text => [...text.matchAll(/\{\w+\}/g)].map(match => match[0]).sort();
