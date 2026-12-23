@@ -66,6 +66,7 @@ The Decks window, with its ribbon, menus, panes, bottom bar and File area, can b
 - Hover tips are translated too, including the longer button tips, the drawing, recording and picture tools and the version line under Help. A keyboard shortcut in a tip stays as it is, such as (Ctrl+Alt+M).
 - The start page is translated too: every template's name, group, description and list of what is inside. The words inside presentations made from a template stay as they are.
 - **Menus in every language:** the Share menu's save items are translated too.
+- **Template search in every language:** a template is found by the words shown in the chosen language, and by its English name.
 - **Still in English:** the Fonts window, and a few messages of the older shared screens.
 - In Arabic the window runs from right to left.
 
@@ -211,7 +212,7 @@ The complete ten-product desktop suite remains available from [Brightdesk-suite]
 
 Use Node.js **26.14.0**.
 
-The desktop shell uses Electron **45.8.0**. Run `npm ci` to install the exact dependency versions recorded in the lockfile.
+The desktop shell uses Electron **45.8.2**. Run `npm ci` to install the exact dependency versions recorded in the lockfile. Word import previews use Mammoth **1.13.1**. Word export uses the docx library **9.18.0**.
 
     npm ci
     npm start
