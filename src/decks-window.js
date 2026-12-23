@@ -701,6 +701,11 @@
   const read = () => JSON.stringify(state.docs, (key, value) => (key === 'current' ? undefined : value));
 
   const readDeck = () => JSON.stringify(state.docs.slides, (key, value) => (key === 'current' ? undefined : value));
+  // Dark mode only chooses how new work starts: a template or blank presentation made in dark mode is dark, one made in
+  // light mode is light. A presentation that is already made keeps the colours it was saved with in either mode.
+  const isDarkMode = () => document.documentElement.classList.contains('bd-dark');
+  const blankDeck = () => ({ ...clone(defaults.slides), ...(isDarkMode() ? { theme: 'midnight' } : {}) });
+
   function showDeck(presentation) {
     state.docs.slides = presentation;
     slideService.normalizePresentation(deck());
@@ -779,8 +784,8 @@
       ],
       templates: {
         items: window.BrightdeskDecksTemplates.items,
-        build: window.BrightdeskDecksTemplates.build,
-        alwaysLight: true,
+        // The pictures on the New page stay light; the template opens in the version that matches the mode.
+        build: id => window.BrightdeskDecksTemplates.build(id, { dark: isDarkMode() }),
         shape: '16 / 9',
         width: 250,
         first: 4
@@ -790,7 +795,7 @@
         caption: 'Blank presentation',
         read: readDeck,
         isBlank: text => JSON.parse(text).slides.every(slide => !slide.title?.trim() && !slide.body?.trim() && !slide.notes?.trim() && !slide.objects?.length),
-        blank: () => showDeck(clone(defaults.slides)),
+        blank: () => showDeck(blankDeck()),
         restore: text => showDeck(JSON.parse(text)),
         open: openFile
       },

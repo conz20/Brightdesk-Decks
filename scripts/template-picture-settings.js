@@ -7,6 +7,10 @@ module.exports = {
   height: 1000,
   size: 800,
   between: 450,
+  // Every template is photographed light and dark: the -dark pictures show the dark version that opens in dark mode.
+  themes: ['light', 'dark'],
+  // Chooses the mode the way the Appearance menu does, so the next template opens in that mode's version.
+  theme: theme => `localStorage.setItem('brightdesk-window-theme', '${theme}'); document.documentElement.classList.toggle('bd-dark', ${theme === 'dark'}); 1`,
   // The dashed lines around the words are only there while someone edits.
   prepare: `(() => {
     const style = new CSSStyleSheet();

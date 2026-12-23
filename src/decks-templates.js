@@ -1493,16 +1493,106 @@
     }
   ];
 
-  // The finished presentation, in the form that Decks keeps.
-  function build(id) {
+  /* ---------- the dark version ---------- */
+  // Every template has a light and a dark version (Connor, 2026-12-23). In dark mode the dark one opens: the same slides
+  // with their colours turned for a dark room. A light slide gets a dark background and light words, and its own colours
+  // keep their hue so the template is still recognisable. A slide designed dark stays as it is. The version is chosen
+  // once, when the presentation is made; after that the presentation keeps its colours in every mode.
+  const toLinear = value => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  const toScreen = value => (value <= 0.0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - 0.055);
+  const isHex = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+  // A colour as lightness (0 black to 1 white), colourfulness and hue, in the OKLab colour space.
+  function shadeOf(hex) {
+    const [r, g, b] = [1, 3, 5].map(at => toLinear(parseInt(hex.slice(at, at + 2), 16) / 255));
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+    const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+    return { L: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, C: Math.hypot(A, B), h: Math.atan2(B, A) };
+  }
+  function hexOf({ L, C, h }) {
+    const rgb = chroma => {
+      const [A, B] = [chroma * Math.cos(h), chroma * Math.sin(h)];
+      const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+      const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+      const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+      return [
+        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+        -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s
+      ];
+    };
+    // Lose a little colour rather than change the lightness when the screen cannot show the colour.
+    let [low, high] = [0, C];
+    if (rgb(C).some(value => value < 0 || value > 1)) {
+      for (let step = 0; step < 24; step += 1) {
+        const middle = (low + high) / 2;
+        if (rgb(middle).some(value => value < 0 || value > 1)) high = middle;
+        else low = middle;
+      }
+    } else low = C;
+    return `#${rgb(low)
+      .map(value => Math.round(Math.min(1, Math.max(0, toScreen(Math.min(1, Math.max(0, value))))) * 255))
+      .map(value => value.toString(16).padStart(2, '0').toUpperCase())
+      .join('')}`;
+  }
+  const turn = (colour, change) => (isHex(colour) ? hexOf(change(shadeOf(colour))) : colour);
+  // The background of a light slide, a light box on it, and the words.
+  const darkPage = ({ L, C, h }) => ({ L: 0.2 + (1 - L) * 0.5, C: Math.min(C, 0.045), h });
+  const darkBox = ({ L, C, h }) => ({ L: 0.29 + (1 - L) * 0.5, C: Math.min(C * 1.2, 0.06), h });
+  const lightWords = shade => (shade.L >= 0.66 ? shade : { ...shade, L: 0.96 - 0.35 * shade.L });
+  // Light boxes turn dark, very dark ones get a little lighter so they still stand out, and bright colours stay.
+  const darkFill = shade => (shade.L >= 0.8 ? darkBox(shade) : shade.L < 0.45 ? { ...shade, L: 0.45 } : shade);
+  const SLIDE_AREA = 1280 * 720;
+
+  // How light a slide's background is, or null for a picture, which is left as it is.
+  function backgroundShade(backdrop) {
+    if (backdrop && !backdrop.colour && !backdrop.gradient) return null;
+    const colours = backdrop?.gradient ? backdrop.gradient.stops.map(([, colour]) => colour) : [backdrop?.colour || '#FFFFFF'];
+    const shades = colours.filter(isHex).map(colour => shadeOf(colour).L);
+    return shades.length ? shades.reduce((sum, L) => sum + L, 0) / shades.length : null;
+  }
+  const turnBackdrop = backdrop =>
+    backdrop?.gradient
+      ? { ...backdrop, gradient: { ...backdrop.gradient, stops: backdrop.gradient.stops.map(([at, colour]) => [at, turn(colour, darkPage)]) } }
+      : { ...backdrop, colour: turn(backdrop?.colour || '#FFFFFF', darkPage) };
+
+  function darkSlide(slide) {
+    const L = backgroundShade(slide.backdrop);
+    if (L === null) return slide;
+    const isLight = L >= 0.7;
+    const objects = slide.objects.map(object => {
+      const out = { ...object };
+      // On a slide designed dark only a large light panel turns, so a chart on it can be read with light words.
+      const isPanel = !isLight && isHex(object.fill) && shadeOf(object.fill).L >= 0.8 && object.width * object.height >= SLIDE_AREA / 10;
+      if (isLight || isPanel) {
+        if ('fill' in out) out.fill = turn(out.fill, darkFill);
+        if ('stroke' in out) out.stroke = turn(out.stroke, darkFill);
+      }
+      if (isLight && 'colour' in out) out.colour = turn(out.colour, lightWords);
+      return out;
+    });
+    if (!isLight) return { ...slide, objects };
+    const textStyle = Object.fromEntries(
+      Object.entries(slide.textStyle || {}).map(([part, look]) => [part, look?.colour ? { ...look, colour: turn(look.colour, lightWords) } : look])
+    );
+    return { ...slide, backdrop: turnBackdrop(slide.backdrop), textStyle, objects };
+  }
+  // The dark version of a finished presentation. "midnight" gives new slides and charts light words on dark.
+  const darkVersion = deck => ({ ...deck, theme: 'midnight', slides: deck.slides.map(darkSlide) });
+
+  // The finished presentation, in the form that Decks keeps: the light version, or the dark one with { dark: true }.
+  function build(id, { dark = false } = {}) {
     const item = LIST.find(other => other.id === id);
     if (!item) throw new Error('This template was not found.');
-    return {
+    const deck = {
       title: item.name,
       theme: 'paper',
       slides: item.slides(),
       current: 0
     };
+    return dark ? darkVersion(deck) : deck;
   }
   const items = LIST.map(item => {
     const { id, name, group, about, inside, words } = item;
@@ -1517,5 +1607,5 @@
       pictures
     };
   });
-  return Object.freeze({ items: Object.freeze(items), build });
+  return Object.freeze({ items: Object.freeze(items), build, shadeOf });
 });
