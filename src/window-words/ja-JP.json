@@ -716,5 +716,10 @@
   "Three months on each slide": "各スライドに 3 か月",
   "A month with a box for every day": "毎日に枠がある 1 か月",
   "Room for your own dates": "自分の予定を書くスペース",
-  "Start from nothing": "一から始める"
+  "Start from nothing": "一から始める",
+  "Fit width": "幅に合わせる",
+  "Show the whole width": "幅全体を表示",
+  "Not taking jobs": "ジョブを受け付けていません",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "送信しましたが、プリンターは一時停止中です。再開すると印刷されます。",
+  "Sent, but the printer is offline. It prints when the printer is back.": "送信しましたが、プリンターはオフラインです。戻ると印刷されます。"
 }

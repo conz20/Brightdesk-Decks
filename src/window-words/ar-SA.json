@@ -716,5 +716,10 @@
   "Three months on each slide": "ثلاثة أشهر في كل شريحة",
   "A month with a box for every day": "شهر بمربع لكل يوم",
   "Room for your own dates": "مساحة لتواريخك الخاصة",
-  "Start from nothing": "البدء من الصفر"
+  "Start from nothing": "البدء من الصفر",
+  "Fit width": "ملاءمة العرض",
+  "Show the whole width": "إظهار العرض كاملاً",
+  "Not taking jobs": "لا تقبل المهام",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "أُرسلت، لكن الطابعة متوقفة مؤقتًا. ستطبع عند استئنافها.",
+  "Sent, but the printer is offline. It prints when the printer is back.": "أُرسلت، لكن الطابعة غير متصلة. ستطبع عند عودتها."
 }

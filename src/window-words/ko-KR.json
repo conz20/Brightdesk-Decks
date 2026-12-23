@@ -716,5 +716,10 @@
   "Three months on each slide": "슬라이드마다 3개월",
   "A month with a box for every day": "날마다 칸이 있는 한 달",
   "Room for your own dates": "내 일정을 적을 공간",
-  "Start from nothing": "처음부터 시작"
+  "Start from nothing": "처음부터 시작",
+  "Fit width": "너비에 맞춤",
+  "Show the whole width": "전체 너비 보기",
+  "Not taking jobs": "작업을 받지 않음",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "보냈지만 프린터가 일시 중지되었습니다. 다시 시작하면 인쇄됩니다.",
+  "Sent, but the printer is offline. It prints when the printer is back.": "보냈지만 프린터가 오프라인입니다. 다시 연결되면 인쇄됩니다."
 }
