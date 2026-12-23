@@ -211,7 +211,7 @@ The complete ten-product desktop suite remains available from [Brightdesk-suite]
 
 Use Node.js **26.14.0**.
 
-The desktop shell uses Electron **45.8.0**. Run `npm ci` to install the exact dependency versions recorded in the lockfile. Word import previews use Mammoth **1.13.1**. Word export uses the docx library **9.18.0**.
+The desktop shell uses Electron **45.8.2**. Run `npm ci` to install the exact dependency versions recorded in the lockfile. Word import previews use Mammoth **1.13.1**. Word export uses the docx library **9.18.0**.
 
     npm ci
     npm start
