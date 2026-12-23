@@ -3,6 +3,9 @@
 
 module.exports = {
   items: require('../src/decks-templates').items,
+  // A light and a dark picture of every template; the window follows the computer's mode for each.
+  themes: ['light', 'dark'],
+  theme: () => "localStorage.setItem('brightdesk-window-theme', 'system'); 1",
   width: 1600,
   height: 1000,
   size: 800,
