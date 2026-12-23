@@ -65,6 +65,7 @@ The Decks window, with its ribbon, menus, panes, bottom bar and File area, can b
 - Messages are translated too: the notes at the bottom of the window, update messages and the questions and notes Decks shows in a small window, such as "Export failed". A name inside a message, such as a presentation, a colour or an error from the computer, stays as it was written.
 - Hover tips are translated too, including the longer button tips, the drawing, recording and picture tools and the version line under Help. A keyboard shortcut in a tip stays as it is, such as (Ctrl+Alt+M).
 - The start page is translated too: every template's name, group, description and list of what is inside. The words inside presentations made from a template stay as they are.
+- **Menus in every language:** the Share menu's save items are translated too.
 - **Still in English:** the Fonts window, and a few messages of the older shared screens.
 - In Arabic the window runs from right to left.
 
