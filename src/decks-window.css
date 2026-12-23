@@ -54,9 +54,3 @@ html.bd-slides .slide-workspace.is-sorter .slide-thumbnail-list { display: grid;
 html.bd-slides .slide-workspace.is-sorter .slide-thumbnail { flex-direction: column; align-items: stretch; }
 html.bd-slides .slide-workspace.is-sorter .slide-thumbnail-preview { flex: none; width: 100%; }
 html.bd-slides .slide-workspace.is-sorter .slide-thumbnail-caption { width: auto; text-align: left; }
-/* Dark mode: a slide with a light background shows dark while you edit, like a dark page in Word (hues stay, light and
-   dark swap). Slides already designed dark stay as they are; slide-tone.js marks which is which. Pictures and videos
-   swap back so photos look right. Presenting, printing, PDF and saved files stay exactly as designed. */
-@media screen {
-html.bd-slides.bd-dark :is(.slide-stage, .slide-thumbnail-preview)[data-tone="light"] { filter: invert(.9) hue-rotate(180deg); }
-html.bd-slides.bd-dark :is(.slide-stage, .slide-thumbnail-preview)[data-tone="light"] :is(img, video, picture, canvas) { filter: invert(1) hue-rotate(180deg); } }
