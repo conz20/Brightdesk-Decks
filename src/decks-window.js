@@ -790,7 +790,16 @@
         build: id => window.BrightdeskDecksTemplates.build(id, { dark: isDarkMode() }),
         shape: '16 / 9',
         width: 250,
-        first: 4
+        first: 4,
+        // Templates someone imported. One opens as a new presentation, through the same checks as any PowerPoint file.
+        own: window.brightdesk.templates && {
+          list: () => window.brightdesk.templates.list(),
+          import: () => window.brightdesk.templates.import(),
+          open: id => openFile(() => window.brightdesk.templates.open(id)),
+          preview: id => window.brightdesk.templates.preview(id),
+          remove: id => window.brightdesk.templates.remove(id),
+          findOnline: () => window.brightdesk.templates.findOnline()
+        }
       },
       documents: {
         store: 'brightdesk-decks-documents',
