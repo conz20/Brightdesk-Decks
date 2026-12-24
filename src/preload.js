@@ -36,6 +36,16 @@ contextBridge.exposeInMainWorld('brightdesk', {
   recogniseSpeech: samples => ipcRenderer.invoke('speech:recognise', samples),
   stopSpeech: () => ipcRenderer.invoke('speech:stop'),
   openFile: () => ipcRenderer.invoke('file:open'),
+  // Imported templates. The window refers to them only by id; it never sees where they are kept.
+  templates: Object.freeze({
+    list: () => ipcRenderer.invoke('templates:list'),
+    import: () => ipcRenderer.invoke('templates:import'),
+    open: id => ipcRenderer.invoke('templates:open', String(id)),
+    preview: id => ipcRenderer.invoke('templates:preview', String(id)),
+    rename: (id, name) => ipcRenderer.invoke('templates:rename', String(id), String(name)),
+    remove: id => ipcRenderer.invoke('templates:remove', String(id)),
+    findOnline: () => ipcRenderer.invoke('templates:find-online')
+  }),
   unlockFile: password => ipcRenderer.invoke('file:unlock', password),
   listScreens: () => ipcRenderer.invoke('screen:sources'),
   chooseScreen: id => window.navigator?.userActivation?.isActive === true
