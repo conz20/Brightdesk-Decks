@@ -293,7 +293,7 @@
     ['√', 'Square root', 'sqrt(x)'],
     ['∛', 'Other root', 'root(3, x)'],
     ['∑', 'Sum', 'sum_(i=1)^n x_i'],
-    ['∏', 'Product', 'prod_(i=1)^n x_i'],
+    ['∏', 'Product of the numbers', 'prod_(i=1)^n x_i'],
     ['∫', 'Integral', 'int_0^1 f(x) dx'],
     ['lim', 'Limit', 'lim_(x -> 0) f(x)'],
     ...[...'±×÷≠≤≥≈∞→∈∂αβγδθλμπσφωΔΣΩ'].map(sign => [sign, sign, sign])
