@@ -620,7 +620,7 @@
       value: String(item.size),
       choices: [...new Set([...SIZES, item.size])].sort((a, b) => a - b).map(size => [String(size), String(size)]),
       pick: size => change({ size: Number(size) })
-    });
+    }).dataset.fontMenu = 'size';
   }
   async function describe() {
     const item = selectedSlideObject();
