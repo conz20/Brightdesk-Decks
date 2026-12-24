@@ -380,6 +380,10 @@ Opening the program while it is already open now shows the open window. Two copi
 
 PowerPoint files are opened and saved on this computer by the DeckCraft Rust engine, with the JavaScript importer and exporter as the fallback. Every installer build starts the packaged program and checks that Rust opens and saves a presentation inside it, on Windows, macOS and Linux. Rust works only on this computer and has no network access.
 
+### Readable text
+
+The hint in an empty box and a button that is switched on have colours chosen for this: all can be read in light and dark mode (a contrast of at least 4.5 to 1). `tests/readable-text.test.js` checks this.
+
 ### Mac microphone and camera permission
 
 A signed Mac build blocks the microphone and camera unless the installer declares them. `installer/entitlements.mac.plist` now does, so dictation and local voice conversion can ask for permission once the installers are signed. This has not been tested in a signed build, because signing credentials are not set up yet.

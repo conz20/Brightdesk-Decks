@@ -54,3 +54,7 @@ html.bd-slides .slide-workspace.is-sorter .slide-thumbnail-list { display: grid;
 html.bd-slides .slide-workspace.is-sorter .slide-thumbnail { flex-direction: column; align-items: stretch; }
 html.bd-slides .slide-workspace.is-sorter .slide-thumbnail-preview { flex: none; width: 100%; }
 html.bd-slides .slide-workspace.is-sorter .slide-thumbnail-caption { width: auto; text-align: left; }
+
+/* Text that has to stay readable in light and dark mode. */
+html.bd-slides :is(input, textarea)::placeholder { color: var(--bd-quiet); opacity: 1; }
+html.bd-window.bd-slides:not(.bd-dark) { --bd-tint: #fceadb; }
