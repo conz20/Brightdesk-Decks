@@ -150,3 +150,120 @@ test('the start page and every template are shown in every language', () => {
   }
   assert.equal(translatorFor('de-DE')('Business pitch'), 'Geschäftspräsentation');
 });
+
+test('the Print page and the File pages are shown in every language', () => {
+  const shown = new Set([
+    // Wording that is put together while the program runs.
+    'Print all pages',
+    'Print the page in the preview',
+    'Type the page numbers',
+    'Only print odd pages',
+    'Only print even pages',
+    ...['slide', 'sheet'].flatMap(word => [`Print all ${word}s`, `Print the ${word} in the preview`, `Type the ${word} numbers`, `Only print odd ${word}s`, `Only print even ${word}s`]),
+    'Slides:', 'Sheets:', '1 slide', '{count} slides', 'Handouts (1 slide per page)', 'Handouts ({count} slides per page)',
+    '{count} page per sheet',
+    '{count} pages per sheet',
+    'of {count}',
+    'Top and bottom {number} cm, sides {number2} cm',
+    'Show the Home page when {name} starts'
+  ]);
+  const settings = /frame\.start\(\{[\s\S]*?templates:/.exec(read('decks-window.js'))[0];
+  const sources = [
+    settings,
+    read('decks-print-layouts.js'),
+    ...[
+      ['vendor', 'brightdesk-printing', 'desktop', 'print-page.js'],
+      ['vendor', 'brightdesk-printing', 'desktop', 'print-settings.js'],
+      ['frame', 'file-area.js']
+    ].map(file => read(...file))
+  ];
+  for (const source of sources) {
+    for (const [, literal] of source.matchAll(/(?:\b(?:caption|about|action|note|title|placeholder|label):|\w+: \[|\b(?:say|box|setAttribute\('aria-label',|setAttribute\('title',)\(?)\s*'((?:[^'\\]|\\.)+)'/g)) {
+      const words = literal.replace(/\\'/g, "'");
+      if (/^[A-Z].*[a-z]{2}/.test(words)) shown.add(words);
+    }
+  }
+  // These papers have the same name everywhere.
+  for (const paper of ['Letter', 'Legal', 'Tabloid']) shown.delete(paper);
+  // This is written on the page as 'PowerPoint file'.
+  shown.delete('Save as PowerPoint file…');
+  assert.ok(shown.size > 60, `only ${shown.size} phrases found`);
+  for (const { code } of translated) {
+    const words = wordsOf(code);
+    assert.deepEqual(
+      [...shown].filter(english => !Object.hasOwn(words, english)),
+      [],
+      code
+    );
+  }
+  const say = translatorFor('de-DE');
+  assert.equal(say('1 page per sheet'), '1 Seite pro Blatt');
+  assert.equal(say('21 cm x 29.7 cm'), '21 × 29.7 cm');
+  assert.equal(say('Pages per sheet: 4 pages per sheet'), 'Seiten pro Blatt: 4 Seiten pro Blatt');
+  assert.equal(say('Print all slides'), 'Alle Folien drucken');
+  assert.equal(say('Handouts (6 slides per page)'), 'Handzettel (6 pro Seite)');
+  assert.equal(say('Show the Home page when Brightdesk Decks starts'), 'Startseite anzeigen, wenn Brightdesk Decks gestartet wird');
+});
+
+test('every shape has a name in every language, and is found by it', () => {
+  const library = require('../src/shape-library');
+  const shapes = library.GROUPS.flatMap(group => [group, ...library.names(group)]);
+  assert.ok(shapes.length > 150);
+  for (const { code } of translated) {
+    const words = wordsOf(code);
+    assert.deepEqual(
+      shapes.filter(name => !Object.hasOwn(words, name) && !/^Star with \d+ points$/.test(name)),
+      [],
+      code
+    );
+    assert.notEqual(translatorFor(code)('Star with 12 points'), 'Star with 12 points', code);
+  }
+  assert.match(read('deck-extras-window.js'), /`\$\{name\}\\n\$\{window\.BrightdeskWindowWords\.say\(name\)\}`/);
+});
+
+test('the Fonts window is shown in every language, and names of fonts stay as they are', () => {
+  const ui = ['font-menu.mjs', 'font-preview.mjs', 'font-picker.mjs', 'shared.mjs'].map(file => read('vendor', 'brightdesk-type-preview', 'ui', file)).join('\n');
+  const shown = new Set(['All fonts', 'Online fonts', 'Installed', 'In all programs on this computer', 'All categories', 'Any language', 'Sans Serif', 'Serif', 'Display', 'Handwriting', 'Monospace', 'Other', 'System Fonts', 'No fonts match these choices.']);
+  for (const [, words] of ui.matchAll(/(?:\btext:|placeholder:|'aria-label':|\bbutton\(|\brow\(|title: onDownload \?|label:) '([A-Z][^']+)'/g)) shown.add(words);
+  for (const [, words] of ui.matchAll(/(?:\w{4}|MONO|SOFT|WONK): '([A-Z][a-z]+(?: size)?)'/g)) shown.add(words);
+  assert.ok(shown.size > 40, `only ${shown.size} phrases found`);
+  for (const { code } of translated) {
+    const words = wordsOf(code);
+    assert.deepEqual(
+      [...shown].filter(english => !Object.hasOwn(words, english)),
+      [],
+      code
+    );
+  }
+  const source = read('window-words.js');
+  for (const own of ['.bd-list-name', '.bd-title', '.bd-specimen', '.bd-controls option', '.bd-style-row h3', '.bd-compare-row h3']) assert.ok(source.includes(own), own);
+  const say = translatorFor('de-DE');
+  assert.equal(say('Sans Serif · 18 styles'), 'Serifenlos · 18 Schnitte');
+  assert.equal(say('Online · Handwriting'), 'Online · Handschrift');
+  assert.equal(say('2,153 fonts'), '2,153 Schriftarten');
+  assert.equal(say('Sunrise, Online'), 'Sunrise, online');
+  assert.equal(say('Downloading Inter Tight… 40%'), 'Inter Tight wird heruntergeladen … 40 %');
+});
+
+test('the font list and the size list are found in every language', () => {
+  const [, fonts, sizes] = /data-font-menus="([^"]+)" data-size-menus="([^"]+)"/.exec(read('index.html'));
+  // A label is translated, so a menu that is looked for by its label is only found in English.
+  assert.equal(fonts, "select[data-font-menu='font']");
+  assert.equal(sizes, "select[data-font-menu='size']");
+  assert.match(read('decks-window.js'), /caption: 'Slide font',[\s\S]{0,1200}?\}\)\.dataset\.fontMenu = 'font';/);
+  assert.match(read('decks-window.js'), /size\.dataset\.fontMenu = 'size';/);
+  // Text boxes have their own size list.
+  assert.match(read('deck-tools.js'), /function addSize[\s\S]{0,500}?\}\)\.dataset\.fontMenu = 'size';/);
+});
+
+test('in Arabic, words start next to their icon', () => {
+  assert.match(read('decks-window.css'), /\[dir="rtl"\] :is\(\.bd-file-row, \.bd-print-box[^}]*text-align: right/);
+});
+
+test('menus, panels and short template lines found by the deeper German check are shown in every language', () => {
+  const shown = ["Save as PowerPoint file…"];
+  for (const language of translated) {
+    const words = wordsOf(language.code);
+    for (const english of shown) assert.ok(words[english], `${language.code}: no word for ${english}`);
+  }
+});

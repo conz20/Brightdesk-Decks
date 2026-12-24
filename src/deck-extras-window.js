@@ -145,7 +145,8 @@ html.bd-slides .is-sorter .deck-section { grid-column: 1 / -1; }`;
     const draw = () => {
       const words = search.value.trim().toLowerCase();
       const parts = groups.flatMap(group => {
-        const names = library.names(group).filter(name => name.toLowerCase().includes(words));
+        // A shape is found by its name in the chosen language and by its English name.
+        const names = library.names(group).filter(name => `${name}\n${window.BrightdeskWindowWords.say(name)}`.toLowerCase().includes(words));
         if (!names.length) return [];
         const list = make('div', { className: 'deck-shapes-list' });
         names.forEach(name => {

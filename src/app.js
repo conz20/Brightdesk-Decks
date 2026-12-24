@@ -157,6 +157,7 @@ function addSlideFontFamilySelect(container) {
   const select = document.createElement('select');
   select.className = 'slide-font-family-select';
   select.setAttribute('aria-label', 'Slide font family');
+  select.dataset.fontMenu = 'font';
 
   const themeDefault = document.createElement('option');
   themeDefault.value = '';
