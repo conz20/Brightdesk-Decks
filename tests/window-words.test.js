@@ -150,3 +150,11 @@ test('the start page and every template are shown in every language', () => {
   }
   assert.equal(translatorFor('de-DE')('Business pitch'), 'Geschäftspräsentation');
 });
+
+test('menus, panels and short template lines found by the deeper German check are shown in every language', () => {
+  const shown = ["Save as PowerPoint file…"];
+  for (const language of translated) {
+    const words = wordsOf(language.code);
+    for (const english of shown) assert.ok(words[english], `${language.code}: no word for ${english}`);
+  }
+});
