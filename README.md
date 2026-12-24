@@ -66,6 +66,9 @@ The Decks window, with its ribbon, menus, panes, bottom bar and File area, can b
 - Hover tips are translated too, including the longer button tips, the drawing, recording and picture tools and the version line under Help. A keyboard shortcut in a tip stays as it is, such as (Ctrl+Alt+M).
 - The start page is translated too: every template's name, group, description and list of what is inside. The words inside presentations made from a template stay as they are.
 - **Template search in every language:** a template is found by the words shown in the chosen language, and by its English name.
+- The Print page with its slide layouts, the other File pages, the names of all ready-made shapes and the Fonts window are translated too. A shape is found by its name in the chosen language and by its English name. Names of fonts and of their styles stay as they are.
+- The font list, the size lists and the Fonts window now open in every language. Before, they appeared only in English.
+- Not translated yet: the wording inside several windows of the Insert, Design and Slide Show tabs, and the names of the single icons.
 - **Still in English:** the Fonts window, and a few messages of the older shared screens.
 - In Arabic the window runs from right to left.
 
