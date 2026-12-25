@@ -1,4 +1,7 @@
 /* Brightdesk Decks: slide pane, large slide, shape pane, notes and bottom bar */
+/* Text that has to stay readable in light and dark mode. */
+html.bd-slides :is(input, textarea)::placeholder { color: var(--bd-quiet); opacity: 1; }
+html.bd-window.bd-slides:not(.bd-dark) { --bd-tint: #fceadb; }
 html.bd-slides .slide-wrap:not([hidden]) { display: block; flex: 1; min-height: 0; margin: 0; padding: 0; background: var(--bd-desk); overflow: hidden; }
 html.bd-slides .slide-workspace { display: grid; grid-template-columns: 222px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0; height: 100%; min-height: 0; margin: 0; background: none; border: 0; border-radius: 0; box-shadow: none; overflow: hidden; }
 html.bd-slides .slide-workspace.has-pane { grid-template-columns: 222px minmax(0, 1fr) 262px; }
