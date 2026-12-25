@@ -267,3 +267,36 @@ test('menus, panels and short template lines found by the deeper German check ar
     for (const english of shown) assert.ok(words[english], `${language.code}: no word for ${english}`);
   }
 });
+
+test('the windows of the Insert, Design, Animations and Slide Show tabs are shown in every language', () => {
+  // Wording that is written as one piece in the code of these windows.
+  const windows = {
+    'deck-extras-window.js': ['Show the whole picture', 'Write a web address, such as example.com, or an email address.', 'Remove section, keep slides'],
+    'deck-files-window.js': ['The two passwords are not the same.', 'Click the slides you want', 'Take over'],
+    'deck-film-window.js': ['Record my voice too', 'Stop and put on the slide'],
+    'deck-media-window.js': ['Choose where to save it…', 'Slides without a timing stay for', 'Play over the next slides'],
+    'deck-motion-tools.js': ['What you choose here is on every slide.', 'Leave these off title slides'],
+    'deck-pictures-window.js': ['Make the slides', 'How much to remove'],
+    'deck-shows-window.js': ['New show…', 'Show in a window, for one person to read'],
+    'deck-tools.js': ['Insert a chart', 'Match capital letters', 'Photo album…'],
+    'deck-zoom-window.js': ['Come back here after that slide']
+  };
+  for (const [file, phrases] of Object.entries(windows)) {
+    const code = read(file);
+    for (const phrase of phrases) {
+      assert.ok(code.includes(phrase), `${file} no longer says: ${phrase}`);
+      for (const { code: language } of translated) assert.notEqual(translatorFor(language)(phrase), phrase, `${language}: ${phrase}`);
+    }
+  }
+});
+
+test('phrases put together from numbers, names and words are translated, and the names stay as they are', () => {
+  const say = translatorFor('de-DE');
+  assert.equal(say('Row 2, column 3'), 'Zeile 2, Spalte 3');
+  assert.equal(say('4 slides chosen'), '4 Folien ausgewählt');
+  assert.equal(say('2 slides, 1:05 in all.'), '2 Folien, insgesamt 1:05.');
+  assert.equal(say('Slides from “Budget”'), 'Folien aus „Budget“');
+  assert.equal(say('Slide 3: This slide has no title'), 'Folie 3: Diese Folie hat keinen Titel');
+  assert.equal(say('Slide 3: Budget'), 'Slide 3: Budget');
+  assert.equal(say('Picture on the left. Press Undo to go back'), 'Bild links. Mit „Rückgängig“ geht es zurück');
+});
