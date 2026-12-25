@@ -1170,5 +1170,7 @@
   "Your templates are kept on this device and work without the internet.": "Vaše šablony jsou uložené v tomto zařízení a fungují bez internetu.",
   "Your template": "Vaše šablona",
   "Remove this template? The file you downloaded is not changed.": "Odebrat tuto šablonu? Stažený soubor se nezmění.",
-  "Save as PowerPoint file…": "Uložit jako soubor PowerPoint…"
+  "Save as PowerPoint file…": "Uložit jako soubor PowerPoint…",
+  "Stays on this computer": "Zůstává v tomto počítači",
+  "Dictation language": "Jazyk diktování"
 }
