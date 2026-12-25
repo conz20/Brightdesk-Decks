@@ -344,7 +344,23 @@ The standalone installer uses the native identifiers expected by Brightdesk Suit
 
 It needs a display, so `npm test` skips it. Run it with `BRIGHTDESK_OFFLINE_E2E=1 npm run test:offline` on Windows or macOS; on Linux, put `xvfb-run -a` in front. Set `BRIGHTDESK_OFFLINE_REPORT` to a folder to keep the evidence files. `.github/workflows/offline-acceptance.yml` runs the test on Windows, macOS and Linux for every change to Decks, and keeps the evidence for 30 days.
 
-The test runs Decks from source. The installed builds have not yet been tested offline, and neither have update checks against a real release, so the offline-first status remains **Not yet evidenced** until they are.
+This test runs Decks from source.
+
+### Offline acceptance on the installed program
+
+`scripts/verify-installed-acceptance.js` runs the cases of the Brightdesk offline-first test matrix on the program the installer puts in place. `scripts/verify-installer.js` calls it for every installed form (Windows installer, macOS disk image and package, Linux deb package and AppImage), and the installer workflow keeps a report of every case for 30 days (the `Brightdesk-Decks-offline-evidence-<platform>` files of each run). The internet is replaced by a stand-in that refuses requests, or later lets a secure connection begin and hangs up, and keeps the first bytes of each request. It checks:
+
+- OF-003: a presentation is named, two slides get words, one changes its layout, speaker notes and the Midnight theme are added, and a PNG picture made on the computer is inserted through Insert > Pictures > From this computer and drawn on the slide; Find goes to the slide with the notes; the slide show opens from the beginning, shows the first slide and ends with Esc; File > New puts the presentation aside and File > Home opens it again with everything in it;
+- OF-002: after the program is stopped without warning and opened again, the presentation, its picture and the list of recent presentations are all there;
+- dictation: the bundled speech model starts, processes one second of generated sound and stops without any network request. Generated sound gives no words, so speech recognition itself is not verified (the test computers have no microphone);
+- OF-004: a PowerPoint file made with Decks' own PowerPoint writer is kept as one of the customer's templates with Decks' own import code; in the installed program File > New lists it, Create turns it into slides with their words and notes, and Find finds them. The Import button and writing a PowerPoint, PDF, picture or video file open the system's Open and Save windows, which an unattended test cannot answer, so those steps are **not run**;
+- OF-005: a template import stopped before its final step and a template rename stopped half way leave the last complete template listed and opening, and a new rename then works. Presentations themselves live in Chromium's local storage, whose own journal cannot be stopped at a chosen byte from outside; the sudden stop after saving is covered by OF-002;
+- OF-007 and OF-008: an optional font download and the update check fail cleanly offline while typing on the slide still saves; after reconnecting, nothing is repeated by itself and asking for new fonts works again without a restart. Decks offers no online language-resource download, so that part is **not run**;
+- OF-010: unique marker words in slides, notes, file names and folders appear in no request, and only the update and Brightdesk-Fonts addresses are asked for;
+- OF-011: bundled fonts and language packs work offline and a language that is not provided gives only its own message. Spelling is recorded as a **gap** on Windows and Linux, because no dictionary comes with this build, and as **not run** on macOS, which uses its own spell checker;
+- OF-012: a presentation in the earlier storage format and slide model becomes the current one offline and is saved in the current format. A migration stopped half way is **not run**: the move happens in memory and is written only by the next save.
+
+`tests/installed-acceptance.test.js` proves the stand-in internet catches customer words in an address, a header or the start of a secure connection, that the made-up picture is a real PNG file, and that the template leftovers this check makes leave the complete template as it was. The update check is not yet configured in these builds, so a real update feed failing has not been tested, and the offline-first status stays **In progress**.
 
 ## Local dependency folder
 
