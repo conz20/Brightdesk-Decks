@@ -306,6 +306,7 @@
     const words = tools.chosenWords();
     // With the cursor in the title or text, the font is for those words. Otherwise it is for the whole slide.
     const fontNow = words ? words.look.font || '' : (part && textNow().font) || slideTypography.getSlideFontFamily(slideNow()) || '';
+    // The shared font list finds its menus by this name, because their labels change with the language.
     choice(names, {
       caption: 'Slide font',
       width: 152,
@@ -324,7 +325,7 @@
         persist();
         renderSlides();
       }
-    });
+    }).dataset.fontMenu = 'font';
     const now = textNow();
     const look = words ? words.look : now;
     const usable = Boolean(words || part);
@@ -337,6 +338,7 @@
       choices: sizes.map(value => [String(value), String(value)]),
       pick: value => changeLook({ size: Number(value) })
     });
+    size.dataset.fontMenu = 'size';
     size.disabled = !usable;
     const hint = caption => (usable ? caption : 'Click in the title or text first');
     const step = (container, mark, caption, by) =>
