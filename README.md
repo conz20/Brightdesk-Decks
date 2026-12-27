@@ -69,8 +69,8 @@ The Decks window, with its ribbon, menus, panes, bottom bar and File area, can b
 - **Template search in every language:** a template is found by the words shown in the chosen language, and by its English name.
 - The Print page with its slide layouts, the other File pages, the names of all ready-made shapes and the Fonts window are translated too. A shape is found by its name in the chosen language and by its English name. Names of fonts and of their styles stay as they are.
 - The font list, the size lists and the Fonts window now open in every language. Before, they appeared only in English.
-- Not translated yet: the wording inside several windows of the Insert, Design and Slide Show tabs, and the names of the single icons.
-- **Still in English:** a few messages of the older shared screens.
+- The windows of the Insert, Design, Animations and Slide Show tabs are translated too, with their messages: pictures, links, comments, sections, recording, the slide master, custom shows, saving as a video, comparing presentations and the accessibility checker.
+- **Still in English:** the names of the single icons, the captions that viewers see for what you say, and rare error messages about damaged files.
 - In Arabic the window runs from right to left.
 
 The words are in `src/window-words/`, one file for each language, and `src/window-words.js` shows them. The tests fail when a word, or a blank such as `{count}`, is missing.
