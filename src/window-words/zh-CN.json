@@ -1171,6 +1171,8 @@
   "Your template": "你的模板",
   "Remove this template? The file you downloaded is not changed.": "要移除此模板吗？你下载的文件不会改变。",
   "Save as PowerPoint file…": "另存为 PowerPoint 文件…",
+  "Stays on this computer": "仅保留在此计算机上",
+  "Dictation language": "听写语言",
   "Typing font": "输入字体",
   "The font for new text you type. Fonts already on this computer are listed. Other free fonts can be downloaded from the font list when you choose them.": "用于你新输入文字的字体。列出的是这台电脑上已有的字体。其他免费字体可在选择时从字体列表下载。",
   "Brightdesk’s usual font": "Brightdesk 常用字体",
