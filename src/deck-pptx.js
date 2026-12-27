@@ -180,22 +180,15 @@ const WRITE = {
     });
   },
   table(slide, pptx, item, place, { fontFace }) {
-    const tint = share =>
-      [1, 3, 5]
-        .map(at =>
-          Math.round(255 - (255 - parseInt(item.accent.slice(at, at + 2), 16)) * share)
-            .toString(16)
-            .padStart(2, '0')
-        )
-        .join('')
-        .toUpperCase();
+    // The same colours as on the slide, light or dark.
+    const colours = content.tableColours(item);
     const rows = item.cells.map((row, index) => {
       const isHead = item.header && index === 0;
       const options = {
-        color: isHead ? 'FFFFFF' : '1F1F24',
+        color: hex(isHead ? colours.headerInk : colours.ink),
         bold: isHead,
         fill: {
-          color: isHead ? hex(item.accent) : tint(index % 2 ? 0.2 : 0.09)
+          color: hex(isHead ? colours.header : index % 2 ? colours.even : colours.odd)
         }
       };
       return row.map(text => ({ text, options }));
@@ -207,8 +200,8 @@ const WRITE = {
       fontFace,
       fontSize: item.size,
       valign: 'middle',
-      border: { type: 'solid', pt: 1, color: 'FFFFFF' },
-      objectName: `${item.label} ${item.accent}${item.header ? ' header' : ''}`
+      border: { type: 'solid', pt: 1, color: hex(colours.line) },
+      objectName: `${item.label} ${item.accent}${item.header ? ' header' : ''}${item.tone === 'dark' ? ' dark' : ''}`
     });
   },
   chart: addChart
@@ -546,7 +539,7 @@ function readTable(table, name) {
   const wide = Math.max(0, ...rows.map(row => row.length));
   if (!wide) return null;
   const cells = rows.map(row => Array.from({ length: wide }, (_, index) => linesOf(row[index]?.['a:txBody']).slice(0, 2000)));
-  const own = /^(.*) (#[0-9A-F]{6})( header)?$/i.exec(name);
+  const own = /^(.*) (#[0-9A-F]{6})( header)?( dark)?$/i.exec(name);
   const filled = colourOf(at(rows[0][0], 'a:tcPr', 'a:solidFill'));
   const size = lookOf(
     rows
@@ -559,7 +552,9 @@ function readTable(table, name) {
     header: own ? Boolean(own[3]) : at(table, 'a:tblPr', '@_firstRow') === '1' || Boolean(filled),
     accent: own?.[2] || filled || '#B24A00',
     size: size || 16,
-    label: own?.[1] || 'Table'
+    label: own?.[1] || 'Table',
+    // A dark table written by Brightdesk opens dark again.
+    ...(own?.[4] ? { tone: 'dark' } : {})
   };
 }
 
