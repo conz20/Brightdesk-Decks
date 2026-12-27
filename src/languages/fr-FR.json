@@ -176,6 +176,14 @@
     "slides.slideEditor": "Éditeur de diapositives",
     "slides.speakerNotes": "Notes du présentateur",
     "slides.speakerNotesPlaceholder": "Ajoutez des notes pour cette diapositive. Elles ne s’affichent pas sur la diapositive.",
-    "slides.speakerNotesHint": "Les notes du présentateur sont enregistrées avec cette présentation sur cet appareil."
+    "slides.speakerNotesHint": "Les notes du présentateur sont enregistrées avec cette présentation sur cet appareil.",
+    "language.typingFontTitle": "Police de saisie",
+    "language.typingFontDescription": "La police du nouveau texte que vous tapez. Les polices déjà présentes sur cet ordinateur sont listées. D’autres polices gratuites peuvent être téléchargées depuis la liste des polices quand vous les choisissez.",
+    "language.typingFontUsual": "Police habituelle de Brightdesk",
+    "language.followComputer": "Utiliser la langue de cet ordinateur",
+    "language.followComputerHelp": "Les menus, l’orthographe, la dictée et la police de saisie sont réglés selon la langue et la région de cet ordinateur. Si vous modifiez l’un d’eux, votre choix est conservé.",
+    "language.menuFallback": "Les menus sont affichés en anglais, car il n’existe pas encore de traduction en {name}.",
+    "language.dictationUnavailable": "La dictée en {name} n’est pas encore disponible hors connexion. La dictée écrit toujours en anglais.",
+    "language.fontSuggestion": "Des polices gratuites pour {name} figurent dans la liste des polices, par exemple {name2}. Une police n’est téléchargée que si vous la choisissez."
   }
 }
