@@ -1170,5 +1170,7 @@
   "Your templates are kept on this device and work without the internet.": "الگوهای شما روی این دستگاه نگه داشته می‌شوند و بدون اینترنت کار می‌کنند.",
   "Your template": "الگوی شما",
   "Remove this template? The file you downloaded is not changed.": "این الگو حذف شود؟ پرونده‌ای که بارگیری کرده‌اید تغییر نمی‌کند.",
-  "Save as PowerPoint file…": "ذخیره به‌صورت پروندهٔ PowerPoint…"
+  "Save as PowerPoint file…": "ذخیره به‌صورت پروندهٔ PowerPoint…",
+  "Stays on this computer": "در همین رایانه می‌ماند",
+  "Dictation language": "زبان دیکته"
 }

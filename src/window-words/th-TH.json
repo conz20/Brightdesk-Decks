@@ -1170,5 +1170,7 @@
   "Your templates are kept on this device and work without the internet.": "เทมเพลตของคุณจะเก็บไว้ในอุปกรณ์นี้และใช้งานได้โดยไม่ต้องใช้อินเทอร์เน็ต",
   "Your template": "เทมเพลตของคุณ",
   "Remove this template? The file you downloaded is not changed.": "นำเทมเพลตนี้ออกหรือไม่ ไฟล์ที่คุณดาวน์โหลดไว้จะไม่เปลี่ยนแปลง",
-  "Save as PowerPoint file…": "บันทึกเป็นไฟล์ PowerPoint…"
+  "Save as PowerPoint file…": "บันทึกเป็นไฟล์ PowerPoint…",
+  "Stays on this computer": "อยู่ในคอมพิวเตอร์เครื่องนี้เท่านั้น",
+  "Dictation language": "ภาษาที่ใช้พูดเพื่อพิมพ์"
 }
