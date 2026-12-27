@@ -1171,8 +1171,6 @@
   "Your template": "آپ کا ٹیمپلیٹ",
   "Remove this template? The file you downloaded is not changed.": "یہ ٹیمپلیٹ ہٹائیں؟ آپ کی ڈاؤن لوڈ کردہ فائل تبدیل نہیں ہوتی۔",
   "Save as PowerPoint file…": "PowerPoint فائل کے طور پر محفوظ کریں…",
-  "Stays on this computer": "اسی کمپیوٹر پر رہتا ہے",
-  "Dictation language": "املا کی زبان",
   "Add a subtitle": "ذیلی عنوان شامل کریں",
   "New section": "نیا سیکشن",
   "Add your points here": "اپنے نکات یہاں شامل کریں",
@@ -1623,5 +1621,7 @@
   "From one colour to another": "ایک رنگ سے دوسرے تک",
   "A slide that was deleted": "ایک سلائیڈ جو حذف ہو گئی",
   "Untitled section": "بے نام سیکشن",
-  "Default section": "طے شدہ سیکشن"
+  "Default section": "طے شدہ سیکشن",
+  "Stays on this computer": "اسی کمپیوٹر پر رہتا ہے",
+  "Dictation language": "املا کی زبان"
 }

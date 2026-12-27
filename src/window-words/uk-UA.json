@@ -1171,8 +1171,6 @@
   "Your template": "Ваш шаблон",
   "Remove this template? The file you downloaded is not changed.": "Вилучити цей шаблон? Завантажений файл не зміниться.",
   "Save as PowerPoint file…": "Зберегти як файл PowerPoint…",
-  "Stays on this computer": "Залишається на цьому комп’ютері",
-  "Dictation language": "Мова диктування",
   "Add a subtitle": "Додайте підзаголовок",
   "New section": "Новий розділ",
   "Add your points here": "Додайте сюди свої пункти",
@@ -1623,5 +1621,7 @@
   "From one colour to another": "Від одного кольору до іншого",
   "A slide that was deleted": "Видалений слайд",
   "Untitled section": "Розділ без назви",
-  "Default section": "Стандартний розділ"
+  "Default section": "Стандартний розділ",
+  "Stays on this computer": "Залишається на цьому комп’ютері",
+  "Dictation language": "Мова диктування"
 }

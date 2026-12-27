@@ -1171,8 +1171,6 @@
   "Your template": "உங்கள் வார்ப்புரு",
   "Remove this template? The file you downloaded is not changed.": "இந்த வார்ப்புருவை அகற்றவா? நீங்கள் பதிவிறக்கிய கோப்பு மாற்றப்படாது.",
   "Save as PowerPoint file…": "PowerPoint கோப்பாகச் சேமி…",
-  "Stays on this computer": "இந்தக் கணினியிலேயே இருக்கும்",
-  "Dictation language": "சொல்வதை எழுதும் மொழி",
   "Add a subtitle": "துணைத் தலைப்பைச் சேர்க்கவும்",
   "New section": "புதிய பிரிவு",
   "Add your points here": "உங்கள் கருத்துகளை இங்கே சேர்க்கவும்",
@@ -1623,5 +1621,7 @@
   "From one colour to another": "ஒரு வண்ணத்திலிருந்து மற்றொன்றுக்கு",
   "A slide that was deleted": "நீக்கப்பட்ட ஒரு ஸ்லைடு",
   "Untitled section": "பெயரில்லாப் பிரிவு",
-  "Default section": "இயல்புநிலைப் பிரிவு"
+  "Default section": "இயல்புநிலைப் பிரிவு",
+  "Stays on this computer": "இந்தக் கணினியிலேயே இருக்கும்",
+  "Dictation language": "சொல்வதை எழுதும் மொழி"
 }
