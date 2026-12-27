@@ -1170,5 +1170,7 @@
   "Your templates are kept on this device and work without the internet.": "Nakatago sa device na ito ang iyong mga template at gumagana nang walang internet.",
   "Your template": "Iyong template",
   "Remove this template? The file you downloaded is not changed.": "Alisin ang template na ito? Hindi mababago ang file na na-download mo.",
-  "Save as PowerPoint file…": "I-save bilang PowerPoint file…"
+  "Save as PowerPoint file…": "I-save bilang PowerPoint file…",
+  "Stays on this computer": "Nananatili sa computer na ito",
+  "Dictation language": "Wika ng pagdidikta"
 }

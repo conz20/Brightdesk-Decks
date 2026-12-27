@@ -1170,5 +1170,7 @@
   "Your templates are kept on this device and work without the internet.": "Tus plantillas se guardan en este dispositivo y funcionan sin internet.",
   "Your template": "Tu plantilla",
   "Remove this template? The file you downloaded is not changed.": "¿Quitar esta plantilla? El archivo que descargaste no cambia.",
-  "Save as PowerPoint file…": "Guardar como archivo de PowerPoint…"
+  "Save as PowerPoint file…": "Guardar como archivo de PowerPoint…",
+  "Stays on this computer": "Se queda en este equipo",
+  "Dictation language": "Idioma del dictado"
 }
