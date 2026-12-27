@@ -55,7 +55,7 @@ The stylesheet is packaged with the desktop product and does not load from GitHu
 
 ## Languages
 
-The Decks window, with its ribbon, menus, panes, bottom bar and File area, can be shown in 16 languages: English (Australia), Arabic, Chinese (Simplified and Traditional), French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese (Brazil), Russian, Spanish, Turkish and Vietnamese.
+The Decks window, with its ribbon, menus, panes, bottom bar and File area, can be shown in 34 languages: English (Australia), Amharic, Arabic, Bengali, Chinese (Simplified and Traditional), Czech, Dutch, Filipino, French, German, Greek, Hausa, Hebrew, Hindi, Indonesian, Italian, Japanese, Korean, Malay, Persian, Polish, Portuguese (Brazil), Russian, Spanish, Swahili, Swedish, Tamil, Thai, Turkish, Ukrainian, Urdu, Vietnamese and Yoruba. Arabic, Hebrew, Persian and Urdu are shown right to left.
 
 - The first time it opens, Decks uses the language of the computer when it is one of these, and English otherwise. Another language can be chosen under Help, Languages. It works at once and needs no internet.
 - Slides, notes, comments and file names stay as you typed them. A word on a slide such as "Layout" also stays the same when a menu or pane lists it.
@@ -176,7 +176,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Drag slides to change their order. The chosen theme is now kept with the presentation.
 - Turn AutoSave on or off at the top left. When it is off, changes wait for Save, the title bar shows "Not saved", and closing asks whether to save.
 - Undo and Redo take back any change, one step at a time.
-- Dictate in English into any text box. Speech becomes text on this computer, with no internet, and no sound is kept.
+- Dictate in 19 languages into any text box, and choose the language in the dictation bar. Speech becomes text on this computer, with no internet, and no sound is kept.
 - Use File for New, Open, Info, Save, Save as, Print, Share, Export and Options. New and Open put the document you had aside, and Recent brings it back. The newest 50 are kept on this computer.
 - Print from File or with Ctrl+P. Choose the printer, copies, pages, one or both sides, collating, direction, paper size, margins, pages per sheet and colour, with a preview of the real paper. Choose Save as PDF instead of a printer to keep a file.
 - The Print page starts with the default printer of the computer and says when a printer is paused or offline. It leaves out colour or two-sided printing when the printer has said it cannot do them, takes margins of your own in centimetres, and opens the printer settings of the computer to add a printer. What comes out of the printer is the same paper as the preview.
@@ -189,7 +189,7 @@ These are configured build targets, not confirmation that a package has passed i
 
 The print preview uses PDF.js 6.5.438 from Mozilla (Apache License 2.0), kept in `src/frame/pdfjs/` with its licence. The Print page is the shared one of [Brightdesk-Printing](https://github.com/conz20/Brightdesk-Printing/blob/main/docs/print-page.md), copied into `src/vendor/brightdesk-printing/` and never edited here. On 22 December 2026 real jobs were printed through a Linux print queue and the finished pages were compared with the preview. It has not been tried on Windows or macOS or on a physical printer yet.
 
-`src/frame/` holds the window shared by the Brightdesk products, and `src/decks-window.js` holds the parts that belong to Decks. Dictation uses `sherpa-onnx` 2.0.4 and the Moonshine Tiny English model, which `scripts/prepare-speech-model.js` fetches and checks when Decks is packaged; Decks itself never downloads it. Dictation has been checked on Linux only, with a recording played through a pretend microphone. Real microphones, Windows, macOS and Australian accents are still to be tested. Recording and saving videos have been checked the same way, on Linux only. The sound of a video is AAC where the computer can make it, and Opus on Linux, which a few older players cannot play.
+`src/frame/` holds the window shared by the Brightdesk products, and `src/decks-window.js` holds the parts that belong to Decks. Dictation uses `sherpa-onnx` 2.0.4 and the Moonshine Tiny English model, and the multilingual Whisper base model for 18 other languages, which `scripts/prepare-speech-model.js` fetches and checks when Decks is packaged; Decks itself never downloads it. Dictation has been checked on Linux only, with a recording played through a pretend microphone. Real microphones, Windows, macOS and Australian accents are still to be tested. Recording and saving videos have been checked the same way, on Linux only. The sound of a video is AAC where the computer can make it, and Opus on Linux, which a few older players cannot play.
 
 ## Current first-use workflows
 
@@ -251,6 +251,8 @@ Pull requests and pushes to `main` run the product validation job. Markdown-only
 A scheduled maintenance validation runs every **Tuesday at 04:29 UTC**. The scheduled run performs product validation on Brightdesk's private macOS ARM64 runner, including release preflight and dependency audit; it does not create desktop installers.
 
 The Windows, macOS and Linux installer matrix remains available through a manual workflow dispatch with `build_installers: true`. Publishing remains a separate opt-in action with `publish_release: true`. This keeps routine checks lighter without removing any operating-system build target or reducing cross-platform release coverage.
+
+The macOS installer is universal: it runs on Apple-chip and Intel Macs. After the installer matrix, a GitHub-hosted Intel Mac (`macos-15-intel`) takes the same macOS installer, checks that its DeckCraft Rust engine opens and saves a presentation there, and installs it, uses it without internet, installs it again and uninstalls it.
 
 ## Documentation freshness
 
@@ -383,6 +385,10 @@ Opening the program while it is already open now shows the open window. Two copi
 ## Local Rust engine
 
 PowerPoint files are opened and saved on this computer by the DeckCraft Rust engine, with the JavaScript importer and exporter as the fallback. Every installer build starts the packaged program and checks that Rust opens and saves a presentation inside it, on Windows, macOS and Linux. Rust works only on this computer and has no network access.
+
+### Readable text
+
+The hint in an empty box and a button that is switched on have colours chosen for this: all can be read in light and dark mode (a contrast of at least 4.5 to 1). `tests/readable-text.test.js` checks this.
 
 ### Mac microphone and camera permission
 

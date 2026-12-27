@@ -1621,5 +1621,7 @@
   "From one colour to another": "ある色から別の色へ",
   "A slide that was deleted": "削除されたスライド",
   "Untitled section": "無題のセクション",
-  "Default section": "既定のセクション"
+  "Default section": "既定のセクション",
+  "Stays on this computer": "このコンピューターから外に出ません",
+  "Dictation language": "音声入力の言語"
 }
