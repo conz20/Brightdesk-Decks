@@ -194,6 +194,7 @@ The print preview uses PDF.js 6.5.438 from Mozilla (Apache License 2.0), kept in
 ## Current first-use workflows
 
 - Create a presentation and edit slide titles and body text. Choose a font family for each slide from the Home ribbon; the choice is saved with that slide and used in presentation mode and PPTX export. Aptos is a local-system reference only and is never bundled by Brightdesk.
+- The ribbon always fits the window: when it is narrow, small buttons keep only their icons (their names stay as tips), then whole groups fold into one button that opens them.
 - Add, duplicate and delete slides. Select slides from the left-hand thumbnail navigator and move them earlier or later with accessible controls; slide identities remain stable as the deck is rearranged. Choose Title Slide, Title and Content or Section Header from the Home ribbon; the selected layout is saved with the slide and used by the editor, Presenter View, audience display and PowerPoint export. Add per-slide speaker notes below the canvas; notes stay with their slide and are preserved in Brightdesk projects and supported PowerPoint files.
 - Choose from the included basic slide themes.
 - Start Presenter View from the Slide Show ribbon. Presenter View shows the current and next slide plus private speaker notes; the separate audience window shows only the current slide. Use the arrow keys or navigation buttons to move through the deck and Esc to end the show.
