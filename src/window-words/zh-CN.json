@@ -586,6 +586,11 @@
   "Keep what you drew?": "保留你画的内容？",
   "Makes the small picture look like its slide again": "让缩略图重新与其幻灯片一致",
   "Making the album": "正在制作相册",
+  "Fit width": "适合宽度",
+  "Show the whole width": "显示整个宽度",
+  "Not taking jobs": "不接受任务",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "已发送，但打印机已暂停。恢复后会打印。",
+  "Sent, but the printer is offline. It prints when the printer is back.": "已发送，但打印机处于离线状态。重新上线后会打印。",
   "More than 5,000 free icons that work offline": "5,000 多个可离线使用的免费图标",
   "My slide layouts": "我的幻灯片版式",
   "Photo album": "相册",
@@ -1171,9 +1176,6 @@
   "Your template": "你的模板",
   "Remove this template? The file you downloaded is not changed.": "要移除此模板吗？你下载的文件不会改变。",
   "Save as PowerPoint file…": "另存为 PowerPoint 文件…",
-  "Fit width": "适合宽度",
-  "Show the whole width": "显示整个宽度",
-  "Not taking jobs": "不接受任务",
-  "Sent, but the printer is paused. It prints when the printer starts again.": "已发送，但打印机已暂停。恢复后会打印。",
-  "Sent, but the printer is offline. It prints when the printer is back.": "已发送，但打印机处于离线状态。重新上线后会打印。"
+  "Stays on this computer": "仅保留在此计算机上",
+  "Dictation language": "听写语言"
 }

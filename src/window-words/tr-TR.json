@@ -586,6 +586,11 @@
   "Keep what you drew?": "Çizdiklerinizi saklamak istiyor musunuz?",
   "Makes the small picture look like its slide again": "Küçük resmin yeniden slaytı gibi görünmesini sağlar",
   "Making the album": "Albüm oluşturuluyor",
+  "Fit width": "Genişliğe sığdır",
+  "Show the whole width": "Tüm genişliği göster",
+  "Not taking jobs": "İş kabul etmiyor",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "Gönderildi, ancak yazıcı duraklatılmış. Yeniden başlayınca yazdıracak.",
+  "Sent, but the printer is offline. It prints when the printer is back.": "Gönderildi, ancak yazıcı çevrimdışı. Geri gelince yazdıracak.",
   "More than 5,000 free icons that work offline": "Çevrimdışı çalışan 5.000’den fazla ücretsiz simge",
   "My slide layouts": "Slayt düzenlerim",
   "Photo album": "Fotoğraf albümü",
@@ -1171,9 +1176,6 @@
   "Your template": "Şablonunuz",
   "Remove this template? The file you downloaded is not changed.": "Bu şablon kaldırılsın mı? İndirdiğiniz dosya değişmez.",
   "Save as PowerPoint file…": "PowerPoint dosyası olarak kaydet…",
-  "Fit width": "Genişliğe sığdır",
-  "Show the whole width": "Tüm genişliği göster",
-  "Not taking jobs": "İş kabul etmiyor",
-  "Sent, but the printer is paused. It prints when the printer starts again.": "Gönderildi, ancak yazıcı duraklatılmış. Yeniden başlayınca yazdıracak.",
-  "Sent, but the printer is offline. It prints when the printer is back.": "Gönderildi, ancak yazıcı çevrimdışı. Geri gelince yazdıracak."
+  "Stays on this computer": "Bu bilgisayarda kalır",
+  "Dictation language": "Dikte dili"
 }

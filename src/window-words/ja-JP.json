@@ -586,6 +586,11 @@
   "Keep what you drew?": "描いた内容を残しますか?",
   "Makes the small picture look like its slide again": "縮小画像を元のスライドどおりの見た目に戻します",
   "Making the album": "アルバムを作成中",
+  "Fit width": "幅に合わせる",
+  "Show the whole width": "幅全体を表示",
+  "Not taking jobs": "ジョブを受け付けていません",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "送信しましたが、プリンターは一時停止中です。再開すると印刷されます。",
+  "Sent, but the printer is offline. It prints when the printer is back.": "送信しましたが、プリンターはオフラインです。戻ると印刷されます。",
   "More than 5,000 free icons that work offline": "オフラインで使える 5,000 以上の無料アイコン",
   "My slide layouts": "マイ スライド レイアウト",
   "Photo album": "フォト アルバム",
@@ -1171,9 +1176,6 @@
   "Your template": "自分のテンプレート",
   "Remove this template? The file you downloaded is not changed.": "このテンプレートを削除しますか？ダウンロードしたファイルは変更されません。",
   "Save as PowerPoint file…": "PowerPoint ファイルとして保存…",
-  "Fit width": "幅に合わせる",
-  "Show the whole width": "幅全体を表示",
-  "Not taking jobs": "ジョブを受け付けていません",
-  "Sent, but the printer is paused. It prints when the printer starts again.": "送信しましたが、プリンターは一時停止中です。再開すると印刷されます。",
-  "Sent, but the printer is offline. It prints when the printer is back.": "送信しましたが、プリンターはオフラインです。戻ると印刷されます。"
+  "Stays on this computer": "このコンピューターから外に出ません",
+  "Dictation language": "音声入力の言語"
 }

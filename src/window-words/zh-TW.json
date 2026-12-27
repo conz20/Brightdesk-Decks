@@ -586,6 +586,11 @@
   "Keep what you drew?": "要保留你畫的內容嗎？",
   "Makes the small picture look like its slide again": "讓縮圖重新與其投影片一致",
   "Making the album": "正在製作相簿",
+  "Fit width": "符合寬度",
+  "Show the whole width": "顯示整個寬度",
+  "Not taking jobs": "不接受工作",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "已傳送，但印表機已暫停。恢復後會列印。",
+  "Sent, but the printer is offline. It prints when the printer is back.": "已傳送，但印表機已離線。重新上線後會列印。",
   "More than 5,000 free icons that work offline": "超過 5,000 個可離線使用的免費圖示",
   "My slide layouts": "我的投影片版面配置",
   "Photo album": "相簿",
@@ -1171,9 +1176,6 @@
   "Your template": "您的範本",
   "Remove this template? The file you downloaded is not changed.": "要移除此範本嗎？您下載的檔案不會變更。",
   "Save as PowerPoint file…": "另存為 PowerPoint 檔案…",
-  "Fit width": "符合寬度",
-  "Show the whole width": "顯示整個寬度",
-  "Not taking jobs": "不接受工作",
-  "Sent, but the printer is paused. It prints when the printer starts again.": "已傳送，但印表機已暫停。恢復後會列印。",
-  "Sent, but the printer is offline. It prints when the printer is back.": "已傳送，但印表機已離線。重新上線後會列印。"
+  "Stays on this computer": "僅保留在此電腦上",
+  "Dictation language": "聽寫語言"
 }

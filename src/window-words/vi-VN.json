@@ -586,6 +586,11 @@
   "Keep what you drew?": "Giữ lại những gì bạn đã vẽ?",
   "Makes the small picture look like its slide again": "Làm cho ảnh nhỏ trông lại giống trang chiếu của nó",
   "Making the album": "Đang tạo album",
+  "Fit width": "Vừa chiều rộng",
+  "Show the whole width": "Hiện toàn bộ chiều rộng",
+  "Not taking jobs": "Không nhận lệnh in",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "Đã gửi, nhưng máy in đang tạm dừng. Máy sẽ in khi hoạt động lại.",
+  "Sent, but the printer is offline. It prints when the printer is back.": "Đã gửi, nhưng máy in đang ngoại tuyến. Máy sẽ in khi kết nối lại.",
   "More than 5,000 free icons that work offline": "Hơn 5.000 biểu tượng miễn phí dùng được khi không có mạng",
   "My slide layouts": "Bố cục trang chiếu của tôi",
   "Photo album": "Album ảnh",
@@ -1171,9 +1176,6 @@
   "Your template": "Mẫu của bạn",
   "Remove this template? The file you downloaded is not changed.": "Xóa mẫu này? Tệp bạn đã tải về không bị thay đổi.",
   "Save as PowerPoint file…": "Lưu dưới dạng tệp PowerPoint…",
-  "Fit width": "Vừa chiều rộng",
-  "Show the whole width": "Hiện toàn bộ chiều rộng",
-  "Not taking jobs": "Không nhận lệnh in",
-  "Sent, but the printer is paused. It prints when the printer starts again.": "Đã gửi, nhưng máy in đang tạm dừng. Máy sẽ in khi hoạt động lại.",
-  "Sent, but the printer is offline. It prints when the printer is back.": "Đã gửi, nhưng máy in đang ngoại tuyến. Máy sẽ in khi kết nối lại."
+  "Stays on this computer": "Chỉ lưu trên máy tính này",
+  "Dictation language": "Ngôn ngữ đọc chính tả"
 }

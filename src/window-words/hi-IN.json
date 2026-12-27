@@ -586,6 +586,11 @@
   "Keep what you drew?": "जो आपने बनाया उसे रखें?",
   "Makes the small picture look like its slide again": "छोटे चित्र को फिर से उसकी स्लाइड जैसा बनाता है",
   "Making the album": "एल्बम बनाया जा रहा है",
+  "Fit width": "चौड़ाई में फ़िट करें",
+  "Show the whole width": "पूरी चौड़ाई दिखाएँ",
+  "Not taking jobs": "काम नहीं ले रहा",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "भेज दिया, पर प्रिंटर रुका हुआ है। फिर शुरू होने पर प्रिंट होगा।",
+  "Sent, but the printer is offline. It prints when the printer is back.": "भेज दिया, पर प्रिंटर ऑफ़लाइन है। वापस आने पर प्रिंट होगा।",
   "More than 5,000 free icons that work offline": "5,000 से अधिक मुफ़्त आइकन जो ऑफ़लाइन काम करते हैं",
   "My slide layouts": "मेरे स्लाइड लेआउट",
   "Photo album": "फ़ोटो एल्बम",
@@ -1171,9 +1176,6 @@
   "Your template": "आपका टेम्पलेट",
   "Remove this template? The file you downloaded is not changed.": "यह टेम्पलेट हटाएँ? आपकी डाउनलोड की हुई फ़ाइल नहीं बदलेगी।",
   "Save as PowerPoint file…": "PowerPoint फ़ाइल के रूप में सहेजें…",
-  "Fit width": "चौड़ाई में फ़िट करें",
-  "Show the whole width": "पूरी चौड़ाई दिखाएँ",
-  "Not taking jobs": "काम नहीं ले रहा",
-  "Sent, but the printer is paused. It prints when the printer starts again.": "भेज दिया, पर प्रिंटर रुका हुआ है। फिर शुरू होने पर प्रिंट होगा।",
-  "Sent, but the printer is offline. It prints when the printer is back.": "भेज दिया, पर प्रिंटर ऑफ़लाइन है। वापस आने पर प्रिंट होगा।"
+  "Stays on this computer": "इसी कंप्यूटर पर रहता है",
+  "Dictation language": "श्रुतलेख की भाषा"
 }

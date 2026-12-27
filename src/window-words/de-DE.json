@@ -586,6 +586,11 @@
   "Keep what you drew?": "Behalten, was Sie gezeichnet haben?",
   "Makes the small picture look like its slide again": "Lässt das kleine Bild wieder wie seine Folie aussehen",
   "Making the album": "Album wird erstellt",
+  "Fit width": "Breite anpassen",
+  "Show the whole width": "Die ganze Breite zeigen",
+  "Not taking jobs": "Nimmt keine Aufträge an",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "Gesendet, aber der Drucker ist angehalten. Er druckt, sobald er wieder startet.",
+  "Sent, but the printer is offline. It prints when the printer is back.": "Gesendet, aber der Drucker ist offline. Er druckt, sobald er wieder da ist.",
   "More than 5,000 free icons that work offline": "Mehr als 5.000 kostenlose Symbole, die offline funktionieren",
   "My slide layouts": "Meine Folienlayouts",
   "Photo album": "Fotoalbum",
@@ -1171,9 +1176,6 @@
   "Your template": "Ihre Vorlage",
   "Remove this template? The file you downloaded is not changed.": "Diese Vorlage entfernen? Die heruntergeladene Datei bleibt unverändert.",
   "Save as PowerPoint file…": "Als PowerPoint-Datei speichern…",
-  "Fit width": "Breite anpassen",
-  "Show the whole width": "Die ganze Breite zeigen",
-  "Not taking jobs": "Nimmt keine Aufträge an",
-  "Sent, but the printer is paused. It prints when the printer starts again.": "Gesendet, aber der Drucker ist angehalten. Er druckt, sobald er wieder startet.",
-  "Sent, but the printer is offline. It prints when the printer is back.": "Gesendet, aber der Drucker ist offline. Er druckt, sobald er wieder da ist."
+  "Stays on this computer": "Bleibt auf diesem Computer",
+  "Dictation language": "Diktiersprache"
 }
