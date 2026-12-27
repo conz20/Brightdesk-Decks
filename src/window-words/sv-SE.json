@@ -1171,8 +1171,6 @@
   "Your template": "Din mall",
   "Remove this template? The file you downloaded is not changed.": "Vill du ta bort den här mallen? Filen du laddade ned ändras inte.",
   "Save as PowerPoint file…": "Spara som PowerPoint-fil…",
-  "Stays on this computer": "Stannar på den här datorn",
-  "Dictation language": "Dikteringsspråk",
   "Add a subtitle": "Lägg till en underrubrik",
   "New section": "Nytt avsnitt",
   "Add your points here": "Lägg till dina punkter här",
@@ -1623,5 +1621,7 @@
   "From one colour to another": "Från en färg till en annan",
   "A slide that was deleted": "En borttagen bild",
   "Untitled section": "Avsnitt utan namn",
-  "Default section": "Standardavsnitt"
+  "Default section": "Standardavsnitt",
+  "Stays on this computer": "Stannar på den här datorn",
+  "Dictation language": "Dikteringsspråk"
 }

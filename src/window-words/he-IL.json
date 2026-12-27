@@ -1171,8 +1171,6 @@
   "Your template": "התבנית שלך",
   "Remove this template? The file you downloaded is not changed.": "להסיר את התבנית הזו? הקובץ שהורדתם לא ישתנה.",
   "Save as PowerPoint file…": "שמור כקובץ PowerPoint…",
-  "Stays on this computer": "נשאר במחשב הזה",
-  "Dictation language": "שפת ההכתבה",
   "Add a subtitle": "הוסיפו כותרת משנה",
   "New section": "מקטע חדש",
   "Add your points here": "הוסיפו כאן את הנקודות שלכם",
@@ -1623,5 +1621,7 @@
   "From one colour to another": "מצבע אחד לאחר",
   "A slide that was deleted": "שקופית שנמחקה",
   "Untitled section": "מקטע ללא שם",
-  "Default section": "מקטע ברירת מחדל"
+  "Default section": "מקטע ברירת מחדל",
+  "Stays on this computer": "נשאר במחשב הזה",
+  "Dictation language": "שפת ההכתבה"
 }

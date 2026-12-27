@@ -1171,8 +1171,6 @@
   "Your template": "Kiolezo chako",
   "Remove this template? The file you downloaded is not changed.": "Ungependa kuondoa kiolezo hiki? Faili uliyopakua haibadilishwi.",
   "Save as PowerPoint file…": "Hifadhi kama faili ya PowerPoint…",
-  "Stays on this computer": "Hubaki kwenye kompyuta hii",
-  "Dictation language": "Lugha ya imla",
   "Add a subtitle": "Ongeza kichwa kidogo",
   "New section": "Sehemu mpya",
   "Add your points here": "Ongeza hoja zako hapa",
@@ -1623,5 +1621,7 @@
   "From one colour to another": "Kutoka rangi moja hadi nyingine",
   "A slide that was deleted": "Slaidi iliyofutwa",
   "Untitled section": "Sehemu isiyo na jina",
-  "Default section": "Sehemu chaguomsingi"
+  "Default section": "Sehemu chaguomsingi",
+  "Stays on this computer": "Hubaki kwenye kompyuta hii",
+  "Dictation language": "Lugha ya imla"
 }

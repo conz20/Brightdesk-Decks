@@ -1171,8 +1171,6 @@
   "Your template": "Vaše šablona",
   "Remove this template? The file you downloaded is not changed.": "Odebrat tuto šablonu? Stažený soubor se nezmění.",
   "Save as PowerPoint file…": "Uložit jako soubor PowerPoint…",
-  "Stays on this computer": "Zůstává v tomto počítači",
-  "Dictation language": "Jazyk diktování",
   "Add a subtitle": "Přidejte podnadpis",
   "New section": "Nový oddíl",
   "Add your points here": "Přidejte sem své body",
@@ -1623,5 +1621,7 @@
   "From one colour to another": "Z jedné barvy do druhé",
   "A slide that was deleted": "Odstraněný snímek",
   "Untitled section": "Oddíl bez názvu",
-  "Default section": "Výchozí oddíl"
+  "Default section": "Výchozí oddíl",
+  "Stays on this computer": "Zůstává v tomto počítači",
+  "Dictation language": "Jazyk diktování"
 }
