@@ -246,7 +246,9 @@
         const cells = Array.from({ length: Number(rows.value) }, () => Array(Number(columns.value)).fill(''));
         const made = put('table', {
           cells,
-          height: Math.min(640, cells.length * 44)
+          height: Math.min(640, cells.length * 44),
+          // A table in a dark presentation has dark cells with light words.
+          ...(deck().theme === 'midnight' ? { tone: 'dark' } : {})
         });
         if (made) setTimeout(() => startEditing(made.id));
       }
