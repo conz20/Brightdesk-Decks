@@ -21,6 +21,10 @@
 .slide-table td { box-sizing: border-box; padding: 4px 10px; border: 1px solid #fff; background: color-mix(in srgb, var(--table-accent) 9%, #fff); overflow: hidden; overflow-wrap: anywhere; text-align: left; vertical-align: middle; white-space: pre-wrap; }
 .slide-table tr:nth-child(even) td { background: color-mix(in srgb, var(--table-accent) 20%, #fff); }
 .slide-table.has-header tr:first-child td { color: #fff; background: var(--table-accent); font-weight: 700; }
+.slide-table.is-dark { color: var(--table-ink); }
+.slide-table.is-dark td { border-color: var(--table-line); background: var(--table-odd); }
+.slide-table.is-dark tr:nth-child(even) td { background: var(--table-even); }
+.slide-table.is-dark.has-header tr:first-child td { color: var(--table-head-ink); background: var(--table-head); }
 .slide-content-box[contenteditable], .slide-table [contenteditable] { cursor: text; outline: 0; user-select: text; }
 .slide-table [contenteditable]:focus { box-shadow: inset 0 0 0 2px #2b52c0; }
 .slide-form-text.is-left { text-align: left; }
@@ -306,6 +310,13 @@
       const table = document.createElement('table');
       table.className = `slide-table${object.header ? ' has-header' : ''}`;
       table.style.setProperty('--table-accent', object.accent);
+      // A dark table (in a dark presentation) has dark cells with light words. A light one looks as it always has.
+      if (object.tone === 'dark') {
+        const colours = content.tableColours(object);
+        table.classList.add('is-dark');
+        for (const [name, colour] of Object.entries({ head: colours.header, 'head-ink': colours.headerInk, odd: colours.odd, even: colours.even, ink: colours.ink, line: colours.line }))
+          table.style.setProperty(`--table-${name}`, colour);
+      }
       table.style.fontSize = `${(object.size * 4) / 3}px`;
       for (const row of object.cells) {
         const line = table.insertRow();

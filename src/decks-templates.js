@@ -1571,6 +1571,8 @@
         if ('stroke' in out) out.stroke = turn(out.stroke, darkFill);
       }
       if (isLight && 'colour' in out) out.colour = turn(out.colour, lightWords);
+      // Tables get dark cells with light words; their header and bands keep the table's colour.
+      if (out.type === 'table') out.tone = 'dark';
       return out;
     });
     if (!isLight) return { ...slide, objects };

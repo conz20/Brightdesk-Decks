@@ -167,7 +167,9 @@
         cells: isCells,
         header: isSwitch,
         accent: isColour,
-        size: isSize
+        size: isSize,
+        // Left out in tables made before dark tables (and in every light one): they keep their light cells.
+        tone: value => value === 'light' || value === 'dark'
       }
     },
     diagram: {
@@ -266,6 +268,75 @@
     const { categories, series } = charts.readData(chartRange(cells), (row, col) => readNumber(cells[row][col]));
     return { categories, series };
   };
+
+  /* ---------- table colours ---------- */
+  // The colours of a table's cells, for the slide and for PowerPoint. A light table mixes its colour with white, as it
+  // always has. A dark table (tone "dark", for dark presentations) has dark cells with light words; its header and its
+  // bands keep the hue of its colour, and every word can be read at a contrast of at least 4.5 to 1.
+  const toLinear = value => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  const toScreen = value => (value <= 0.0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - 0.055);
+  const channels = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
+  const hexFrom = values => `#${values.map(value => value.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+  const brightness = hex => {
+    const [r, g, b] = channels(hex).map(value => toLinear(value / 255));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (one, two) => {
+    const [high, low] = [brightness(one), brightness(two)].sort((a, b) => b - a);
+    return (high + 0.05) / (low + 0.05);
+  };
+  // A colour as lightness, colourfulness and hue in the OKLab colour space, and back.
+  function shadeOf(hex) {
+    const [r, g, b] = channels(hex).map(value => toLinear(value / 255));
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+    const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+    return { L: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, C: Math.hypot(A, B), h: Math.atan2(B, A) };
+  }
+  function hexOf({ L, C, h }) {
+    const rgb = chroma => {
+      const [A, B] = [chroma * Math.cos(h), chroma * Math.sin(h)];
+      const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+      const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+      const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+      return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+    };
+    // Lose a little colour rather than change the lightness when the screen cannot show the colour.
+    let [low, high] = [0, C];
+    if (rgb(C).some(value => value < 0 || value > 1)) {
+      for (let step = 0; step < 24; step += 1) {
+        const middle = (low + high) / 2;
+        if (rgb(middle).some(value => value < 0 || value > 1)) high = middle;
+        else low = middle;
+      }
+    } else low = C;
+    return hexFrom(rgb(low).map(value => Math.round(Math.min(1, Math.max(0, toScreen(Math.min(1, Math.max(0, value))))) * 255)));
+  }
+  const DARK_INK = '#F4F4F6';
+  function tableColours({ accent, tone }) {
+    if (tone !== 'dark') {
+      const tint = share => hexFrom(channels(accent).map(value => Math.round(255 - (255 - value) * share)));
+      return { header: accent, headerInk: '#FFFFFF', odd: tint(0.09), even: tint(0.2), ink: '#1F1F24', line: '#FFFFFF' };
+    }
+    const { L, C, h } = shadeOf(accent);
+    // The header is the table's colour, made light enough to stand out from the dark cells and dark enough for white words.
+    let lightness = Math.min(0.52, Math.max(0.42, L));
+    let header = hexOf({ L: lightness, C, h });
+    while (contrast(header, '#FFFFFF') < 4.6 && lightness > 0.2) {
+      lightness -= 0.01;
+      header = hexOf({ L: lightness, C, h });
+    }
+    return {
+      header,
+      headerInk: '#FFFFFF',
+      odd: hexOf({ L: 0.27, C: Math.min(C, 0.045), h }),
+      even: hexOf({ L: 0.33, C: Math.min(C, 0.06), h }),
+      ink: DARK_INK,
+      line: hexOf({ L: 0.2, C: Math.min(C, 0.03), h })
+    };
+  }
 
   /* ---------- pictures ---------- */
   // Slides hold a short name for each picture. The pictures themselves are kept once, beside the slides.
@@ -389,6 +460,8 @@
     begin,
     changeLines,
     chartData,
+    tableColours,
+    contrast,
     checkPictures,
     picturesOf,
     replaceWords,
