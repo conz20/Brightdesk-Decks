@@ -1171,8 +1171,6 @@
   "Your template": "Àwòṣe yín",
   "Remove this template? The file you downloaded is not changed.": "Ṣé kí a yọ àwòṣe yìí kúrò? Fáìlì tí ẹ gbà sílẹ̀ kò ní yípadà.",
   "Save as PowerPoint file…": "Fi pamọ́ bí fáìlì PowerPoint…",
-  "Stays on this computer": "Ó wà lórí kọ̀ǹpútà yìí nìkan",
-  "Dictation language": "Èdè ìpè-kọ",
   "Add a subtitle": "Fi àkọlé kékeré kún un",
   "New section": "Abala tuntun",
   "Add your points here": "Fi àwọn kókó rẹ síbí",
@@ -1270,7 +1268,7 @@
   "Web page or email": "Ojú-ewé wẹ́ẹ̀bù tàbí ímeèlì",
   "A slide in this presentation": "Síláídì kan nínú ìgbékalẹ̀ yìí",
   "Address": "Àdírẹ́sì",
-  "Slide": "Síláídì",
+  "Slide": "Sílaìdì",
   "Remove link": "Yọ ìjápọ̀ kúrò",
   "What happens when this is clicked in the slide show. For a web page or email, the address is shown so you can copy it.": "Ohun tó máa ṣẹlẹ̀ nígbà tí a bá tẹ èyí nínú ìfihàn síláídì. Fún ojú-ewé wẹ́ẹ̀bù tàbí ímeèlì, a máa fi àdírẹ́sì náà hàn kí o lè ṣe ẹ̀dà rẹ̀.",
   "Go to": "Lọ sí",
@@ -1623,5 +1621,7 @@
   "From one colour to another": "Láti àwọ̀ kan sí òmíràn",
   "A slide that was deleted": "Síláídì tí a ti parẹ́",
   "Untitled section": "Abala tí kò ní orúkọ",
-  "Default section": "Abala àkọ́kọ́ṣe"
+  "Default section": "Abala àkọ́kọ́ṣe",
+  "Stays on this computer": "Ó wà lórí kọ̀ǹpútà yìí nìkan",
+  "Dictation language": "Èdè ìpè-kọ"
 }

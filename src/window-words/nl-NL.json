@@ -1171,8 +1171,6 @@
   "Your template": "Je sjabloon",
   "Remove this template? The file you downloaded is not changed.": "Dit sjabloon verwijderen? Het bestand dat je hebt gedownload, wordt niet gewijzigd.",
   "Save as PowerPoint file…": "Opslaan als PowerPoint-bestand…",
-  "Stays on this computer": "Blijft op deze computer",
-  "Dictation language": "Dicteertaal",
   "Add a subtitle": "Een ondertitel toevoegen",
   "New section": "Nieuwe sectie",
   "Add your points here": "Voeg hier je punten toe",
@@ -1623,5 +1621,7 @@
   "From one colour to another": "Van de ene kleur naar de andere",
   "A slide that was deleted": "Een verwijderde dia",
   "Untitled section": "Naamloze sectie",
-  "Default section": "Standaardsectie"
+  "Default section": "Standaardsectie",
+  "Stays on this computer": "Blijft op deze computer",
+  "Dictation language": "Dicteertaal"
 }

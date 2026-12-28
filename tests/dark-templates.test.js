@@ -35,9 +35,10 @@ const lightness = (slide) => {
   return shades.reduce((sum, L) => sum + L, 0) / shades.length;
 };
 // Everything but the colours, to show both versions hold the same slides.
+// A table's tone (light or dark cells) is a colour too.
 const withoutColours = (deck) =>
   JSON.stringify(deck.slides, (key, value) =>
-    ["colour", "fill", "stroke", "backdrop"].includes(key) ? undefined : value,
+    ["colour", "fill", "stroke", "backdrop", "tone"].includes(key) ? undefined : value,
   );
 
 test("the light version is what opens in light mode, unchanged", () => {

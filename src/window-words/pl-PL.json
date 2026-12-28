@@ -1171,8 +1171,6 @@
   "Your template": "Twój szablon",
   "Remove this template? The file you downloaded is not changed.": "Usunąć ten szablon? Pobrany plik nie zostanie zmieniony.",
   "Save as PowerPoint file…": "Zapisz jako plik PowerPoint…",
-  "Stays on this computer": "Pozostaje na tym komputerze",
-  "Dictation language": "Język dyktowania",
   "Add a subtitle": "Dodaj podtytuł",
   "New section": "Nowa sekcja",
   "Add your points here": "Dodaj tu swoje punkty",
@@ -1623,5 +1621,7 @@
   "From one colour to another": "Od jednego koloru do drugiego",
   "A slide that was deleted": "Usunięty slajd",
   "Untitled section": "Sekcja bez nazwy",
-  "Default section": "Sekcja domyślna"
+  "Default section": "Sekcja domyślna",
+  "Stays on this computer": "Pozostaje na tym komputerze",
+  "Dictation language": "Język dyktowania"
 }

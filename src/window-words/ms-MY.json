@@ -1171,8 +1171,6 @@
   "Your template": "Templat anda",
   "Remove this template? The file you downloaded is not changed.": "Alih keluar templat ini? Fail yang anda muat turun tidak diubah.",
   "Save as PowerPoint file…": "Simpan sebagai fail PowerPoint…",
-  "Stays on this computer": "Kekal di komputer ini",
-  "Dictation language": "Bahasa imlak",
   "Add a subtitle": "Tambah subtajuk",
   "New section": "Bahagian baharu",
   "Add your points here": "Tambah isi anda di sini",
@@ -1623,5 +1621,7 @@
   "From one colour to another": "Dari satu warna ke warna lain",
   "A slide that was deleted": "Slaid yang telah dipadam",
   "Untitled section": "Bahagian tanpa nama",
-  "Default section": "Bahagian lalai"
+  "Default section": "Bahagian lalai",
+  "Stays on this computer": "Kekal di komputer ini",
+  "Dictation language": "Bahasa imlak"
 }

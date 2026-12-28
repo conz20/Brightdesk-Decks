@@ -1171,8 +1171,6 @@
   "Your template": "Samfurinku",
   "Remove this template? The file you downloaded is not changed.": "A cire wannan samfuri? Fayil ɗin da kuka sauke ba zai canza ba.",
   "Save as PowerPoint file…": "Ajiye a matsayin fayil ɗin PowerPoint…",
-  "Stays on this computer": "Yana zama a kan wannan kwamfuta",
-  "Dictation language": "Harshen shifta",
   "Add a subtitle": "Ƙara ƙaramin take",
   "New section": "Sabon sashe",
   "Add your points here": "Ƙara maki naka a nan",
@@ -1270,7 +1268,7 @@
   "Web page or email": "Shafin yanar gizo ko imel",
   "A slide in this presentation": "Silaid a wannan gabatarwa",
   "Address": "Adireshi",
-  "Slide": "Silaid",
+  "Slide": "Silayid",
   "Remove link": "Cire mahaɗi",
   "What happens when this is clicked in the slide show. For a web page or email, the address is shown so you can copy it.": "Abin da ke faruwa idan aka danna wannan a nunin silaid. Ga shafin yanar gizo ko imel, ana nuna adireshin domin ka kwafa shi.",
   "Go to": "Je zuwa",
@@ -1623,5 +1621,7 @@
   "From one colour to another": "Daga launi ɗaya zuwa wani",
   "A slide that was deleted": "Silaid da aka share",
   "Untitled section": "Sashe marar suna",
-  "Default section": "Sashe na asali"
+  "Default section": "Sashe na asali",
+  "Stays on this computer": "Yana zama a kan wannan kwamfuta",
+  "Dictation language": "Harshen shifta"
 }

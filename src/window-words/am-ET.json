@@ -1171,8 +1171,6 @@
   "Your template": "የእርስዎ አብነት",
   "Remove this template? The file you downloaded is not changed.": "ይህ አብነት ይወገድ? ያወረዱት ፋይል አይለወጥም።",
   "Save as PowerPoint file…": "እንደ PowerPoint ፋይል አስቀምጥ…",
-  "Stays on this computer": "በዚህ ኮምፒውተር ላይ ይቆያል",
-  "Dictation language": "የቃል ጽሕፈት ቋንቋ",
   "Add a subtitle": "ንዑስ ርእስ ይጨምሩ",
   "New section": "አዲስ ክፍል",
   "Add your points here": "ነጥቦችዎን እዚህ ይጨምሩ",
@@ -1623,5 +1621,7 @@
   "From one colour to another": "ከአንድ ቀለም ወደ ሌላ",
   "A slide that was deleted": "የተሰረዘ ስላይድ",
   "Untitled section": "ስም የሌለው ክፍል",
-  "Default section": "ነባሪ ክፍል"
+  "Default section": "ነባሪ ክፍል",
+  "Stays on this computer": "በዚህ ኮምፒውተር ላይ ይቆያል",
+  "Dictation language": "የቃል ጽሕፈት ቋንቋ"
 }
