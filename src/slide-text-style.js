@@ -351,6 +351,34 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
     const end = pointIn(root, range.endContainer, range.endOffset);
     return start === null || end === null || end <= start ? null : { start, end };
   }
+  // The place of the cursor inside the box, when no words are chosen. Nothing when words are chosen,
+  // or when the cursor is outside the box.
+  function cursorAt(root, range) {
+    if (!range?.collapsed) return null;
+    return pointIn(root, range.startContainer, range.startOffset);
+  }
+
+  /* ---------- a look picked with the cursor and no words chosen, as in PowerPoint ---------- */
+  // Letters, numbers and the marks on them make up a word.
+  const isLetter = letter => typeof letter === 'string' && /^[\p{L}\p{N}\p{M}]$/u.test(letter);
+  // With the cursor inside a word, the word from its first letter to its last. Nothing when the cursor
+  // is at the start or end of a word, or between words, where the look waits for the words typed next.
+  function wordAround(text, at) {
+    if (!(at > 0 && at < text.length && isLetter(text[at - 1]) && isLetter(text[at]))) return null;
+    let start = at;
+    let end = at;
+    while (start > 0 && isLetter(text[start - 1])) start -= 1;
+    while (end < text.length && isLetter(text[end])) end += 1;
+    return { start, end };
+  }
+  // How many letters were typed at the place given, when the words before and after differ only by them.
+  // Nothing typed there, or other words changed, answers 0.
+  function typedAt(before, after, at) {
+    const added = after.length - before.length;
+    if (added <= 0 || at < 0 || at > before.length) return 0;
+    return after.slice(0, at) === before.slice(0, at) && after.slice(at + added) === before.slice(at) ? added : 0;
+  }
+
   // The other way round: the text node, and the place in it, for a count of letters.
   function placeIn(root, at) {
     let count = 0;
@@ -508,6 +536,9 @@ html .slide-show-stage .slide-show-text { position: absolute; z-index: 1; box-si
     applyRunStyle,
     looksIn,
     wordsAt,
+    cursorAt,
+    wordAround,
+    typedAt,
     placeIn,
     shortcutLook
   });

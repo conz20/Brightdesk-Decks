@@ -246,7 +246,9 @@
         const cells = Array.from({ length: Number(rows.value) }, () => Array(Number(columns.value)).fill(''));
         const made = put('table', {
           cells,
-          height: Math.min(640, cells.length * 44)
+          height: Math.min(640, cells.length * 44),
+          // A table in a dark presentation has dark cells with light words.
+          ...(deck().theme === 'midnight' ? { tone: 'dark' } : {})
         });
         if (made) setTimeout(() => startEditing(made.id));
       }
@@ -266,16 +268,21 @@
   /* ---------- a new look for the chosen words of a text box ---------- */
   const runStyle = window.BrightdeskSlideTextStyle;
   // Lists, menus and colour boxes of the ribbon. While one of them is used, the words chosen before stay chosen.
-  const RIBBON = '.bd-select, .bd-menu, .bd-tool, input[type="color"]';
+  // The shared font and size boxes stand beside their hidden list, with their own list inside them.
+  const RIBBON = '.bd-select, .bd-font-menu, .bd-menu, .bd-tool, input[type="color"]';
   // The words chosen in the text box being typed in, and how to choose them again after it is drawn again.
   let wordsHere = null;
   let chooseWords = null;
   // The words that were chosen when a list or menu of the ribbon took the focus.
   let chosen = null;
+  // The cursor when no words are chosen, kept the same way.
+  let cursorKept = null;
   document.addEventListener(
     'pointerdown',
     event => {
-      if (!event.target.closest?.(RIBBON)) chosen = null;
+      if (event.target.closest?.(RIBBON)) return;
+      chosen = null;
+      cursorKept = null;
     },
     true
   );
@@ -295,12 +302,99 @@
   document.addEventListener(
     'focusout',
     event => {
-      const found = event.relatedTarget?.closest?.(RIBBON) && partWords(event.target);
+      // Only the title or text leaving for the ribbon counts, not focus moving within the ribbon.
+      if (!event.relatedTarget?.closest?.(RIBBON) || !event.target.matches?.(PART_BOX)) return;
+      const found = partWords(event.target);
       if (found) chosen = found;
+      else cursorKept = partCursor(event.target);
     },
     true
   );
   const wordsChosen = () => wordsHere?.() || partWords(document.activeElement) || chosen;
+
+  /* ---------- a look picked with the cursor and no words chosen, as in PowerPoint ---------- */
+  // With the cursor in a word, the word takes the look. Between words, the look waits at the cursor
+  // for the words typed next. With a text box chosen and not typed in, the whole box takes it, as before.
+  // The cursor in the title or text of the slide, when no words are chosen there.
+  function partCursor(box) {
+    if (!box?.matches?.(PART_BOX) || box.selectionEnd !== box.selectionStart) return null;
+    const part = box.matches('.slide-title') ? 'title' : 'body';
+    return { slide: slideNow().id, part, at: box.selectionStart, text: slideNow()[part] || '' };
+  }
+  // The cursor in the text box being typed in, told by the box itself.
+  let cursorHere = null;
+  const cursorNow = () => cursorHere?.() || partCursor(document.activeElement) || cursorKept;
+  // The look waiting at the cursor, and where it waits.
+  let waiting = null;
+  const sameSpot = (one, two) =>
+    Boolean(one && two) && one.slide === two.slide && one.part === two.part && one.id === two.id && one.at === two.at && one.text === two.text;
+  // The look goes once the cursor goes somewhere else, or words are chosen.
+  document.addEventListener(
+    'selectionchange',
+    () => {
+      if (!waiting) return;
+      const here = cursorHere?.() || partCursor(document.activeElement);
+      if (here ? !sameSpot(here, waiting) : wordsHere?.() || partWords(document.activeElement)) waiting = null;
+    },
+    true
+  );
+  // The box the cursor is in, with its words and their looks.
+  function boxAt(spot) {
+    if (spot.part) return spot.slide === slideNow().id ? partBox(spot.part) : null;
+    const item = slideNow().objects.find(object => object.id === spot.id);
+    return item?.type === 'text' ? { ...item, text: spot.text, runs: spot.runs ?? item.runs } : null;
+  }
+  // The look at the cursor for the ribbon: the word it is in, or the word before it, with the look waiting there.
+  function lookAtCursor(spot) {
+    const box = boxAt(spot);
+    if (!box || box.text !== spot.text) return null;
+    const word = runStyle.wordAround(spot.text, spot.at);
+    const [from, to] = word ? [word.start, word.end] : spot.at > 0 ? [spot.at - 1, spot.at] : [0, 1];
+    const looks = runStyle.looksIn(box, box.runs, from, to);
+    const extra = !word && sameSpot(spot, waiting) ? waiting.changes : {};
+    const shown = Object.fromEntries(Object.entries(extra).filter(([, value]) => value !== null));
+    return { look: { ...looks[0], ...shown }, allOn: name => (name in extra ? Boolean(extra[name]) : looks.every(look => look[name])) };
+  }
+  // Puts the cursor back where it was, after the ribbon was used.
+  function cursorBack(spot) {
+    if (spot.part) {
+      const again = document.querySelector(`.deck-canvas .slide-${spot.part}`);
+      again?.focus({ preventScroll: true });
+      again?.setSelectionRange(spot.at, spot.at);
+      return;
+    }
+    finishEditing();
+    startEditing(spot.id);
+    chooseWords?.(spot.at, spot.at);
+  }
+  // A look picked with the cursor and no words chosen. Answers false when the cursor is in no box,
+  // so the change is for the whole box or slide as before.
+  function styleAtCursor(changes) {
+    const spot = cursorNow();
+    cursorKept = null;
+    if (!spot || !boxAt(spot)) return false;
+    const word = runStyle.wordAround(spot.text, spot.at);
+    if (word) {
+      if (!styleRange({ ...spot, start: word.start, end: word.end }, changes)) return false;
+    } else {
+      const { runs: _runs, ...place } = spot;
+      waiting = { ...place, changes: { ...(sameSpot(spot, waiting) ? waiting.changes : {}), ...changes } };
+    }
+    cursorBack(spot);
+    renderToolbar();
+    return true;
+  }
+  // Words typed in the title or text take the look waiting where they were typed.
+  function lookForTyped(part, before, after) {
+    if (!waiting?.part || waiting.part !== part || waiting.slide !== slideNow().id || waiting.text !== before) return;
+    const { at, changes } = waiting;
+    waiting = null;
+    const added = runStyle.typedAt(before, after, at);
+    if (!added) return;
+    const box = partBox(part);
+    const runs = runStyle.applyRunStyle(box, box.runs, at, at + added, changes);
+    runStyle.setTextStyle(slideNow(), part, { runs: runs ?? null });
+  }
   // The ribbon shows the look of the words chosen in the title or text.
   let partShown = 'null';
   document.addEventListener(
@@ -317,7 +411,11 @@
   // The look of the first chosen word, for the ribbon, and whether every chosen word has a look switched on.
   function chosenWords() {
     const at = wordsChosen();
-    if (at?.part) {
+    if (!at) {
+      const spot = cursorNow();
+      return spot ? lookAtCursor(spot) : null;
+    }
+    if (at.part) {
       const box = partBox(at.part);
       if (box.text !== at.text) return null;
       const looks = runStyle.looksIn(box, box.runs, at.start, at.end);
@@ -346,8 +444,14 @@
   // Answers false when no words are chosen, so the change is for the whole box or slide as before.
   function styleWords(changes) {
     const at = wordsChosen();
-    if (!at) return false;
+    if (!at) return styleAtCursor(changes);
     chosen = null;
+    cursorKept = null;
+    waiting = null;
+    return styleRange(at, changes);
+  }
+  // Gives the words from start to end of a box the changes.
+  function styleRange(at, changes) {
     if (at.part) return stylePartWords(at, changes);
     // What was typed is kept first, so the words and their places match.
     finishEditing();
@@ -390,6 +494,8 @@
     const textStyle = window.BrightdeskSlideTextStyle;
     // Words with looks of their own keep them while they are typed.
     const hasRuns = !isForm && Array.isArray(item.runs);
+    // The looks of the words as they are typed. A look waiting at the cursor can give the box looks of its own.
+    let liveRuns = hasRuns ? item.runs : undefined;
     if (isText) {
       if (hasRuns) textStyle.fillRuns(whole, item, item.text, item.runs);
       else whole.textContent = item.text;
@@ -398,8 +504,8 @@
     // The looks of the typed words, read from the box. If the box holds anything unexpected,
     // the words are kept with one look rather than risk mixing them up.
     const typedRuns = text => {
-      if (!hasRuns) return undefined;
-      const found = textStyle.readRuns(whole, item.runs);
+      if (!liveRuns) return undefined;
+      const found = textStyle.readRuns(whole, liveRuns);
       if (!found) return undefined;
       const all = found.map(run => run.text).join('');
       // The box may end with a line break of its own, as the words read from it do not.
@@ -418,6 +524,41 @@
       const text = wordsIn(whole);
       return { id, ...at, text, runs: typedRuns(text) };
     };
+    // The cursor in a text box, when no words are chosen.
+    const cursorOfHere = () => {
+      if (!isBox || editing !== commit || !getSelection().rangeCount) return null;
+      const at = textStyle.cursorAt(whole, getSelection().getRangeAt(0));
+      if (at === null) return null;
+      const text = wordsIn(whole);
+      return { id, at, text, runs: typedRuns(text) };
+    };
+    // Words typed where a look waits take it. The box is drawn again with them and the cursor goes after them.
+    let lastWords = isText ? wordsIn(whole) : '';
+    const lookTyped = () => {
+      const now = wordsIn(whole);
+      const before = lastWords;
+      lastWords = now;
+      if (!isBox || !waiting || waiting.id !== id || waiting.text !== before) return;
+      const { at, changes } = waiting;
+      waiting = null;
+      const added = textStyle.typedAt(before, now, at);
+      if (!added) return;
+      const runs = textStyle.applyRunStyle({ ...item, text: now }, typedRuns(now), at, at + added, changes);
+      liveRuns = runs;
+      if (runs) textStyle.fillRuns(whole, item, now, runs);
+      else whole.textContent = now;
+      const place = textStyle.placeIn(whole, at + added);
+      const range = document.createRange();
+      range.setStart(place.node, place.offset);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+    };
+    if (isBox) {
+      whole.addEventListener('input', event => {
+        if (!event.isComposing) lookTyped();
+      });
+      whole.addEventListener('compositionend', lookTyped);
+    }
     places.forEach(place => {
       place.contentEditable = 'plaintext-only';
       place.setAttribute('role', 'textbox');
@@ -460,6 +601,7 @@
     editing = commit;
     if (isBox) {
       wordsHere = chosenHere;
+      cursorHere = cursorOfHere;
       chooseWords = (start, end) => {
         const [from, to] = [textStyle.placeIn(whole, start), textStyle.placeIn(whole, end)];
         const range = document.createRange();
@@ -485,7 +627,9 @@
     whole.addEventListener('focusout', event => {
       if (editing !== commit || whole.contains(event.relatedTarget)) return;
       // A list or menu of the ribbon keeps the chosen words for what is picked in it.
-      chosen = event.relatedTarget?.closest?.(RIBBON) ? chosenHere() : null;
+      const toRibbon = event.relatedTarget?.closest?.(RIBBON);
+      chosen = toRibbon ? chosenHere() : null;
+      cursorKept = toRibbon && !chosen ? cursorOfHere() : null;
       finishEditing();
     });
     whole.addEventListener('pointerdown', event => event.stopPropagation());
@@ -954,6 +1098,7 @@
     finishEditing,
     chosenWords,
     styleWords,
+    lookForTyped,
     replaceDialog,
     isTyping
   });
