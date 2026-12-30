@@ -235,6 +235,8 @@
   "Reading view": "閲覧表示",
   "Ruler": "ルーラー",
   "Smart guides": "スマート ガイド",
+  "Dark slides while editing": "編集中はスライドを暗く表示",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "ダーク モードでは、編集中に明るいスライドを画面上で暗く表示します。ファイル、印刷、スライド ショーの色は変わりません",
   "Master": "マスター",
   "Slide master": "スライド マスター",
   "Slide and zoom": "スライドとズーム",

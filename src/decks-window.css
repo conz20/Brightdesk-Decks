@@ -61,3 +61,11 @@ html.bd-slides .slide-workspace.is-sorter .slide-thumbnail-caption { width: auto
 /* Arabic: words start next to their icon from the right too, and Back points back. */
 html.bd-slides[dir="rtl"] :is(.bd-file-row, .bd-print-box, .bd-print-menu button, .bd-tpl-card) { text-align: right; }
 html.bd-slides[dir="rtl"] .bd-file-rail > button[aria-label]:first-child svg { transform: scaleX(-1); }
+/* Dark slides while editing (View, off until chosen): in dark mode, a slide with a light background shows dark on the
+   editing screen, with its hues kept. Slides already dark and Midnight presentations stay as they are; slide-dark-view.js
+   marks which is which from the slide itself, on the slide being edited and the small pictures beside it only. Pictures,
+   videos and drawings swap back so photos keep their colours. This is for the screen only: the slide show, printing,
+   PDF, pictures and saved files keep the slides' own colours. */
+@media screen {
+html.bd-slides.bd-dark.bd-dark-slide-view :is(.deck-canvas .slide-stage, .slide-thumbnail-preview)[data-tone="light"] { filter: invert(.9) hue-rotate(180deg); }
+html.bd-slides.bd-dark.bd-dark-slide-view :is(.deck-canvas .slide-stage, .slide-thumbnail-preview)[data-tone="light"] :is(img, video, picture, canvas, image) { filter: invert(1) hue-rotate(180deg); } }

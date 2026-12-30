@@ -235,6 +235,8 @@
   "Reading view": "읽기용 보기",
   "Ruler": "눈금자",
   "Smart guides": "스마트 가이드",
+  "Dark slides while editing": "편집하는 동안 어두운 슬라이드",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "어두운 모드에서 편집하는 동안 밝은 슬라이드를 화면에 어둡게 표시합니다. 파일, 인쇄 및 슬라이드 쇼는 원래 색을 유지합니다",
   "Master": "마스터",
   "Slide master": "슬라이드 마스터",
   "Slide and zoom": "슬라이드 및 확대/축소",

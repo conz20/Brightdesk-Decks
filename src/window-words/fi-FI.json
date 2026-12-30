@@ -235,6 +235,8 @@
   "Reading view": "Lukunäkymä",
   "Ruler": "Viivain",
   "Smart guides": "Älykkäät apuviivat",
+  "Dark slides while editing": "Tummat diat muokatessa",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "Tummassa tilassa vaaleat diat näkyvät näytöllä tummina muokkauksen aikana. Tiedostot, tulostus ja diaesitys säilyttävät värinsä",
   "Master": "Pohja",
   "Slide master": "Diapohja",
   "Slide and zoom": "Liuku ja zoomaus",
