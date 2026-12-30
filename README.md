@@ -203,6 +203,7 @@ If Decks' own speech files cannot start, Brightdesk Voice takes over for English
 
 - Create a presentation and edit slide titles and body text. Choose a font family for each slide from the Home ribbon; the choice is saved with that slide and used in presentation mode and PPTX export. Aptos is a local-system reference only and is never bundled by Brightdesk.
 - The ribbon always fits the window: when it is narrow, small buttons keep only their icons (their names stay as tips), then whole groups fold into one button that opens them.
+- The ribbon can be collapsed to its tabs and shown again, with the button at the end of the tab row, Ctrl+F1, or by double-clicking a tab. While collapsed, clicking a tab opens its commands over the page until one is used. The choice is remembered.
 - Add, duplicate and delete slides. Select slides from the left-hand thumbnail navigator and move them earlier or later with accessible controls; slide identities remain stable as the deck is rearranged. Choose Title Slide, Title and Content or Section Header from the Home ribbon; the selected layout is saved with the slide and used by the editor, Presenter View, audience display and PowerPoint export. Add per-slide speaker notes below the canvas; notes stay with their slide and are preserved in Brightdesk projects and supported PowerPoint files.
 - Choose from the included basic slide themes.
 - Start Presenter View from the Slide Show ribbon. Presenter View shows the current and next slide plus private speaker notes; the separate audience window shows only the current slide. Use the arrow keys or navigation buttons to move through the deck and Esc to end the show.
@@ -223,7 +224,7 @@ The complete ten-product desktop suite remains available from [Brightdesk-suite]
 
 ## Run from source
 
-Use Node.js **26.14.0**.
+Use Node.js **26.15.1**.
 
 The desktop shell uses Electron **45.8.2**. Run `npm ci` to install the exact dependency versions recorded in the lockfile. Word import previews use Mammoth **1.13.1**. Word export uses the docx library **9.18.0**.
 
@@ -298,7 +299,7 @@ App Centre preview cards now use a shared Brightdesk placeholder when a local pr
 
 ## Current development runtime
 
-The Brightdesk Decks development and release-check runtime is **Node.js 26.14.0 LTS**, aligned across the package, lockfile, runtime setup and GitHub Actions. Customers do not need Node.js installed to use the desktop application.
+The Brightdesk Decks development and release-check runtime is **Node.js 26.15.1 LTS**, aligned across the package, lockfile, runtime setup and GitHub Actions. Customers do not need Node.js installed to use the desktop application.
 
 
 ## DeckCraft reference audit
@@ -342,7 +343,9 @@ The standalone installer uses the native identifiers expected by Brightdesk Suit
 
 `scripts/build-app.js` starts electron-builder's own CLI with the running Node.js binary rather than `npx` through a shell, so installer builds on Windows also work from folders whose paths contain spaces or shell characters. `tests/build-app-invocation.test.js` covers this.
 
-The installer builder uses `tar` 8.1.6, the first version with fixes for the high-severity `tar` notices of December 2026. `tar` is a build tool only and is not part of the installed app.
+The installer builder uses `tar` 8.2.3, which fixes the high-severity `tar` notices of December 2026, including those published late in the month. `tar` is a build tool only and is not part of the installed app.
+
+Saving and exporting never write into the old file. `src/safe-save.js` writes a complete new file beside it, flushes it to the disk and only then gives it the old file's name, so a save that stops half-way leaves the last saved file whole.
 
 ## Offline acceptance
 
