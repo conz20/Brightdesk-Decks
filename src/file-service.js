@@ -882,7 +882,7 @@ async function openOfficeFile(filePath, { password } = {}) {
           );
         }
       } catch (error) {
-        warnings.push('DeckCraft model mapping failed; the Brightdesk fallback importer was used: ' + error.message);
+        console.warn('The Rust presentation model was not used.', error.message);
         deckcraftNativeImport = null;
       }
     }
@@ -893,8 +893,8 @@ async function openOfficeFile(filePath, { password } = {}) {
           deckcraftNativeImport.missingSlides.length +
           ' slide part(s) it could not fully reconstruct; the original source model is retained for unchanged export.'
       );
-    if (deckcraftNativeImportError)
-      warnings.push('DeckCraft native import failed; the Brightdesk compatibility importer was used: ' + deckcraftNativeImportError.message);
+    // The JavaScript importer has read the presentation, so there is nothing to tell the customer.
+    if (deckcraftNativeImportError) console.warn('The Rust presentation import was not used.', deckcraftNativeImportError.message);
     return {
       ...nativePayload,
       kind: 'slides',
@@ -993,7 +993,13 @@ async function exportOfficeFile(payload, filePath, { password } = {}) {
   if (kind === 'slides' && ext === '.pptx') {
     const nativePresentation = require('./deckcraft-presentation-adapter').getUnchangedNativePresentation(payload);
     if (nativePresentation) {
-      const nativeBytes = require('./deckcraft-native-service').exportPptx(nativePresentation);
+      let nativeBytes = null;
+      try {
+        nativeBytes = require('./deckcraft-native-service').exportPptx(nativePresentation);
+      } catch (error) {
+        // JavaScript writes the presentation below instead.
+        console.warn('The Rust presentation export was not used.', error.message);
+      }
       if (nativeBytes) {
         await put(nativeBytes);
         return;
