@@ -164,7 +164,22 @@ test("the dark view is a screen-only rule for light slides in dark mode, with pi
   }
   assert.match(rules[0].body, /filter: invert\(\.9\) hue-rotate\(180deg\);/);
   assert.match(rules[1].selector, /:is\(img, video, picture, canvas, image\)$/);
-  assert.match(rules[1].body, /filter: invert\(1\) hue-rotate\(180deg\);/);
+  assert.match(rules[1].body, /filter: invert\(1\) contrast\(1\.25\) hue-rotate\(180deg\);/);
+  // A photo seen through both filters keeps its own brightness: the slide's invert(.9) maps y to .9 - .8y and the
+  // photo's invert(1) contrast(1.25) maps x to 1.125 - 1.25x (clamped to 0..1), so together they give x back for
+  // every value from .1 to .9. Hue-rotate keeps greys, so the grey ramp is enough to check this.
+  const amount = (body, name) => Number(body.match(new RegExp(`${name}\\(([\\d.]+)\\)`))[1]);
+  const slideInvert = amount(rules[0].body, 'invert');
+  const photoInvert = amount(rules[1].body, 'invert');
+  const photoContrast = amount(rules[1].body, 'contrast');
+  const clamp = value => Math.min(1, Math.max(0, value));
+  const invert = (p, v) => clamp(p * (1 - v) + (1 - p) * v);
+  const contrast = (c, v) => clamp(c * (v - 0.5) + 0.5);
+  for (let step = 1; step <= 9; step++) {
+    const x = step / 10;
+    const seen = invert(slideInvert, contrast(photoContrast, invert(photoInvert, x)));
+    assert.ok(Math.abs(seen - x) < 1e-9, `a photo value of ${x} shows as ${seen.toFixed(3)}`);
+  }
   // Inside @media screen, in a stylesheet loaded for the screen only.
   const start = css.indexOf("@media screen {\nhtml.bd-slides.bd-dark.bd-dark-slide-view");
   assert.ok(start >= 0);

@@ -142,7 +142,8 @@ test("dark mode does not recolour a presentation that is already made, on screen
     "src/styles.css",
     "src/index.html",
   ]) {
-    const text = read(name);
+    // Notes in the stylesheet are taken out first, so a note naming the opt-in class cannot vouch for a rule.
+    const text = read(name).replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "");
     for (const [rule] of text.matchAll(
       /[^{}]*bd-dark[^{]*slide-(?:stage|thumbnail)[^{]*\{[^}]*filter[^}]*\}/g,
     ))
