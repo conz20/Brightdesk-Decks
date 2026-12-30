@@ -826,7 +826,10 @@ function renderSlides() {
       read: () => ({ style: partStyle.readTextStyle(slide, part, partLayout()), text: slide[part] || '' }),
       // Words with looks of their own keep them while the title and text are typed.
       type: words => {
+        const before = slide[part] || '';
         partStyle.typePart(slide, part, words, partLayout());
+        // Words typed where a look waits at the cursor take that look.
+        window.BrightdeskDeckTools?.lookForTyped?.(part, before, words);
         keep();
       },
       set: (words, runs) => {
