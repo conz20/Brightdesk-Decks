@@ -1,8 +1,8 @@
 // Saves a presentation as an MP4 video. A window nobody sees draws the slides, exactly as the slide show does.
 'use strict';
 
+const { writeFileSafely: writeWhole } = require('./safe-save');
 const path = require('node:path');
-const fs = require('node:fs/promises');
 
 // The slides are always 1280 by 720. A larger video draws them with more dots.
 const SIZES = Object.freeze({ 720: 1, 1080: 1.5, 2160: 3 });
@@ -21,18 +21,6 @@ function readChoices(given) {
     usual: Number.isFinite(usual) ? Math.min(60, Math.max(1, usual)) : 5,
     useTimings: given?.useTimings !== false
   };
-}
-
-// The file appears under its name only when it is whole.
-async function writeWhole(filePath, data) {
-  const unfinished = `${filePath}.${process.pid}.part`;
-  try {
-    await fs.writeFile(unfinished, data);
-    await fs.rename(unfinished, filePath);
-  } catch (error) {
-    await fs.rm(unfinished, { force: true }).catch(() => {});
-    throw error;
-  }
 }
 
 function createVideoService({ BrowserWindow, ipcMain }) {
