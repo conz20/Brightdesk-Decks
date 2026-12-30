@@ -9,7 +9,9 @@
 //   OF-003 a presentation: slides, layouts, a theme, words and speaker notes, a picture from this computer, Find,
 //          the slide show, closing it (File > New) and opening it again from File > Home; dictation
 //   OF-004 a PowerPoint file kept as one of the customer's own templates is opened through File > New, turned into
-//          slides on this computer and found with Find
+//          slides on this computer and found with Find; the presentation is saved as a PowerPoint file and a PDF
+//          through File > Export and the system's Save window, and a PowerPoint file is opened through File > Open
+//          and the system's Open window
 //   OF-005 a template import stopped before its final step, and a template rename stopped half way, leave the last
 //          complete template listed and opening; a new rename then works
 //   OF-007 the update check and an optional font download fail cleanly while work carries on and saves
@@ -105,10 +107,97 @@ class Cases {
   }
 }
 
+// The system's Open and Save windows are drawn by the program's main process, which the product window cannot reach,
+// and an unattended test cannot click them. So the first launch starts the program with Node's inspector listening on
+// this computer only (127.0.0.1), and there the two windows are answered with the files this check chooses, as a
+// person would pick them. Nothing else changes: Decks still writes and reads those files with its own code.
+class SystemWindows {
+  static async open(port) {
+    const target = await until(
+      "the program's main process",
+      async () => {
+        const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+        return targets.find(item => item.webSocketDebuggerUrl);
+      },
+      60
+    );
+    const main = new Page();
+    main.url = target.url;
+    main.waiting = new Map();
+    main.count = 0;
+    main.socket = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      main.socket.onopen = resolve;
+      main.socket.onerror = () => reject(new Error("The program's main process could not be reached."));
+    });
+    main.socket.onmessage = event => {
+      const answer = JSON.parse(event.data);
+      main.waiting.get(answer.id)?.(answer);
+      main.waiting.delete(answer.id);
+    };
+    const windows = new SystemWindows();
+    windows.main = main;
+    return windows;
+  }
+
+  // Runs `source` in the main process; it is given that process's `require` first.
+  async run(source, ...values) {
+    const answer = await this.main.send('Runtime.evaluate', {
+      expression: `(${source})(typeof require === 'function' ? require : process.mainModule.require, ...${JSON.stringify(values)})`,
+      includeCommandLineAPI: true,
+      returnByValue: true,
+      awaitPromise: true
+    });
+    if (answer.error) throw new Error(answer.error.message);
+    if (answer.result.exceptionDetails) throw new Error(answer.result.exceptionDetails.exception?.description || 'The main process reported an error.');
+    return answer.result.result.value;
+  }
+
+  // The next Save window ('save') or Open window ('open') is answered with `file`. A window with no answer waiting is
+  // cancelled, as a person pressing Cancel would.
+  answer(kind, file) {
+    return this.run(`(require, kind, file) => {
+      const { dialog } = require('electron');
+      if (!globalThis.brightdeskAnswers) {
+        const answers = (globalThis.brightdeskAnswers = { save: [], open: [], asked: [] });
+        const asked = (which, given) => {
+          const options = given.filter(item => item && typeof item === 'object' && !item.webContents).pop() || {};
+          answers.asked.push({ kind: which, defaultPath: String(options.defaultPath || ''), extensions: (options.filters || []).flatMap(filter => filter.extensions || []) });
+        };
+        const save = async (...given) => {
+          asked('save', given);
+          const chosen = answers.save.shift();
+          return chosen ? { canceled: false, filePath: chosen } : { canceled: true, filePath: '' };
+        };
+        const open = async (...given) => {
+          asked('open', given);
+          const chosen = answers.open.shift();
+          return chosen ? { canceled: false, filePaths: [chosen] } : { canceled: true, filePaths: [] };
+        };
+        dialog.showSaveDialog = save;
+        dialog.showOpenDialog = open;
+        if (dialog.showSaveDialog !== save || dialog.showOpenDialog !== open) throw new Error('The Open and Save windows could not be answered.');
+      }
+      globalThis.brightdeskAnswers[kind].push(file);
+      return true;
+    }`, kind, file);
+  }
+
+  // What each Open or Save window was asked to show, in order.
+  asked() {
+    return this.run('() => globalThis.brightdeskAnswers?.asked || []');
+  }
+
+  close() {
+    this.main.socket.close();
+  }
+}
+
 // Accepts the Terms when the program asks for them (Linux packages do on first launch) and opens the work window.
-async function openProduct(program, profile, internet) {
+// `more` adds launch arguments, such as the inspector the Open and Save windows are answered through.
+async function openProduct(program, profile, internet, more = []) {
   const port = await freePort();
-  const child = start(program, profile, port, internet.port);
+  const child = start(program, profile, port, internet.port, more);
   const first = await Page.open(port, /(terms|index)\.html/i);
   if (/terms\.html/i.test(first.url)) {
     await until('the Terms', () =>
@@ -265,7 +354,9 @@ async function main() {
     importedBody: `Imported words ${M}-body`,
     importedNotes: `Imported notes ${M}-notes`,
     renamed: `Renamed template ${M}`,
-    legacy: `Legacy words ${M}-legacy`
+    legacy: `Legacy words ${M}-legacy`,
+    chosen: `Chosen in the Open window ${M}-open`,
+    chosenBody: `Words of the chosen file ${M}-openbody`
   };
   const work = fs.mkdtempSync(path.join(os.tmpdir(), `brightdesk-accept-${M}-`));
   const profile = path.join(work, 'customer');
@@ -273,6 +364,12 @@ async function main() {
   const pictureFile = path.join(work, `picture ${M}.png`);
   fs.writeFileSync(pictureFile, makePicture(M));
   const pptxFile = path.join(work, `presentation ${M}.pptx`);
+  // The customer's own folder, where the Save window keeps the exported files and the Open window finds one.
+  const documents = path.join(work, `Documents ${M}`);
+  fs.mkdirSync(documents);
+  const exportedPptx = path.join(documents, `Exported ${M}.pptx`);
+  const exportedPdf = path.join(documents, `Exported ${M}.pdf`);
+  const chosenPptx = path.join(documents, `Chosen ${M}.pptx`);
 
   const cases = new Cases();
   const internet = await standInInternet();
@@ -281,10 +378,13 @@ async function main() {
   let fontAskedAt = Infinity;
   let template;
   let pictureId;
+  let systemWindows;
   const report = { product: 'Brightdesk Decks', label, program, platform: `${os.type()} ${os.release()} ${os.version?.() || ''} (${process.platform} ${process.arch})`, commit: process.env.GITHUB_SHA || null, startedAt: new Date().toISOString() };
   try {
     // ---------- First launch: offline from the start ----------
-    ({ child, page } = await openProduct(program, profile, internet));
+    const mainPort = await freePort();
+    ({ child, page } = await openProduct(program, profile, internet, [`--inspect=127.0.0.1:${mainPort}`]));
+    systemWindows = await SystemWindows.open(mainPort);
 
     await cases.check('OF-003', 'Create a presentation, add and edit slides, layouts, a theme, notes and a local picture, Find, present, close and reopen it', async () => {
       // The name of the presentation, as typed in the title bar.
@@ -418,7 +518,64 @@ async function main() {
       await openFilePage(page, 'home');
       await pressContaining(page, '.bd-file-area', words.name);
       await until('the earlier presentation to open again', async () => (await deck(page)).slides[1]?.title === words.second, 20);
-      return `"${path.basename(pptxFile)}" (made by Decks' PowerPoint writer) was kept as a template by Decks' own import code (safety check passed, virus scan: ${template.checks.virusScan}); in the installed program File > New listed it, Create turned it into ${opened.slides.length} slides with their words and speaker notes, and Find went to slide ${found}. Importing through the Import button and writing an exported file open the system's Open and Save windows, which an unattended test cannot answer, so those steps were not run.`;
+      return `"${path.basename(pptxFile)}" (made by Decks' PowerPoint writer) was kept as a template by Decks' own import code (safety check passed, virus scan: ${template.checks.virusScan}); in the installed program File > New listed it, Create turned it into ${opened.slides.length} slides with their words and speaker notes, and Find went to slide ${found}. The next case uses the system's Open and Save windows.`;
+    });
+
+    await cases.check('OF-004 Open and Save windows', 'Save the presentation as a PowerPoint file and a PDF through File > Export and the Save window, and open a PowerPoint file through File > Open and the Open window', async () => {
+      const { exportOfficeFile, openOfficeFile } = require('../src/file-service');
+      const pick = (words, button) =>
+        until(`"${words}" in File`, () =>
+          page.run(`(words, button) => {
+            const row = [...document.querySelectorAll('.bd-file-area:not([hidden]) .bd-file-row')].find(item => item.getClientRects().length && item.textContent.includes(words));
+            if (!row) return false;
+            row.click();
+            if (!button) return true;
+            const go = document.querySelector('.bd-file-area:not([hidden]) .bd-file-export .bd-print-go');
+            if (!go || !go.closest('.bd-file-export').textContent.includes(words)) return false;
+            go.click();
+            return true;
+          }`, words, button)
+        );
+      // File > Export > PowerPoint file > Save, and the Save window answered with a file in the customer's folder.
+      await systemWindows.answer('save', exportedPptx);
+      await openFilePage(page, 'export');
+      await pick('PowerPoint file', true);
+      const saved = await until('the PowerPoint file to be written', async () => {
+        if (!fs.existsSync(exportedPptx)) return false;
+        return openOfficeFile(exportedPptx).catch(() => false);
+      }, 30);
+      const savedWords = JSON.stringify(saved.slides);
+      if (saved.slides.length !== 2 || !savedWords.includes(words.title) || !savedWords.includes(words.second) || !savedWords.includes(words.notes))
+        throw new Error(`The saved PowerPoint file lost words: ${savedWords.slice(0, 400)}`);
+      // File > Export > PDF document > Save.
+      await systemWindows.answer('save', exportedPdf);
+      await openFilePage(page, 'export');
+      await pick('PDF document', true);
+      const pdf = await until('the PDF to be written', () => {
+        if (!fs.existsSync(exportedPdf)) return false;
+        const bytes = fs.readFileSync(exportedPdf);
+        return bytes.subarray(0, 5).toString('latin1') === '%PDF-' && bytes.subarray(-32).toString('latin1').includes('%%EOF') && bytes;
+      }, 30);
+      // File > Open > This computer, and the Open window answered with a PowerPoint file from the customer's folder.
+      await exportOfficeFile({ kind: 'slides', title: path.basename(chosenPptx, '.pptx'), slides: [{ title: words.chosen, body: words.chosenBody, notes: 'Plain notes' }] }, chosenPptx);
+      await systemWindows.answer('open', chosenPptx);
+      await openFilePage(page, 'open');
+      await pick('This computer', false);
+      const opened = await until('the chosen PowerPoint file to open', async () => {
+        const now = await deck(page);
+        return now.slides[0]?.title === words.chosen && now;
+      }, 30);
+      if (!opened.slides[0].body.includes(words.chosenBody)) throw new Error(`The opened file lost words: ${JSON.stringify(opened.slides[0])}`);
+      await until('the opened file to be kept on this computer', async () => (await kept(page)).includes(words.chosenBody), 15);
+      const asked = await systemWindows.asked();
+      const kinds = asked.map(item => item.kind).join(', ');
+      if (kinds !== 'save, save, open') throw new Error(`The Open and Save windows were asked for in this order: ${kinds || 'never'}`);
+      if (!asked[0].defaultPath.includes(words.name) || !asked[0].extensions.includes('pptx') || !asked[1].extensions.includes('pdf')) throw new Error(`The Save windows offered ${JSON.stringify(asked.slice(0, 2))}`);
+      // Back to the presentation of OF-003, from File > Home; the opened one is put aside in its place.
+      await openFilePage(page, 'home');
+      await pressContaining(page, '.bd-file-area', words.name);
+      await until('the earlier presentation to open again', async () => (await deck(page)).slides[1]?.title === words.second, 20);
+      return `File > Export > PowerPoint file: the Save window was offered "${asked[0].defaultPath}" (.${asked[0].extensions.join(', .')}) and given "${path.basename(exportedPptx)}" in the customer's folder; Decks wrote it, and Decks' own reader found both slides with their words and notes in it. File > Export > PDF document: "${path.basename(exportedPdf)}" was written, ${pdf.length} bytes, a whole PDF file. File > Open > This computer: the Open window was given "${path.basename(chosenPptx)}", which opened as ${opened.slides.length} slide with its words and was kept on this computer; the earlier presentation then opened again from File > Home. The windows were answered in the program's main process; the system windows themselves were not drawn.`;
     });
 
     await pause(8000);
@@ -627,7 +784,7 @@ async function main() {
 
     report.notRun = [
       { id: 'OF-003 microphone', reason: 'The test computers have no microphone; dictation was given one second of generated sound, so speech recognition itself was not verified.' },
-      { id: 'OF-004 Import button and export file', reason: 'Importing through the Import button, and writing a PowerPoint, PDF, picture or video file, open the system Open and Save windows, which an unattended test cannot answer. The template was kept with Decks\' own import code instead.' },
+      { id: 'OF-004 other files', reason: 'The PowerPoint file, the PDF and opening a file are checked through the Open and Save windows. Importing a template through its Import button, handouts, pictures of the slides and videos use the same windows but were not checked; the template was kept with Decks\' own import code instead. The system windows themselves are not drawn: they are answered in the program\'s main process.' },
       { id: 'OF-007 language-resource download', reason: 'Brightdesk Decks offers no online language-resource download; its language packs are bundled.' },
       { id: 'OF-012 interrupted migration', reason: 'The move to the current slide model is done in memory and written by the next save; there is no separate migration write to interrupt.' }
     ];
@@ -635,6 +792,7 @@ async function main() {
     const view = page ? await page.describe().catch(() => 'window gone') : 'no window';
     cases.record('run', 'Fail', `${error.message}\nWindow: ${view}\nProgram said: ${child?.said.slice(-1500)}`);
   } finally {
+    systemWindows?.close();
     page?.close();
     if (child) await cutPower(child);
     internet.close();
@@ -654,7 +812,7 @@ async function main() {
   console.log(`No offline acceptance case failed on ${label} (${report.platform}).${open.length ? ` Not passed and recorded as such: ${open.join(', ')}.` : ''}`);
 }
 
-module.exports = { findWords, makePicture, openProduct };
+module.exports = { findWords, makePicture, openProduct, SystemWindows };
 
 if (require.main === module)
   main().then(

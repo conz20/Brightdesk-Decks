@@ -11,8 +11,10 @@ const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 
-const { standInInternet } = require('../scripts/verify-offline-work.js');
-const { findWords, makePicture } = require('../scripts/verify-installed-acceptance.js');
+const { spawn } = require('node:child_process');
+
+const { standInInternet, freePort } = require('../scripts/verify-offline-work.js');
+const { findWords, makePicture, SystemWindows } = require('../scripts/verify-installed-acceptance.js');
 const { createTemplateLibrary } = require('../src/template-library');
 const { exportOfficeFile } = require('../src/file-service');
 
@@ -92,6 +94,45 @@ test('a template import or rename stopped half way leaves the complete template 
     assert.equal((await library.list())[0].name, 'Renamed BDDtestmarker');
     assert.equal(fs.existsSync(path.join(root, 'Imported', id, 'template.json.new')), false);
   } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+});
+
+// The installed check answers the system's Open and Save windows in the program's main process, through Node's
+// inspector. Here a plain Node process with a stand-in "electron" module plays the main process.
+test('the Open and Save windows are answered in order, recorded, and cancelled when no answer waits', async () => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-system-windows-'));
+  const port = await freePort();
+  fs.mkdirSync(path.join(work, 'node_modules', 'electron'), { recursive: true });
+  fs.writeFileSync(
+    path.join(work, 'node_modules', 'electron', 'index.js'),
+    "exports.dialog = { showSaveDialog: async () => { throw new Error('a real Save window'); }, showOpenDialog: async () => { throw new Error('a real Open window'); } };"
+  );
+  fs.writeFileSync(path.join(work, 'main.js'), "globalThis.dialog = require('electron').dialog; setInterval(() => {}, 1000);");
+  const child = spawn(process.execPath, [`--inspect=127.0.0.1:${port}`, 'main.js'], { cwd: work, stdio: 'ignore' });
+  let windows;
+  try {
+    windows = await SystemWindows.open(port);
+    await windows.answer('save', '/customer/Exported BDDtestmarker.pptx');
+    await windows.answer('open', '/customer/Chosen BDDtestmarker.pptx');
+    const answers = await windows.run(`async () => [
+      await globalThis.dialog.showSaveDialog({ id: 1, webContents: {} }, { defaultPath: 'Deck BDDtestmarker', filters: [{ name: 'PPTX', extensions: ['pptx'] }] }),
+      await globalThis.dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'Office', extensions: ['pptx', 'docx'] }] }),
+      await globalThis.dialog.showSaveDialog({ defaultPath: 'Nothing waits' })
+    ]`);
+    assert.deepEqual(answers, [
+      { canceled: false, filePath: '/customer/Exported BDDtestmarker.pptx' },
+      { canceled: false, filePaths: ['/customer/Chosen BDDtestmarker.pptx'] },
+      { canceled: true, filePath: '' }
+    ]);
+    assert.deepEqual(await windows.asked(), [
+      { kind: 'save', defaultPath: 'Deck BDDtestmarker', extensions: ['pptx'] },
+      { kind: 'open', defaultPath: '', extensions: ['pptx', 'docx'] },
+      { kind: 'save', defaultPath: 'Nothing waits', extensions: [] }
+    ]);
+  } finally {
+    windows?.close();
+    child.kill();
     fs.rmSync(work, { recursive: true, force: true });
   }
 });

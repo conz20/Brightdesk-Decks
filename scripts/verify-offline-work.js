@@ -294,7 +294,8 @@ const WORK = {
 // Answers { value } or { error }, as the font list in the product receives it.
 const askForNewFonts = page => page.run("() => window.brightdeskFonts.call('refreshCatalogue').catch(error => ({ error: { message: error.message } }))");
 
-function start(program, profile, debugPort, proxyPort) {
+// `more` adds launch arguments for one check, such as the inspector the Open and Save windows are answered through.
+function start(program, profile, debugPort, proxyPort, more = []) {
   const proxy = `http://127.0.0.1:${proxyPort}`;
   const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/proxy$/i.test(name) && name !== 'NODE_OPTIONS'));
   const child = spawn(
@@ -305,7 +306,8 @@ function start(program, profile, debugPort, proxyPort) {
       '--remote-allow-origins=*',
       `--proxy-server=http://127.0.0.1:${proxyPort}`,
       '--proxy-bypass-list=<-loopback>',
-      ...(process.platform === 'linux' ? ['--no-sandbox'] : [])
+      ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
+      ...more
     ],
     {
       // Windows and the program behind them use the internet by different routes, so both lead to the stand-in.
