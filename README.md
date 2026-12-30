@@ -438,3 +438,7 @@ The installer builds the pinned local RVC CPU host and matching oneDNN THREADPOO
 ## When the Mac checks run
 
 Windows and Linux checks run on every change to Brightdesk Decks. The Mac checks run once a day, early in the morning Sydney time, and in every run started by hand, which includes every release. The free GitHub plan has few Mac machines, and running them on every change held all work up for more than a day. A fault that affects only Mac can therefore reach `main` and be found the next morning. The project owner approved this on 28 December 2026.
+
+## Stage 1 support-layer measurement
+
+The isolated branch `stage1/decks-pptx-import-baseline-2026-12-31` builds and verifies the existing DeckCraft native adapter, then measures the normal PPTX open path against a synthetic 180-slide presentation. The normal JavaScript compatibility parser remains enabled. The report records the current complete-path timing and verifies the slide count; it is not a standalone Rust-versus-JavaScript speedup claim and does not change customer runtime or release configuration.
