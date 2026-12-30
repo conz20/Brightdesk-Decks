@@ -61,3 +61,7 @@ html.bd-slides .slide-workspace.is-sorter .slide-thumbnail-caption { width: auto
 /* Arabic: words start next to their icon from the right too, and Back points back. */
 html.bd-slides[dir="rtl"] :is(.bd-file-row, .bd-print-box, .bd-print-menu button, .bd-tpl-card) { text-align: right; }
 html.bd-slides[dir="rtl"] .bd-file-rail > button[aria-label]:first-child svg { transform: scaleX(-1); }
+
+/* Chosen words in dark mode: the shared pale highlight put white slide text on a pale colour, so dark mode
+   uses white on the deep Decks tint (about 11 to 1 contrast), the colour of a pressed ribbon button. */
+html.bd-window.bd-dark ::selection { color: #fff; background: var(--bd-tint); }

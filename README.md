@@ -115,6 +115,7 @@ These are configured build targets, not confirmation that a package has passed i
 ## The Decks window
 
 - Work in the Decks window: File, Home, Insert, Design, Slide Show, Review, View and Help tabs, a Shape Format tab while a shape is chosen, the slide pane, a large slide with notes below it, the slide sorter, and a bottom bar with the slide number and zoom.
+- Chosen words stay easy to read in dark mode: they show white on a deep orange highlight instead of a pale one.
 - Click in the title or the text of a slide, then choose its size, bold, italic, underline, colour, bullets, numbering and alignment on the Home tab. The choice covers the whole title or the whole text box. The slide show, PDF and PowerPoint file look the same as the slide on screen.
 - **Pictures** from a file, the clipboard or dragged in. Large photos are made smaller, a corner keeps the shape, and you can describe a picture for people who cannot see it. Pictures are saved inside the presentation.
 - **Text boxes** you type in on the slide, with size, bold, italic, underline, colours, bullets, numbering and alignment. Double-click to type again.
