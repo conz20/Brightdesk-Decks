@@ -1097,6 +1097,11 @@
     startEditing,
     finishEditing,
     chosenWords,
+    // Whether words are chosen (not only the cursor placed) in the title, text or a text box.
+    hasChosenWords: () => {
+      const at = wordsChosen();
+      return Boolean(at && at.end > at.start);
+    },
     styleWords,
     lookForTyped,
     replaceDialog,
