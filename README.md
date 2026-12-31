@@ -189,7 +189,7 @@ These are configured build targets, not confirmation that a package has passed i
 - The preview can also fit its width. A printer that refuses jobs is named, nothing is said to be sent to it, and a job for a paused or offline printer is said to wait. The state under the printer's name follows the printer after each job, and a printer that is gone says "Not found".
 - **Keyboard shortcuts** for slides, text, shapes and views, with the whole list under F1. **In a slide show**: type a slide number and Enter, Home and End, a black or white screen, and hide the pointer.
 - **More keyboard shortcuts**: Alt and a letter opens a tab, Tab goes round the things on a slide, zoom in and out and email the slides, F12 for Save as or export, Ctrl+W to close, and Alt+` to start dictation.
-- Print full page slides, notes pages with the slide above its notes, an outline, or handouts with 1, 2, 3, 4, 6 or 9 slides. The 3 slide handout has lines to write on.
+- Print full page slides, notes pages with the slide above its notes, an outline, or handouts with 1, 2, 3, 4, 6 or 9 slides. The 3 slide handout has lines to write on. Full page slides stay 6.4 mm from the edges of the paper, because most home printers cannot print right up to them.
 - Create handouts from File, then Export. They are saved as a Word document with notes or blank lines, next to or below each slide, or as an outline.
 - Email your work as text, or save a PDF to attach. Decks opens your own email program; you choose who it goes to and press Send.
 - Choose Light, Dark or Match my computer. The same design is used on Windows, macOS and Linux. The font boxes change with the rest of the window.

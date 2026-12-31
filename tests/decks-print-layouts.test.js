@@ -81,3 +81,12 @@ test('the outline prints the words of every slide', () => {
   assert.ok(words.includes('7. Slide 7'));
   assert.ok(words.includes('Words 7'));
 });
+
+test('a whole slide and its frame stays inside the part of the paper a home printer can reach', () => {
+  const { STYLES } = require('../src/decks-print-layouts');
+  const [, edge] = STYLES.match(/\.deck-paper\.is-full \{[^}]*padding: ([\d.]+)mm;/);
+  // Usual printers leave up to 6.35 mm (a quarter of an inch) empty at an edge.
+  assert.ok(Number(edge) >= 6.35, `${edge} mm`);
+  // The padding must be inside the page, or every slide would need a second one.
+  assert.match(STYLES, /\.deck-paper \{ box-sizing: border-box;/);
+});

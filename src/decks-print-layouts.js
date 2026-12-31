@@ -63,13 +63,15 @@
     return pages;
   }
 
+  // Most home printers cannot reach the last few millimetres of the paper, so a whole slide and its frame stay inside them.
+  const EDGE = '6.4mm';
   const STYLES = `
 @media print {
 #bd-print .deck-paper { box-sizing: border-box; display: flex; flex-direction: column; height: 99.6vh; break-after: page; break-inside: avoid; overflow: hidden; }
 #bd-print .deck-paper:last-child { break-after: auto; }
 #bd-print .deck-paper .slide-stage { width: 100%; height: auto; aspect-ratio: 16 / 9; break-after: auto; page: auto; }
 #bd-print .deck-paper.is-framed .slide-stage { outline: 1px solid #55555c; outline-offset: -1px; }
-#bd-print .deck-paper.is-full { justify-content: center; }
+#bd-print .deck-paper.is-full { justify-content: center; padding: ${EDGE}; }
 #bd-print .deck-notes { flex: 1; min-height: 0; margin: 22px 4px 0; overflow: hidden; font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
 #bd-print .deck-number { color: #55555c; font-size: 12px; text-align: right; }
 #bd-print .deck-grid { display: grid; flex: 1; align-items: center; gap: 10px 26px; min-height: 0; }
