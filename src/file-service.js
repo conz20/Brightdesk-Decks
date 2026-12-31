@@ -877,22 +877,17 @@ async function openOfficeFile(filePath, { password } = {}) {
             deckcraftSourceSnapshot: adapter.createNativeSourceSnapshot(slides, design)
           };
         } else {
-          warnings.push(
-            'DeckCraft reported an incomplete or limited import. Brightdesk will use its editable compatibility exporter rather than re-exporting a partial native model.'
-          );
+          warnings.push('Some parts of this presentation may change when you save it. Keep the original file.');
+          console.warn('The Rust presentation import was not complete.', {
+            warnings: deckcraftNativeImport.warnings,
+            missingSlides: deckcraftNativeImport.missingSlides
+          });
         }
       } catch (error) {
         console.warn('The Rust presentation model was not used.', error.message);
         deckcraftNativeImport = null;
       }
     }
-    if (deckcraftNativeImport?.warnings?.length) warnings.push(...deckcraftNativeImport.warnings.map(message => 'DeckCraft: ' + message));
-    if (deckcraftNativeImport?.missingSlides?.length)
-      warnings.push(
-        'DeckCraft reported ' +
-          deckcraftNativeImport.missingSlides.length +
-          ' slide part(s) it could not fully reconstruct; the original source model is retained for unchanged export.'
-      );
     // The JavaScript importer has read the presentation, so there is nothing to tell the customer.
     if (deckcraftNativeImportError) console.warn('The Rust presentation import was not used.', deckcraftNativeImportError.message);
     return {
