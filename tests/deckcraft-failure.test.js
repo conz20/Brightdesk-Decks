@@ -98,3 +98,24 @@ for (const [name, failingImport] of [
     assert.equal(console.warn.mock.callCount(), 1);
   });
 }
+
+test('an incomplete Rust import gives one plain notice, and the details go to the log only', async () => {
+  const filePath = path.join(directory, 'limited.pptx');
+  await exportOfficeFile({ kind: 'slides', slides }, filePath);
+  native.importPptx = () => ({
+    presentationJson: '{}',
+    slides: [{ title: 'Results', body: 'Sales went up', notes: '' }],
+    missingSlides: ['ppt/slides/slide1.xml'],
+    warnings: ['unsupported graphic frame']
+  });
+
+  const opened = await openOfficeFile(filePath);
+
+  assert.equal(opened.slides[0].title, 'Results');
+  assert.equal(opened.deckcraftModelJson, undefined);
+  assert.deepEqual(
+    opened.warnings.filter(message => /DeckCraft|native|Rust|graphic frame|may change when you save/i.test(message)),
+    ['Some parts of this presentation may change when you save it. Keep the original file.']
+  );
+  assert.deepEqual(console.warn.mock.calls[0].arguments[1].warnings, ['unsupported graphic frame']);
+});
