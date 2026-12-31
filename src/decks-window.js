@@ -31,6 +31,10 @@
   let status = null;
   let rulers = null;
   let showRuler = localStorage.getItem(RULER_KEY) !== 'off';
+  // Dark slides while editing: off until chosen, kept on this device, and on the editing screen only.
+  const darkView = window.BrightdeskSlideDarkView;
+  let darkSlides = darkView.isOn(localStorage);
+  darkView.apply(document.documentElement, darkSlides);
   // The box on the slide that the Font and Paragraph buttons change.
   let part = null;
   let partSlide = null;
@@ -49,10 +53,13 @@
       title,
       readPicture: id => window.BrightdeskDeckTools.pictureAt(id)
     });
+  // Only the slide being edited and the small pictures beside it are marked; paper, PDF and the show never are.
+  const markTone = (element, slide) => darkView.mark(element, { slide, master: deck().master, theme: state.slideTheme });
   function drawPreview(preview, slide) {
     const title = preview.querySelector('.slide-thumbnail-preview-title');
     textStyle.drawSlide(slide, layoutOf(slide), title, preview.querySelector('.slide-thumbnail-preview-body'));
     paintMaster(preview, slide, title);
+    markTone(preview, slide);
   }
 
   function drawStage() {
@@ -65,6 +72,7 @@
     title.redraw();
     body.redraw();
     paintMaster(stage, slide, title);
+    markTone(stage, slide);
     window.BrightdeskDeckDesign.drawPlaces(stage);
   }
 
@@ -83,6 +91,13 @@
     localStorage.setItem(RULER_KEY, showRuler ? 'on' : 'off');
     rulers.refresh(showRuler);
     fitSlide();
+    renderToolbar();
+  }
+
+  function toggleDarkSlides() {
+    darkSlides = !darkSlides;
+    darkView.setOn(localStorage, darkSlides);
+    darkView.apply(document.documentElement, darkSlides);
     renderToolbar();
   }
 
@@ -629,6 +644,10 @@
         pressed: window.BrightdeskDeckDrawing.usesGuides(),
         hint: 'Things you drag snap to the edges, middles and gaps of others (Alt+F9)'
       });
+      large(show, 'theme-dark', 'Dark slides while editing', toggleDarkSlides, {
+        pressed: darkSlides,
+        hint: 'In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours'
+      });
       large(group(toolbar, 'Master'), 'slideLayout', 'Slide master', window.BrightdeskDeckMotionTools.masterDialog);
     },
     help(toolbar) {
@@ -723,6 +742,7 @@
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, printStyles];
     state.slideTheme = THEMES.some(([id]) => id === deck().theme) ? deck().theme : 'paper';
     slideService.normalizePresentation(deck());
+    startDecksMiniToolbar();
     frame.start({
       id: 'slides',
       exportCaption: 'Save as PowerPoint file…',
@@ -846,6 +866,69 @@
       } else if (event.key === 'F5') {
         event.preventDefault();
         void (event.shiftKey ? presentSlides() : presentFrom(0));
+      }
+    });
+  }
+
+  // The small formatting bar over words chosen with the mouse, as in PowerPoint. Its buttons are worked
+  // out as the Home ribbon's font and list tools are, so the bar and the ribbon always do the same thing.
+  // The title and text of a slide are text fields, where the page has no selection to measure, so the
+  // bar is placed at the mouse, as PowerPoint places it.
+  function startDecksMiniToolbar() {
+    const mini = window.BrightdeskMiniToolbar;
+    const tools = window.BrightdeskDeckTools;
+    if (!mini || !tools?.hasChosenWords) return;
+    mini.start({
+      editor: slideWrap,
+      chosenBox: point => (point && tools.hasChosenWords() ? { left: point.x, top: point.y - 14, width: 0, height: 28 } : null),
+      fill: bar => {
+        const words = tools.chosenWords();
+        const now = textNow();
+        const look = words ? words.look : now;
+        const changeLook = changes => tools.styleWords(changes) || changeText(changes);
+        const step = (mark, caption, by) => tool(bar, { mark, caption, action: () => changeLook({ size: textStyle.stepSize(look.size, by) }) });
+        step('A+', 'Larger text', 1);
+        step('A−', 'Smaller text', -1);
+        [
+          ['bold', 'B', 'Bold'],
+          ['italic', 'I', 'Italic'],
+          ['underline', 'U', 'Underline']
+        ].forEach(([name, mark, caption]) =>
+          tool(bar, {
+            mark,
+            markClass: `is-${name}`,
+            caption,
+            pressed: look[name],
+            // Chosen words are switched on unless every one of them is on already, as on the ribbon.
+            action: () => {
+              const chosen = tools.chosenWords();
+              changeLook({ [name]: chosen ? !chosen.allOn(name) : !now[name] });
+            }
+          })
+        );
+        tool(bar, {
+          mark: 'A',
+          markClass: 'is-coloured',
+          caption: 'Text colour',
+          menu: true,
+          action: button =>
+            menu(button, 'Text colour', [
+              ...[['Theme colour', null], ...COLOURS].map(([caption, colour]) => ({
+                caption,
+                swatch: colour || '',
+                current: look.colour === colour,
+                pick: () => changeLook({ colour })
+              })),
+              ...window.BrightdeskDeckWords.moreColours(colour => changeLook({ colour }), look.colour)
+            ])
+        });
+        if (part)
+          [
+            ['bullet', 'bullets', 'Bullets'],
+            ['number', 'numbering', 'Numbering']
+          ].forEach(([list, icon, caption]) =>
+            tool(bar, { icon, caption, pressed: now.list === list, action: () => changeText({ list: now.list === list ? null : list }) })
+          );
       }
     });
   }
