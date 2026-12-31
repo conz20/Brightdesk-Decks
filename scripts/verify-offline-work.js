@@ -435,7 +435,7 @@ async function main() {
 }
 
 // The installed acceptance check (scripts/verify-installed-acceptance.js) drives the product with the same tools.
-module.exports = { MARKER, UPDATE_HOSTS, FONT_HOST, Page, until, pause, standInInternet, freePort, start, cutPower, leaveHome };
+module.exports = { MARKER, UPDATE_HOSTS, FONT_HOST, Page, until, pause, standInInternet, freePort, start, cutPower, leaveHome, agreeToTerms };
 
 if (require.main === module)
   main().then(
