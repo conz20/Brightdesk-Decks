@@ -235,6 +235,8 @@
   "Reading view": "Ganin karatu",
   "Ruler": "Rula",
   "Smart guides": "Layukan jagora masu wayo",
+  "Dark slides while editing": "Faifai masu duhu yayin gyara",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "A yanayin duhu, faifai masu haske suna bayyana da duhu a allo yayin da kake gyara. Fayiloli, bugawa da nunin faifai suna riƙe launukansu",
   "Master": "Babban samfuri",
   "Slide master": "Babban silayid",
   "Slide and zoom": "Zamewa da zuƙowa",
@@ -1663,5 +1665,6 @@
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Rubutu da murya a {name} bai samu ba tare da intanet ba tukuna. Rubutu da murya yana ci gaba da rubuta Turanci.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Akwai rubutun kyauta na {name} a jerin rubutun, misali {name2}. Ana sauke rubutu ne kawai idan ka zaɓe shi.",
   "Collapse the ribbon": "Naɗe ribbon",
-  "Always show the ribbon": "Koyaushe nuna ribbon"
+  "Always show the ribbon": "Koyaushe nuna ribbon",
+  "Formatting for the selected text": "Tsarin rubutun da aka zaɓa"
 }

@@ -235,6 +235,8 @@
   "Reading view": "পড়ার ভিউ",
   "Ruler": "রুলার",
   "Smart guides": "স্মার্ট গাইড",
+  "Dark slides while editing": "সম্পাদনার সময় গাঢ় স্লাইড",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "গাঢ় মোডে, সম্পাদনার সময় হালকা স্লাইডগুলি পর্দায় গাঢ় দেখায়। ফাইল, মুদ্রণ এবং স্লাইড শো তাদের রং বজায় রাখে",
   "Master": "মাস্টার",
   "Slide master": "স্লাইড মাস্টার",
   "Slide and zoom": "স্লাইড ও জুম",
@@ -1663,5 +1665,6 @@
   "Dictation in {name} is not available offline yet. Dictation still types English.": "{name}-এ শ্রুতিলিখন এখনও অফলাইনে পাওয়া যায় না। শ্রুতিলিখন এখনও ইংরেজিতে লেখে।",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name}-এর জন্য বিনামূল্যের ফন্ট ফন্ট তালিকায় আছে, যেমন {name2}। আপনি বেছে নিলেই কেবল ফন্ট ডাউনলোড হয়।",
   "Collapse the ribbon": "রিবন সংকুচিত করুন",
-  "Always show the ribbon": "সর্বদা রিবন দেখান"
+  "Always show the ribbon": "সর্বদা রিবন দেখান",
+  "Formatting for the selected text": "নির্বাচিত লেখার বিন্যাস"
 }

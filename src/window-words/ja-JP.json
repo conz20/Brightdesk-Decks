@@ -235,6 +235,8 @@
   "Reading view": "閲覧表示",
   "Ruler": "ルーラー",
   "Smart guides": "スマート ガイド",
+  "Dark slides while editing": "編集中はスライドを暗く表示",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "ダーク モードでは、編集中に明るいスライドを画面上で暗く表示します。ファイル、印刷、スライド ショーの色は変わりません",
   "Master": "マスター",
   "Slide master": "スライド マスター",
   "Slide and zoom": "スライドとズーム",
@@ -1663,5 +1665,6 @@
   "Dictation in {name} is not available offline yet. Dictation still types English.": "{name} の音声入力はまだオフラインで利用できません。音声入力は引き続き英語で入力します。",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} 用の無料フォントはフォント一覧にあります（例: {name2}）。フォントは選んだときだけダウンロードされます。",
   "Collapse the ribbon": "リボンを折りたたむ",
-  "Always show the ribbon": "常にリボンを表示する"
+  "Always show the ribbon": "常にリボンを表示する",
+  "Formatting for the selected text": "選択したテキストの書式"
 }

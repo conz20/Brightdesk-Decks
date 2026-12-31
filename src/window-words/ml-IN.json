@@ -235,6 +235,8 @@
   "Reading view": "വായനാ കാഴ്ച",
   "Ruler": "റൂളർ",
   "Smart guides": "സ്മാർട്ട് ഗൈഡുകൾ",
+  "Dark slides while editing": "എഡിറ്റ് ചെയ്യുമ്പോൾ ഇരുണ്ട സ്ലൈഡുകൾ",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "ഇരുണ്ട മോഡിൽ, എഡിറ്റ് ചെയ്യുമ്പോൾ ഇളം സ്ലൈഡുകൾ സ്ക്രീനിൽ ഇരുണ്ടതായി കാണിക്കും. ഫയലുകൾ, അച്ചടി, സ്ലൈഡ് ഷോ എന്നിവ അവയുടെ നിറങ്ങൾ നിലനിർത്തുന്നു",
   "Master": "മാസ്റ്റർ",
   "Slide master": "സ്ലൈഡ് മാസ്റ്റർ",
   "Slide and zoom": "സ്ലൈഡും സൂമും",
@@ -1663,5 +1665,6 @@
   "Dictation in {name} is not available offline yet. Dictation still types English.": "{name} ഭാഷയിൽ പറഞ്ഞെഴുത്ത് ഇതുവരെ ഓഫ്‌ലൈനായി ലഭ്യമല്ല. പറഞ്ഞെഴുത്ത് ഇപ്പോഴും ഇംഗ്ലീഷ് ടൈപ്പ് ചെയ്യുന്നു.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} എന്നതിനുള്ള സൗജന്യ ഫോണ്ടുകൾ ഫോണ്ട് പട്ടികയിലുണ്ട്, ഉദാഹരണത്തിന് {name2}. നിങ്ങൾ തിരഞ്ഞെടുക്കുമ്പോൾ മാത്രമേ ഫോണ്ട് ഡൗൺലോഡ് ചെയ്യൂ.",
   "Collapse the ribbon": "റിബൺ ചുരുക്കുക",
-  "Always show the ribbon": "റിബൺ എപ്പോഴും കാണിക്കുക"
+  "Always show the ribbon": "റിബൺ എപ്പോഴും കാണിക്കുക",
+  "Formatting for the selected text": "തിരഞ്ഞെടുത്ത വാചകത്തിനുള്ള ഫോർമാറ്റിംഗ്"
 }

@@ -235,6 +235,8 @@
   "Reading view": "Nlele ọgụgụ",
   "Ruler": "Ihe ọtụtụ",
   "Smart guides": "Ntuziaka amamihe",
+  "Dark slides while editing": "Slaịdị gbara ọchịchịrị mgbe ị na-edezi",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "N’ọnọdụ ọchịchịrị, slaịdị na-egbuke egbuke na-egosi ọchịchịrị na ihuenyo mgbe ị na-edezi. Faịlụ, mbipụta na ngosi slaịdị na-edobe agba ha",
   "Master": "Nna ukwu",
   "Slide master": "Nna ukwu slaịd",
   "Slide and zoom": "Slaịd na nbuwanye",
@@ -1663,5 +1665,6 @@
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Kwuo ka e dee n'asụsụ {name} adịbeghị na-enweghị ịntanetị. Kwuo ka e dee ka na-ede Bekee.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Mkpụrụedemede efu maka {name} dị na ndepụta mkpụrụedemede, dịka ọmụmaatụ {name2}. A na-ebudata mkpụrụedemede naanị mgbe ị họọrọ ya.",
   "Collapse the ribbon": "Kpachie ribbon",
-  "Always show the ribbon": "Na-egosi ribbon mgbe niile"
+  "Always show the ribbon": "Na-egosi ribbon mgbe niile",
+  "Formatting for the selected text": "Nhazi maka ederede a họpụtara"
 }

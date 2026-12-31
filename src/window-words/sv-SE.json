@@ -235,6 +235,8 @@
   "Reading view": "Läsvy",
   "Ruler": "Linjal",
   "Smart guides": "Smarta stödlinjer",
+  "Dark slides while editing": "Mörka bilder vid redigering",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "I mörkt läge visas ljusa bilder mörka på skärmen medan du redigerar. Filer, utskrift och bildspelet behåller sina färger",
   "Master": "Bildbakgrund",
   "Slide master": "Bildbakgrund",
   "Slide and zoom": "Glid och zooma",
@@ -1663,5 +1665,6 @@
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Diktering på {name} är ännu inte tillgänglig offline. Dikteringen skriver fortfarande engelska.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Kostnadsfria teckensnitt för {name} finns i teckensnittslistan, till exempel {name2}. Ett teckensnitt laddas bara ned när du väljer det.",
   "Collapse the ribbon": "Dölj menyfliksområdet",
-  "Always show the ribbon": "Visa alltid menyfliksområdet"
+  "Always show the ribbon": "Visa alltid menyfliksområdet",
+  "Formatting for the selected text": "Formatering för den markerade texten"
 }
