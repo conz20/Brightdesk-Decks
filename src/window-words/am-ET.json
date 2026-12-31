@@ -1667,5 +1667,9 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "ለ{name} ነፃ ፊደላት በፊደል ዝርዝሩ ውስጥ አሉ፤ ለምሳሌ {name2}። ፊደል የሚወርደው ሲመርጡት ብቻ ነው።",
   "Collapse the ribbon": "ሪባኑን ሰብስብ",
   "Always show the ribbon": "ሪባኑን ሁልጊዜ አሳይ",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "ይህ ዓይነት ፋይል ሊከፈት አይችልም። PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML ወይም BDESK ፋይል ይምረጡ።",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "ይህ ከ250,000 በላይ ሕዋሶችን ይሠራል።",
+  "This file has more than 256 sheets.": "ይህ ፋይል ከ256 በላይ ሉሆች አሉት።",
+  "This file could not be imported.": "ይህን ፋይል ማስመጣት አልተቻለም።",
   "Formatting for the selected text": "ለተመረጠው ጽሑፍ ቅርጸት"
 }

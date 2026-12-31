@@ -1667,5 +1667,9 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Fon percuma untuk {name} ada dalam senarai fon, contohnya {name2}. Fon hanya dimuat turun apabila anda memilihnya.",
   "Collapse the ribbon": "Runtuhkan reben",
   "Always show the ribbon": "Sentiasa tunjukkan reben",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "Jenis fail ini tidak dapat dibuka. Pilih fail PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML atau BDESK.",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "Ini akan menghasilkan lebih daripada 250,000 sel.",
+  "This file has more than 256 sheets.": "Fail ini mempunyai lebih daripada 256 helaian.",
+  "This file could not be imported.": "Fail ini tidak dapat diimport.",
   "Formatting for the selected text": "Pemformatan untuk teks yang dipilih"
 }

@@ -1667,5 +1667,9 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Bezplatná písma pro jazyk {name} najdete v seznamu písem, například {name2}. Písmo se stáhne, jen když ho vyberete.",
   "Collapse the ribbon": "Sbalit pás karet",
   "Always show the ribbon": "Vždy zobrazovat pás karet",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "Tento druh souboru nelze otevřít. Vyberte soubor PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML nebo BDESK.",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "Vzniklo by více než 250 000 buněk.",
+  "This file has more than 256 sheets.": "Tento soubor má více než 256 listů.",
+  "This file could not be imported.": "Tento soubor se nepodařilo importovat.",
   "Formatting for the selected text": "Formátování vybraného textu"
 }

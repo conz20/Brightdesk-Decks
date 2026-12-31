@@ -1667,5 +1667,9 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} ਲਈ ਮੁਫ਼ਤ ਫ਼ੌਂਟ ਫ਼ੌਂਟ ਸੂਚੀ ਵਿੱਚ ਹਨ, ਉਦਾਹਰਨ ਲਈ {name2}। ਫ਼ੌਂਟ ਸਿਰਫ਼ ਤੁਹਾਡੇ ਚੁਣਨ ਉੱਤੇ ਹੀ ਡਾਊਨਲੋਡ ਹੁੰਦਾ ਹੈ।",
   "Collapse the ribbon": "ਰਿਬਨ ਸਮੇਟੋ",
   "Always show the ribbon": "ਰਿਬਨ ਹਮੇਸ਼ਾ ਦਿਖਾਓ",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "ਇਸ ਕਿਸਮ ਦੀ ਫਾਈਲ ਨਹੀਂ ਖੋਲ੍ਹੀ ਜਾ ਸਕਦੀ। PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML ਜਾਂ BDESK ਫਾਈਲ ਚੁਣੋ।",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "ਇਸ ਨਾਲ 250,000 ਤੋਂ ਵੱਧ ਸੈੱਲ ਬਣ ਜਾਣਗੇ।",
+  "This file has more than 256 sheets.": "ਇਸ ਫਾਈਲ ਵਿੱਚ 256 ਤੋਂ ਵੱਧ ਸ਼ੀਟਾਂ ਹਨ।",
+  "This file could not be imported.": "ਇਹ ਫਾਈਲ ਇੰਪੋਰਟ ਨਹੀਂ ਹੋ ਸਕੀ।",
   "Formatting for the selected text": "ਚੁਣੇ ਗਏ ਲਿਖਤ ਲਈ ਫਾਰਮੈਟਿੰਗ"
 }
