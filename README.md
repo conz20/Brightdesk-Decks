@@ -115,6 +115,7 @@ These are configured build targets, not confirmation that a package has passed i
 ## The Decks window
 
 - Work in the Decks window: File, Home, Insert, Design, Slide Show, Review, View and Help tabs, a Shape Format tab while a shape is chosen, the slide pane, a large slide with notes below it, the slide sorter, and a bottom bar with the slide number and zoom.
+- Chosen words stay easy to read in dark mode: they show white on a deep orange highlight instead of a pale one.
 - Choose words with the mouse and a small formatting bar appears by the mouse, as in PowerPoint: larger and smaller text, bold, italic, underline and text colour, with bullets and numbering in the title and text. It uses the same commands as the Home ribbon and goes away when you type or click elsewhere.
 - Click in the title or the text of a slide, then choose its size, bold, italic, underline, colour, bullets, numbering and alignment on the Home tab. The choice covers the whole title or the whole text box. The slide show, PDF and PowerPoint file look the same as the slide on screen.
 - **Pictures** from a file, the clipboard or dragged in. Large photos are made smaller, a corner keeps the shape, and you can describe a picture for people who cannot see it. Pictures are saved inside the presentation.
@@ -189,7 +190,7 @@ These are configured build targets, not confirmation that a package has passed i
 - The preview can also fit its width. A printer that refuses jobs is named, nothing is said to be sent to it, and a job for a paused or offline printer is said to wait. The state under the printer's name follows the printer after each job, and a printer that is gone says "Not found".
 - **Keyboard shortcuts** for slides, text, shapes and views, with the whole list under F1. **In a slide show**: type a slide number and Enter, Home and End, a black or white screen, and hide the pointer.
 - **More keyboard shortcuts**: Alt and a letter opens a tab, Tab goes round the things on a slide, zoom in and out and email the slides, F12 for Save as or export, Ctrl+W to close, and Alt+` to start dictation.
-- Print full page slides, notes pages with the slide above its notes, an outline, or handouts with 1, 2, 3, 4, 6 or 9 slides. The 3 slide handout has lines to write on.
+- Print full page slides, notes pages with the slide above its notes, an outline, or handouts with 1, 2, 3, 4, 6 or 9 slides. The 3 slide handout has lines to write on. Full page slides stay 6.4 mm from the edges of the paper, because most home printers cannot print right up to them. Take the tick off Scale to fit paper, in the list of print layouts, to fill the whole width of the paper.
 - Create handouts from File, then Export. They are saved as a Word document with notes or blank lines, next to or below each slide, or as an outline.
 - Email your work as text, or save a PDF to attach. Decks opens your own email program; you choose who it goes to and press Send.
 - Choose Light, Dark or Match my computer. The same design is used on Windows, macOS and Linux. The font boxes change with the rest of the window.

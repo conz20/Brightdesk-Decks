@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "Folletos ({count} por página)",
   "Handouts with lines for writing": "Folletos con líneas",
   "Frame slides": "Enmarcar las diapositivas",
+  "Scale to fit paper": "Ajustar al tamaño del papel",
   "Print slide numbers": "Imprimir los números de diapositiva",
   "Makes a Word document you can change and print.": "Crea un documento de Word que puede cambiar e imprimir.",
   "Locks a copy of the presentation, so only people with the password can open it.": "Bloquea una copia de la presentación para que solo puedan abrirla quienes tengan la contraseña.",

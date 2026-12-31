@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "配布資料 ({count} 枚/ページ)",
   "Handouts with lines for writing": "メモ用の線付き配布資料",
   "Frame slides": "スライドに枠を付ける",
+  "Scale to fit paper": "用紙サイズに合わせて印刷",
   "Print slide numbers": "スライド番号を印刷",
   "Makes a Word document you can change and print.": "編集して印刷できる Word 文書を作成します。",
   "Locks a copy of the presentation, so only people with the password can open it.": "プレゼンテーションのコピーをロックし、パスワードを知っている人だけが開けるようにします。",

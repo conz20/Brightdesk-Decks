@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "유인물(페이지당 {count}장)",
   "Handouts with lines for writing": "필기 줄이 있는 유인물",
   "Frame slides": "슬라이드 테두리",
+  "Scale to fit paper": "용지에 맞게 크기 조정",
   "Print slide numbers": "슬라이드 번호 인쇄",
   "Makes a Word document you can change and print.": "수정하고 인쇄할 수 있는 Word 문서를 만듭니다.",
   "Locks a copy of the presentation, so only people with the password can open it.": "프레젠테이션의 사본을 잠가 암호를 아는 사람만 열 수 있게 합니다.",

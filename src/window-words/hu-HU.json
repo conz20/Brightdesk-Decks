@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "Jegyzetlapok (oldalanként {count} dia)",
   "Handouts with lines for writing": "Jegyzetlapok írásra szolgáló vonalakkal",
   "Frame slides": "Diák keretezése",
+  "Scale to fit paper": "Méretezés a papírhoz",
   "Print slide numbers": "Diaszámok nyomtatása",
   "Makes a Word document you can change and print.": "Szerkeszthető és nyomtatható Word-dokumentumot készít.",
   "Locks a copy of the presentation, so only people with the password can open it.": "A bemutató egy másolatát zárolja, így csak a jelszó ismerői nyithatják meg.",

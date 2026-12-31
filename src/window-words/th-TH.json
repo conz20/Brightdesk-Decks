@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "เอกสารประกอบคำบรรยาย ({count} สไลด์ต่อหน้า)",
   "Handouts with lines for writing": "เอกสารประกอบคำบรรยายพร้อมบรรทัดสำหรับเขียน",
   "Frame slides": "ใส่กรอบสไลด์",
+  "Scale to fit paper": "ปรับขนาดให้พอดีกับกระดาษ",
   "Print slide numbers": "พิมพ์หมายเลขสไลด์",
   "Makes a Word document you can change and print.": "สร้างเอกสาร Word ที่คุณแก้ไขและพิมพ์ได้",
   "Locks a copy of the presentation, so only people with the password can open it.": "ล็อกสำเนาของงานนำเสนอ เพื่อให้เฉพาะผู้ที่มีรหัสผ่านเท่านั้นที่เปิดได้",

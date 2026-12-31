@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "Monisteet ({count} diaa sivulla)",
   "Handouts with lines for writing": "Monisteet kirjoitusriveillä",
   "Frame slides": "Kehystä diat",
+  "Scale to fit paper": "Sovita paperin kokoon",
   "Print slide numbers": "Tulosta dianumerot",
   "Makes a Word document you can change and print.": "Luo Word-asiakirjan, jota voit muokata ja tulostaa.",
   "Locks a copy of the presentation, so only people with the password can open it.": "Lukitsee esityksen kopion, jotta vain salasanan tietävät voivat avata sen.",

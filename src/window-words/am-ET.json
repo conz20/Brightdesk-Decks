@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "ማሰራጫ ወረቀቶች (በገጽ {count} ስላይዶች)",
   "Handouts with lines for writing": "ለመጻፍ መስመሮች ያሏቸው ማሰራጫ ወረቀቶች",
   "Frame slides": "የክፈፍ ስላይዶች",
+  "Scale to fit paper": "ከወረቀቱ ጋር እንዲገጥም መጠኑን አስተካክል",
   "Print slide numbers": "የስላይድ ቁጥሮችን አትም",
   "Makes a Word document you can change and print.": "መቀየር እና ማተም የሚችሉት የWord ሰነድ ይፈጥራል።",
   "Locks a copy of the presentation, so only people with the password can open it.": "የይለፍ ቃሉ ያላቸው ሰዎች ብቻ እንዲከፍቱት የአቀራረቡን ቅጂ ይቆልፋል።",

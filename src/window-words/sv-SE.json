@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "Åhörarkopior ({count} bilder per sida)",
   "Handouts with lines for writing": "Åhörarkopior med rader att skriva på",
   "Frame slides": "Bilder med ram",
+  "Scale to fit paper": "Skala efter pappersstorlek",
   "Print slide numbers": "Skriv ut bildnummer",
   "Makes a Word document you can change and print.": "Skapar ett Word-dokument som du kan ändra och skriva ut.",
   "Locks a copy of the presentation, so only people with the password can open it.": "Låser en kopia av presentationen så att bara personer med lösenordet kan öppna den.",

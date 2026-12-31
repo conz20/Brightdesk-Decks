@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "講義（每頁 {count} 張）",
   "Handouts with lines for writing": "附書寫線的講義",
   "Frame slides": "為投影片加框",
+  "Scale to fit paper": "配合紙張調整大小",
   "Print slide numbers": "列印投影片編號",
   "Makes a Word document you can change and print.": "產生一份可以修改和列印的 Word 文件。",
   "Locks a copy of the presentation, so only people with the password can open it.": "鎖定簡報的一個複本，只有知道密碼的人才能開啟。",

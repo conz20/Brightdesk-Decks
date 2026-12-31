@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "Dinleyici notu (sayfada {count})",
   "Handouts with lines for writing": "Yazı çizgili dinleyici notu",
   "Frame slides": "Slaytlara çerçeve ekle",
+  "Scale to fit paper": "Kâğıda sığacak şekilde ölçekle",
   "Print slide numbers": "Slayt numaralarını yazdır",
   "Makes a Word document you can change and print.": "Değiştirip yazdırabileceğiniz bir Word belgesi oluşturur.",
   "Locks a copy of the presentation, so only people with the password can open it.": "Sununun bir kopyasını kilitler; yalnızca parolayı bilenler açabilir.",

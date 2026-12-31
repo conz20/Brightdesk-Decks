@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "نشرات ({count} في الصفحة)",
   "Handouts with lines for writing": "نشرات بأسطر للكتابة",
   "Frame slides": "إطار حول الشرائح",
+  "Scale to fit paper": "تغيير الحجم ليلائم الورق",
   "Print slide numbers": "طباعة أرقام الشرائح",
   "Makes a Word document you can change and print.": "ينشئ مستند Word يمكنك تعديله وطباعته.",
   "Locks a copy of the presentation, so only people with the password can open it.": "يقفل نسخة من العرض التقديمي، فلا يفتحها إلا من لديه كلمة المرور.",

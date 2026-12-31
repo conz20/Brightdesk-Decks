@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "讲义（每页 {count} 张）",
   "Handouts with lines for writing": "带书写线的讲义",
   "Frame slides": "给幻灯片加框",
+  "Scale to fit paper": "根据纸张调整大小",
   "Print slide numbers": "打印幻灯片编号",
   "Makes a Word document you can change and print.": "生成一个可以修改和打印的 Word 文档。",
   "Locks a copy of the presentation, so only people with the password can open it.": "锁定演示文稿的一个副本，只有知道密码的人才能打开。",

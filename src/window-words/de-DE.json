@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "Handzettel ({count} pro Seite)",
   "Handouts with lines for writing": "Handzettel mit Schreiblinien",
   "Frame slides": "Folien umrahmen",
+  "Scale to fit paper": "Auf Papiergröße skalieren",
   "Print slide numbers": "Foliennummern drucken",
   "Makes a Word document you can change and print.": "Erstellt ein Word-Dokument, das Sie ändern und drucken können.",
   "Locks a copy of the presentation, so only people with the password can open it.": "Sperrt eine Kopie der Präsentation, sodass nur Personen mit dem Passwort sie öffnen können.",
