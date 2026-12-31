@@ -511,9 +511,12 @@ async function main() {
         }, 30);
         // The PowerPoint file opened again through File > Open > This computer and the Open window.
         await main.run(inMain(answerSystemWindows), { open: [copy] });
+        // The file holds the same slides as the presentation already open, so the check waits for Decks to replace that one.
+        await page.run('() => { globalThis.brightdeskTestBefore = state.docs.slides; }');
         await openFilePage(page, 'open');
         await pressContaining(page, '.bd-file-area', 'This computer');
         const reopened = await until('the PowerPoint file to open', async () => {
+          if (!(await page.run('() => state.docs.slides !== globalThis.brightdeskTestBefore'))) return false;
           const now = await deck(page);
           return now.slides.length === before.slides.length && now.slides[0].title === words.title && now.slides[1]?.title === words.second && now;
         }, 30);
