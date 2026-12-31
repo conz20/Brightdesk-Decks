@@ -8,12 +8,15 @@ const { SPELLING_LANGUAGES, chooseSpellingLanguage, connectSpellingMenu, placeDi
 const { keepOfficialLanguageCopy } = require('./language-pack-store');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
 const { keepRecentWork, openOnlyOnce } = require('./recent-work');
+const { createWaitingFile } = require('./open-from-computer');
+const { fileProblem } = require('./file-problem');
 
 blockSpellCheckDownloads(app);
 if (process.platform !== 'darwin') placeDictionaries(app.getPath('userData'));
 keepSavedWorkOnDisk(app);
 const packageConfig = require('../package.json');
-openOnlyOnce(app, BrowserWindow);
+const waitingFile = createWaitingFile();
+openOnlyOnce(app, BrowserWindow, waitingFile);
 keepRecentWork(app, ipcMain, packageConfig.brightdeskAppId);
 const { APP_SLUGS } = require('./standalone-downloads');
 const path = require('node:path');
@@ -545,6 +548,20 @@ ipcMain.handle('file:open', async event => {
   if (result.canceled || !result.filePaths[0]) return null;
   return openChosen(result.filePaths[0]);
 });
+// The window is only told that a file is waiting. It cannot name a file itself.
+ipcMain.handle('file:is-waiting', event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  return standaloneAppId === 'slides' && waitingFile.isWaiting();
+});
+ipcMain.handle('file:open-waiting', event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  const filePath = waitingFile.take();
+  return filePath ? openChosen(filePath) : null;
+});
+ipcMain.handle('file:forget-waiting', event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  waitingFile.take();
+});
 // A file with a password stays chosen until the right password is given, or another file is opened.
 let lockedFile = null;
 async function openChosen(filePath, password) {
@@ -552,7 +569,10 @@ async function openChosen(filePath, password) {
   try {
     return await openOfficeFile(filePath, { password });
   } catch (error) {
-    if (!['NEEDS_PASSWORD', 'WRONG_PASSWORD'].includes(error.code)) throw error;
+    if (!['NEEDS_PASSWORD', 'WRONG_PASSWORD'].includes(error.code)) {
+      console.error('A file could not be opened.', error);
+      throw new Error(fileProblem(error));
+    }
     lockedFile = filePath;
     return { locked: true, name: path.basename(filePath), wrong: error.code === 'WRONG_PASSWORD' };
   }

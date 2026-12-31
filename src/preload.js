@@ -4,6 +4,12 @@ const launchArgument = process.argv.find(argument => argument.startsWith('--brig
 const launchAppId = launchArgument ? launchArgument.slice('--brightdesk-app='.length) : null;
 const supportedApps = new Set(['pages', 'sheets', 'slides', 'notes', 'database', 'forms', 'lists', 'planner', 'todo', 'loop']);
 
+// Electron puts "Error invoking remote method 'file:open': Error:" before every reason. People see only the reason.
+const openFrom = (...request) =>
+  ipcRenderer.invoke(...request).catch(error => {
+    throw new Error(String(error?.message ?? error).replace(/^Error invoking remote method '[^']*': (?:\w*Error: )?/, ''));
+  });
+
 contextBridge.exposeInMainWorld('brightdesk', {
   launchAppId: supportedApps.has(launchAppId) ? launchAppId : null,
   platform: process.platform,
@@ -45,7 +51,11 @@ contextBridge.exposeInMainWorld('brightdesk', {
       return () => ipcRenderer.removeListener('brightdesk:dictation:v1:event', forward);
     }
   },
-  openFile: () => ipcRenderer.invoke('file:open'),
+  openFile: () => openFrom('file:open'),
+  onFileWaiting: tell => ipcRenderer.on('file:waiting', () => tell()),
+  isFileWaiting: () => ipcRenderer.invoke('file:is-waiting'),
+  openWaitingFile: () => openFrom('file:open-waiting'),
+  forgetWaitingFile: () => ipcRenderer.invoke('file:forget-waiting'),
   // Imported templates. The window refers to them only by id; it never sees where they are kept.
   templates: Object.freeze({
     list: () => ipcRenderer.invoke('templates:list'),
@@ -56,7 +66,7 @@ contextBridge.exposeInMainWorld('brightdesk', {
     remove: id => ipcRenderer.invoke('templates:remove', String(id)),
     findOnline: () => ipcRenderer.invoke('templates:find-online')
   }),
-  unlockFile: password => ipcRenderer.invoke('file:unlock', password),
+  unlockFile: password => openFrom('file:unlock', password),
   listScreens: () => ipcRenderer.invoke('screen:sources'),
   chooseScreen: id => window.navigator?.userActivation?.isActive === true
     ? ipcRenderer.invoke('screen:choose', id)
