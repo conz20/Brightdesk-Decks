@@ -86,7 +86,7 @@ test('the second copy leaves at once and keeps no file', () => {
 test('the window cannot name a file, and the open presentation is put aside before another opens', () => {
   const main = read('src/main.js');
   assert.match(main, /ipcMain\.handle\('file:open-waiting', event => \{\n  if \(!senderIsMain\(event\)\)/);
-  assert.match(read('src/preload.js'), /openWaitingFile: \(\) => openFrom\('file:open-waiting'\)/);
+  assert.match(read('src/preload.js'), /openWaitingFile: \(\) => ipcRenderer\.invoke\('file:open-waiting'\)/);
   const area = read('src/frame/file-area.js');
   const open = area.slice(area.indexOf('const openFile = async choose'), area.indexOf('const exportOne'));
   assert.ok(open.indexOf('const before = own.read()') < open.indexOf('await own.open(choose)'));

@@ -105,7 +105,7 @@ Branch `fix/rust-failure-fallback-2026-12-30`, made from main at `0fcb4a31b3cf1b
 
 Branch `feat/open-from-computer-2027-01-01`, made from main at `036196db1c2533beb6cfb048cfc940762a90a8f7`. Tested at `5d3b563e54cffb5c2ea472c196a3ed85356ce14b`.
 
-- **What it does:** a presentation can be opened by double-clicking it or with "Open with", also while Decks is open. The work that was open is put aside first and stays in Recent. A damaged file used to show the words of the zip reader; it now gives a plain reason that every language has. Nothing is requested online for this.
+- **What it does:** a presentation can be opened by double-clicking it or with "Open with", also while Decks is open. The work that was open is put aside first and stays in Recent. A damaged file gives the plain reason from pull request 237. Nothing is requested online for this.
 - **Commands and results (Linux, Ubuntu 24.04.5 container, x86_64, Node.js 26.15.1, Electron 45.8.2):**
   - `npm test` with a virtual screen — 882 tests: 873 passed, 0 failed, 9 skipped.
   - `node scripts/verify-open-file.js <installed program>` — passed with the installed `.deb` and with the AppImage: one file, a second one while Decks runs, and a damaged one. Sheets and Decks were installed side by side.

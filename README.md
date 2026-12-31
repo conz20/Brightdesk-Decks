@@ -63,6 +63,7 @@ The Decks window, with its ribbon, menus, panes, bottom bar and File area, can b
 - `src/language-catalogue.json` lists 102 languages: the ones offered by [Microsoft 365 Apps](https://learn.microsoft.com/en-us/microsoft-365-apps/deploy/overview-deploying-languages-microsoft-365-apps) (all 95) and by [Google](https://support.google.com/accounts/answer/32047?hl=en) ([Docs](https://support.google.com/docs/answer/187189?hl=en)), plus Burmese and Khmer, which Brightdesk already had, with the writing systems a font needs for each. Menus are shown in 59 of them so far (56 translated, such as Portuguese (Portugal) using the Brazilian wording, and 3 kinds of English); the other 43 show English menus until their translations are added. The catalogue marks each translated menu as machine-made and not yet checked by a native speaker. `src/language-detection.js` makes the choices and is tested in `tests/language-detection.test.js` and, in the real window, `tests/language-detection.e2e.test.js`.
 - Slides, notes, comments and file names stay as you typed them. A word on a slide such as "Layout" also stays the same when a menu or pane lists it.
 - Command search finds a command by its name in the chosen language and by its English name. Keyboard shortcuts are the same in every language.
+- When a file cannot be opened, a plain reason is shown in the chosen language, such as that the file is damaged or incomplete.
 - Each button's tip shows its keyboard shortcut once. Tips that already named their keys used to show them twice (`tests/shortcut-tips-once.test.js`).
 - **Not yet read by native speakers.** The translations were written by an AI assistant. Corrections are welcome.
 - Messages are translated too: the notes at the bottom of the window, update messages and the questions and notes Decks shows in a small window, such as "Export failed". A name inside a message, such as a presentation, a colour or an error from the computer, stays as it was written.
@@ -436,8 +437,6 @@ The Windows, macOS and Linux installers use the icon files in `installer/icons/`
 `src/open-from-computer.js` lists the kinds of file Brightdesk Decks offers to open, and keeps the file that was asked for until the window is ready. Windows and Linux name the file when the program starts; macOS sends it to the program. While Brightdesk Decks is open, a second file goes to the open window. The window is told only that a file is waiting, so it cannot ask for a file by name.
 
 The installers offer Brightdesk Decks under Open with and never take a kind of file away from another program: `installer/file-types.nsh` does this on Windows, and `electron-builder.app.config.js` on macOS and Linux. This was tried on Linux with the program started from source. The finished installers still need to be tried on Windows, macOS and Linux.
-
-When a file cannot be opened, `src/file-problem.js` gives the reason in a plain sentence that every language has. The technical reason goes to the log only.
 
 ### Recent work
 

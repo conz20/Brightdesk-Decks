@@ -9,7 +9,6 @@ const { keepOfficialLanguageCopy } = require('./language-pack-store');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
 const { keepRecentWork, openOnlyOnce } = require('./recent-work');
 const { createWaitingFile } = require('./open-from-computer');
-const { fileProblem } = require('./file-problem');
 
 blockSpellCheckDownloads(app);
 if (process.platform !== 'darwin') placeDictionaries(app.getPath('userData'));
@@ -23,6 +22,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension } = require('./file-service');
+const { fileProblem } = require('./file-problem');
 const { writeFileSafely } = require('./safe-save');
 const { BUILTIN_LANGUAGES, validateLanguagePack, validateWindowWords, getBuiltinLanguage } = require('./language-service');
 const { readComputerLanguages, languageCatalogue } = require('./computer-language');
