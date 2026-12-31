@@ -235,6 +235,8 @@
   "Reading view": "Vista de lectura",
   "Ruler": "Regla",
   "Smart guides": "Guías inteligentes",
+  "Dark slides while editing": "Diapositivas oscuras al editar",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "En modo oscuro, las diapositivas claras se ven oscuras en pantalla mientras edita. Los archivos, la impresión y la presentación conservan sus colores",
   "Master": "Patrón",
   "Slide master": "Patrón de diapositivas",
   "Slide and zoom": "Diapositiva y zoom",
@@ -520,6 +522,7 @@
   "Printing now": "Imprimiendo ahora",
   "Paused": "En pausa",
   "Offline": "Sin conexión",
+  "Not found": "No encontrada",
   "Add a printer…": "Agregar una impresora…",
   "Opens the printer settings of this computer": "Abre la configuración de impresoras de este equipo",
   "Custom margins": "Márgenes personalizados",
@@ -1660,5 +1663,8 @@
   "Menus, spelling, dictation and the typing font are set from this computer’s language and region. Change any of them and your choice is kept.": "Los menús, la ortografía, el dictado y la fuente de escritura se ajustan según el idioma y la región de este equipo. Si cambias alguno, se mantiene tu elección.",
   "Menus are shown in English because there is no translation for {name} yet.": "Los menús se muestran en inglés porque aún no hay traducción para {name}.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "El dictado en {name} aún no está disponible sin conexión. El dictado sigue escribiendo en inglés.",
-  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "En la lista de fuentes hay fuentes gratuitas para {name}, por ejemplo {name2}. Una fuente solo se descarga cuando la eliges."
+  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "En la lista de fuentes hay fuentes gratuitas para {name}, por ejemplo {name2}. Una fuente solo se descarga cuando la eliges.",
+  "Collapse the ribbon": "Contraer la cinta de opciones",
+  "Always show the ribbon": "Mostrar siempre la cinta de opciones",
+  "Formatting for the selected text": "Formato del texto seleccionado"
 }

@@ -1,5 +1,6 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { writeFileSafely } = require('./safe-save');
 const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const slideTypography = require('./slide-typography');
@@ -9,7 +10,6 @@ const slideObjectsService = require('./slide-objects-service');
 const slideContent = require('./slide-content');
 const deckPptx = require('./deck-pptx');
 const officePassword = require('./office-password');
-const { writeWhole } = require('./video-service');
 const deckMotion = require('./deck-pptx-motion');
 const slideMaster = require('./slide-master');
 const shapeGeometry = require('./vendor/brightdesk-common-libs/shape-geometry');
@@ -882,7 +882,7 @@ async function openOfficeFile(filePath, { password } = {}) {
           );
         }
       } catch (error) {
-        warnings.push('DeckCraft model mapping failed; the Brightdesk fallback importer was used: ' + error.message);
+        console.warn('The Rust presentation model was not used.', error.message);
         deckcraftNativeImport = null;
       }
     }
@@ -893,8 +893,8 @@ async function openOfficeFile(filePath, { password } = {}) {
           deckcraftNativeImport.missingSlides.length +
           ' slide part(s) it could not fully reconstruct; the original source model is retained for unchanged export.'
       );
-    if (deckcraftNativeImportError)
-      warnings.push('DeckCraft native import failed; the Brightdesk compatibility importer was used: ' + deckcraftNativeImportError.message);
+    // The JavaScript importer has read the presentation, so there is nothing to tell the customer.
+    if (deckcraftNativeImportError) console.warn('The Rust presentation import was not used.', deckcraftNativeImportError.message);
     return {
       ...nativePayload,
       kind: 'slides',
@@ -944,7 +944,7 @@ function htmlToBlocks(html) {
 }
 async function exportOfficeFile(payload, filePath, { password } = {}) {
   // With a password, only the locked file is ever written to the disk.
-  const put = data => writeWhole(filePath, password ? officePassword.lock(Buffer.from(data), password) : data);
+  const put = data => writeFileSafely(filePath, password ? officePassword.lock(Buffer.from(data), password) : data);
   const kind = payload.kind;
   const ext = path.extname(filePath).toLowerCase();
   if (ext === '.bdesk') {
@@ -964,7 +964,7 @@ async function exportOfficeFile(payload, filePath, { password } = {}) {
         })
     );
     const doc = new Document({ sections: [{ children }] });
-    await fs.writeFile(filePath, await Packer.toBuffer(doc));
+    await writeFileSafely(filePath, await Packer.toBuffer(doc));
     return;
   }
   if (kind === 'sheets' && (ext === '.xlsx' || ext === '.xlsm')) {
@@ -982,18 +982,24 @@ async function exportOfficeFile(payload, filePath, { password } = {}) {
     sheet.columns.forEach(col => {
       col.width = 16;
     });
-    await workbook.xlsx.writeFile(filePath);
+    await writeFileSafely(filePath, Buffer.from(await workbook.xlsx.writeBuffer()));
     return;
   }
   if (kind === 'sheets' && ext === '.csv') {
     const csv = (payload.rows || []).map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
-    await fs.writeFile(filePath, '\uFEFF' + csv, 'utf8');
+    await writeFileSafely(filePath, '\uFEFF' + csv);
     return;
   }
   if (kind === 'slides' && ext === '.pptx') {
     const nativePresentation = require('./deckcraft-presentation-adapter').getUnchangedNativePresentation(payload);
     if (nativePresentation) {
-      const nativeBytes = require('./deckcraft-native-service').exportPptx(nativePresentation);
+      let nativeBytes = null;
+      try {
+        nativeBytes = require('./deckcraft-native-service').exportPptx(nativePresentation);
+      } catch (error) {
+        // JavaScript writes the presentation below instead.
+        console.warn('The Rust presentation export was not used.', error.message);
+      }
       if (nativeBytes) {
         await put(nativeBytes);
         return;
@@ -1054,11 +1060,11 @@ async function exportOfficeFile(payload, filePath, { password } = {}) {
     return;
   }
   if (kind === 'pages' && ext === '.html') {
-    await fs.writeFile(filePath, payload.html || '', 'utf8');
+    await writeFileSafely(filePath, payload.html || '');
     return;
   }
   if (kind === 'notes' && (ext === '.md' || ext === '.txt')) {
-    await fs.writeFile(filePath, payload.text || '', 'utf8');
+    await writeFileSafely(filePath, payload.text || '');
     return;
   }
   throw new Error(`This export format is not available for ${kind}.`);

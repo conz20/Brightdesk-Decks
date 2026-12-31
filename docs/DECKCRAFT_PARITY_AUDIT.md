@@ -129,7 +129,7 @@ A feature is not complete because a button or mock-up exists. Each milestone nee
 - File-format fixtures covering import/export and unsupported-content warnings.
 - Genuine screenshots from the running desktop build at desktop sizes, in light and dark themes where supported.
 - Accessibility checks for keyboard-only use, focus visibility, names/roles, contrast and reduced motion.
-- Exact Node.js 26.14.0 test execution and all required repository CI checks.
+- Exact Node.js 26.15.1 test execution and all required repository CI checks.
 - Native Windows, macOS and Linux installer checks before claiming platform acceptance.
 - README updates in the same change, with planned, implemented and verified features clearly separated.
 

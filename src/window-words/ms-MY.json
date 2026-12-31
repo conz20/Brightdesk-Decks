@@ -235,6 +235,8 @@
   "Reading view": "Paparan bacaan",
   "Ruler": "Pembaris",
   "Smart guides": "Panduan pintar",
+  "Dark slides while editing": "Slaid gelap semasa mengedit",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "Dalam mod gelap, slaid cerah dipaparkan gelap pada skrin semasa anda mengedit. Fail, cetakan dan tayangan slaid mengekalkan warnanya",
   "Master": "Induk",
   "Slide master": "Induk slaid",
   "Slide and zoom": "Slaid dan zum",
@@ -520,6 +522,7 @@
   "Printing now": "Sedang mencetak",
   "Paused": "Dijeda",
   "Offline": "Luar talian",
+  "Not found": "Tidak ditemui",
   "Add a printer…": "Tambah pencetak…",
   "Opens the printer settings of this computer": "Membuka tetapan pencetak komputer ini",
   "Custom margins": "Jidar tersuai",
@@ -1660,5 +1663,8 @@
   "Menus, spelling, dictation and the typing font are set from this computer’s language and region. Change any of them and your choice is kept.": "Menu, ejaan, imlak dan fon taipan ditetapkan mengikut bahasa dan rantau komputer ini. Jika anda menukar mana-mana satu, pilihan anda dikekalkan.",
   "Menus are shown in English because there is no translation for {name} yet.": "Menu dipaparkan dalam bahasa Inggeris kerana belum ada terjemahan untuk {name}.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Imlak dalam {name} belum tersedia di luar talian. Imlak masih menaip bahasa Inggeris.",
-  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Fon percuma untuk {name} ada dalam senarai fon, contohnya {name2}. Fon hanya dimuat turun apabila anda memilihnya."
+  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Fon percuma untuk {name} ada dalam senarai fon, contohnya {name2}. Fon hanya dimuat turun apabila anda memilihnya.",
+  "Collapse the ribbon": "Runtuhkan reben",
+  "Always show the ribbon": "Sentiasa tunjukkan reben",
+  "Formatting for the selected text": "Pemformatan untuk teks yang dipilih"
 }

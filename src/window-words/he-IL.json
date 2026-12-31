@@ -235,6 +235,8 @@
   "Reading view": "תצוגת קריאה",
   "Ruler": "סרגל",
   "Smart guides": "קווים מנחים חכמים",
+  "Dark slides while editing": "שקופיות כהות בזמן עריכה",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "במצב כהה, שקופיות בהירות מוצגות כהות על המסך בזמן העריכה. קבצים, הדפסה ומצגת השקופיות שומרים על הצבעים שלהם",
   "Master": "תבנית אב",
   "Slide master": "תבנית בסיס לשקופיות",
   "Slide and zoom": "החלקה וזום",
@@ -520,6 +522,7 @@
   "Printing now": "מדפיס כעת",
   "Paused": "מושהה",
   "Offline": "לא מקוון",
+  "Not found": "לא נמצאה",
   "Add a printer…": "הוספת מדפסת…",
   "Opens the printer settings of this computer": "פותח את הגדרות המדפסת של מחשב זה",
   "Custom margins": "שוליים מותאמים אישית",
@@ -1660,5 +1663,8 @@
   "Menus, spelling, dictation and the typing font are set from this computer’s language and region. Change any of them and your choice is kept.": "התפריטים, בדיקת האיות, ההכתבה וגופן ההקלדה נקבעים לפי השפה והאזור של המחשב הזה. אם תשנו אחד מהם, הבחירה שלכם תישמר.",
   "Menus are shown in English because there is no translation for {name} yet.": "התפריטים מוצגים באנגלית כי עדיין אין תרגום ל{name}.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "הכתבה ב{name} עדיין אינה זמינה במצב לא מקוון. ההכתבה ממשיכה לכתוב באנגלית.",
-  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "ברשימת הגופנים יש גופנים חינמיים ל{name}, למשל {name2}. גופן מורד רק כשבוחרים בו."
+  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "ברשימת הגופנים יש גופנים חינמיים ל{name}, למשל {name2}. גופן מורד רק כשבוחרים בו.",
+  "Collapse the ribbon": "כווץ את רצועת הכלים",
+  "Always show the ribbon": "הצג תמיד את רצועת הכלים",
+  "Formatting for the selected text": "עיצוב הטקסט שנבחר"
 }

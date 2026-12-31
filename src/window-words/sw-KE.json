@@ -235,6 +235,8 @@
   "Reading view": "Mwonekano wa kusoma",
   "Ruler": "Rula",
   "Smart guides": "Miongozo mahiri",
+  "Dark slides while editing": "Slaidi nyeusi wakati wa kuhariri",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "Katika hali nyeusi, slaidi angavu huonyeshwa nyeusi kwenye skrini unapohariri. Faili, uchapishaji na onyesho la slaidi huhifadhi rangi zao",
   "Master": "Kiolezo kikuu",
   "Slide master": "Slaidi kuu",
   "Slide and zoom": "Sogeza na ukuze",
@@ -520,6 +522,7 @@
   "Printing now": "Inachapisha sasa",
   "Paused": "Imesitishwa",
   "Offline": "Nje ya mtandao",
+  "Not found": "Haijapatikana",
   "Add a printer…": "Ongeza printa…",
   "Opens the printer settings of this computer": "Hufungua mipangilio ya printa ya kompyuta hii",
   "Custom margins": "Pambizo maalum",
@@ -1660,5 +1663,8 @@
   "Menus, spelling, dictation and the typing font are set from this computer’s language and region. Change any of them and your choice is kept.": "Menyu, tahajia, imla na fonti ya kuandika huwekwa kulingana na lugha na eneo la kompyuta hii. Ukibadilisha chochote kati ya hivyo, chaguo lako huhifadhiwa.",
   "Menus are shown in English because there is no translation for {name} yet.": "Menyu zinaonyeshwa kwa Kiingereza kwa sababu bado hakuna tafsiri ya {name}.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Imla kwa {name} bado haipatikani nje ya mtandao. Imla bado huandika Kiingereza.",
-  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Fonti za bure za {name} ziko kwenye orodha ya fonti, kwa mfano {name2}. Fonti hupakuliwa tu unapoichagua."
+  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Fonti za bure za {name} ziko kwenye orodha ya fonti, kwa mfano {name2}. Fonti hupakuliwa tu unapoichagua.",
+  "Collapse the ribbon": "Kunja utepe",
+  "Always show the ribbon": "Onyesha utepe kila wakati",
+  "Formatting for the selected text": "Uumbizaji wa maandishi yaliyochaguliwa"
 }
