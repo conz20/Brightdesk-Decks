@@ -100,3 +100,14 @@ Branch `fix/rust-failure-fallback-2026-12-30`, made from main at `0fcb4a31b3cf1b
   - `node --test tests/deckcraft-failure.test.js` — 3 of 3 passed. Without the change, every one of them fails.
   - `npm test` — 805 tests: 796 passed, 0 failed, 9 skipped. The Rust engine was not built on this computer; its failure is simulated in the new tests.
 - **Windows and macOS:** outstanding until the installer checks on the pull request have run there.
+
+## Macros, 1 January 2027
+
+Branch `feat/macros`, made from main at `036196db1c2533beb6cfb048cfc940762a90a8f7`.
+
+- **What it does:** records what somebody does in Brightdesk Decks and does it again. The list is kept in this product's own storage on this computer. No request is made to record, keep or run a macro, and none is read from a file.
+- **Commands and results (Linux x86_64 container, Node.js 26.15.1, Electron from package-lock):**
+  - `node --test tests/macros.test.js`: all 9 passed.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/macros.e2e.test.js`: 1 of 1 passed. A real window with the network off records a macro with real typing and clicks and runs it again. No request was attempted.
+  - `npm test`: 877 tests: 867 passed, 0 failed, 10 skipped.
+- **Windows and macOS:** outstanding until the checks have run there.
