@@ -181,6 +181,11 @@ async function drive(window) {
   if (!blank) throw new Error("Decks did not offer a blank presentation");
   await clickAt(blank.x, blank.y);
   await wait(800);
+  // The font box joins the ribbon once the fonts of this computer are read, which takes longer the first time.
+  for (let tries = 0; tries < 120; tries += 1) {
+    if (await page(`Boolean(document.querySelector('.bd-font-menu[data-kind=font] [role=combobox]')?.checkVisibility())`)) break;
+    await wait(250);
+  }
   await click(".deck-canvas .slide-title");
   await typeWords("Hello world");
   await record("typed");
