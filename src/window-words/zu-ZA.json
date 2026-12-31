@@ -1665,5 +1665,6 @@
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Ukubhala ngezwi nge-{name} akukatholakali ngaphandle kwe-inthanethi okwamanje. Ukubhala ngezwi kusathayipha isiNgisi.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Amafonti amahhala e-{name} asohlwini lwamafonti, isibonelo {name2}. Ifonti ilandwa kuphela lapho uyikhetha.",
   "Collapse the ribbon": "Goqa iribhoni",
-  "Always show the ribbon": "Bonisa iribhoni njalo"
+  "Always show the ribbon": "Bonisa iribhoni njalo",
+  "Formatting for the selected text": "Ukufometha kombhalo okhethiwe"
 }
