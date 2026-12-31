@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "Uddelingsark ({count} dias pr. side)",
   "Handouts with lines for writing": "Uddelingsark med linjer til noter",
   "Frame slides": "Indram dias",
+  "Scale to fit paper": "Skalér til papirets størrelse",
   "Print slide numbers": "Udskriv diasnumre",
   "Makes a Word document you can change and print.": "Opretter et Word-dokument, som du kan redigere og udskrive.",
   "Locks a copy of the presentation, so only people with the password can open it.": "Låser en kopi af præsentationen, så kun personer med adgangskoden kan åbne den.",

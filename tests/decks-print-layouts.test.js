@@ -82,11 +82,17 @@ test('the outline prints the words of every slide', () => {
   assert.ok(words.includes('Words 7'));
 });
 
-test('a whole slide and its frame stays inside the part of the paper a home printer can reach', () => {
-  const { STYLES } = require('../src/decks-print-layouts');
-  const [, edge] = STYLES.match(/\.deck-paper\.is-full \{[^}]*padding: ([\d.]+)mm;/);
+test('a slide scaled to fit stays inside the part of the paper a home printer can reach', () => {
+  const [, edge] = layouts.STYLES.match(/\.deck-paper\.is-fitted \{ padding: ([\d.]+)mm;/);
   // Usual printers leave up to 6.35 mm (a quarter of an inch) empty at an edge.
   assert.ok(Number(edge) >= 6.35, `${edge} mm`);
   // The padding must be inside the page, or every slide would need a second one.
-  assert.match(STYLES, /\.deck-paper \{ box-sizing: border-box;/);
+  assert.match(layouts.STYLES, /\.deck-paper \{ box-sizing: border-box;/);
+});
+
+test('slides are scaled to fit unless the choice is taken away, and then they fill the width of the paper', () => {
+  assert.equal(layouts.options.find(option => option.id === 'fit').on, true);
+  assert.equal(build('full', ['fit'])[0].className, 'deck-paper is-full is-fitted');
+  assert.equal(build('full')[0].className, 'deck-paper is-full');
+  assert.doesNotMatch(layouts.STYLES, /\.is-full \{[^}]*padding/);
 });

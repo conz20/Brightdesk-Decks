@@ -53,6 +53,7 @@
   ];
   const options = [
     { id: 'frame', caption: 'Frame slides', on: true },
+    { id: 'fit', caption: 'Scale to fit paper', on: true },
     { id: 'numbers', caption: 'Print slide numbers', on: true }
   ];
   const find = id => list.find(layout => layout.id === id);
@@ -63,7 +64,7 @@
     return pages;
   }
 
-  // Most home printers cannot reach the last few millimetres of the paper, so a whole slide and its frame stay inside them.
+  // Most home printers cannot reach the last few millimetres of the paper, so a slide scaled to fit stays inside them.
   const EDGE = '6.4mm';
   const STYLES = `
 @media print {
@@ -71,7 +72,8 @@
 #bd-print .deck-paper:last-child { break-after: auto; }
 #bd-print .deck-paper .slide-stage { width: 100%; height: auto; aspect-ratio: 16 / 9; break-after: auto; page: auto; }
 #bd-print .deck-paper.is-framed .slide-stage { outline: 1px solid #55555c; outline-offset: -1px; }
-#bd-print .deck-paper.is-full { justify-content: center; padding: ${EDGE}; }
+#bd-print .deck-paper.is-full { justify-content: center; }
+#bd-print .deck-paper.is-fitted { padding: ${EDGE}; }
 #bd-print .deck-notes { flex: 1; min-height: 0; margin: 22px 4px 0; overflow: hidden; font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
 #bd-print .deck-number { color: #55555c; font-size: 12px; text-align: right; }
 #bd-print .deck-grid { display: grid; flex: 1; align-items: center; gap: 10px 26px; min-height: 0; }
@@ -90,7 +92,8 @@
     const layout = find(id);
     const framed = chosen.includes('frame') ? ' is-framed' : '';
     const number = text => (chosen.includes('numbers') ? [make('div', { className: 'deck-number', text: String(text) })] : []);
-    if (id === 'full') return slides.map((_, index) => make('section', { className: `deck-paper is-full${framed}` }, [drawSlide(index)]));
+    const fitted = chosen.includes('fit') ? ' is-fitted' : '';
+    if (id === 'full') return slides.map((_, index) => make('section', { className: `deck-paper is-full${fitted}${framed}` }, [drawSlide(index)]));
     if (id === 'notes')
       return slides.map((slide, index) =>
         make('section', { className: `deck-paper${framed}` }, [

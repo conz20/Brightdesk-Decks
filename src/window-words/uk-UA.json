@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "Роздатковий матеріал (слайдів на сторінку: {count})",
   "Handouts with lines for writing": "Роздатковий матеріал із лініями для записів",
   "Frame slides": "Обрамити слайди",
+  "Scale to fit paper": "Масштабувати за розміром паперу",
   "Print slide numbers": "Друкувати номери слайдів",
   "Makes a Word document you can change and print.": "Створює документ Word, який можна змінювати й друкувати.",
   "Locks a copy of the presentation, so only people with the password can open it.": "Блокує копію презентації, щоб її могли відкрити лише люди, які знають пароль.",

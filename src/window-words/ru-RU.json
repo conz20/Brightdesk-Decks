@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "Раздатка ({count} на странице)",
   "Handouts with lines for writing": "Раздатка со строками",
   "Frame slides": "Обрамить слайды",
+  "Scale to fit paper": "Вписать в размер бумаги",
   "Print slide numbers": "Печатать номера слайдов",
   "Makes a Word document you can change and print.": "Создаёт документ Word, который можно изменить и напечатать.",
   "Locks a copy of the presentation, so only people with the password can open it.": "Защищает копию презентации: открыть её смогут только те, кто знает пароль.",

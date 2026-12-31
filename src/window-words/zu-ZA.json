@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "Amaphepha okwabiwa (izilayidi ezingu-{count} ekhasini)",
   "Handouts with lines for writing": "Amaphepha okwabiwa anemigqa yokubhala",
   "Frame slides": "Izilayidi ezinohlaka",
+  "Scale to fit paper": "Shintsha usayizi ulingane nephepha",
   "Print slide numbers": "Phrinta izinombolo zezilayidi",
   "Makes a Word document you can change and print.": "Yenza idokhumenti ye-Word ongayishintsha futhi uyiphrinte.",
   "Locks a copy of the presentation, so only people with the password can open it.": "Ikhiya ikhophi yesethulo, ukuze kuphela abantu abanephasiwedi bakwazi ukuyivula.",

@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "Utdelingsark ({count} lysbilder per side)",
   "Handouts with lines for writing": "Utdelingsark med linjer for notater",
   "Frame slides": "Ramme rundt lysbilder",
+  "Scale to fit paper": "Skaler til papirstørrelsen",
   "Print slide numbers": "Skriv ut lysbildenumre",
   "Makes a Word document you can change and print.": "Lager et Word-dokument du kan endre og skrive ut.",
   "Locks a copy of the presentation, so only people with the password can open it.": "Låser en kopi av presentasjonen, slik at bare personer med passordet kan åpne den.",
