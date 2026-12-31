@@ -150,11 +150,30 @@ test('putting the windows back without having answered them changes nothing', ()
   assert.equal(main.electron.dialog.showSaveDialog, main.own.save);
 });
 
-test('the installed check saves every slide as a picture and imports a template with its Import button, and lists only video as not run', () => {
-  const check = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'verify-installed-acceptance.js'), 'utf8');
-  assert.match(check, /cases\.check\('OF-004 slides as pictures'/);
-  assert.match(check, /cases\.check\('OF-004 Import button'/);
-  assert.match(check, /id: 'OF-004 video'/);
-  assert.doesNotMatch(check, /id: 'OF-004 Import button and video'/);
-  assert.doesNotMatch(check, /id: 'OF-004 Import button, pictures and video'/);
+// The PowerPoint template the check imports through the Open window, written the same way, must pass Decks' own import
+// checks and keep its words; otherwise "OF-004 template import through the Open window" would wait for a template that
+// never appears.
+test('a PowerPoint file written like the check writes it is kept as a template with its words', async () => {
+  const { exportOfficeFile, openOfficeFile } = require('../src/file-service');
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'decks-template-import-'));
+  try {
+    const file = path.join(folder, 'Pitch template zz1.pptx');
+    await exportOfficeFile({ kind: 'slides', title: 'Pitch template zz1', slides: [{ title: 'Pitch zz1', body: 'Opening line zz1', notes: '' }] }, file);
+    const library = createTemplateLibrary({ root: path.join(folder, 'Templates'), families: ['slides'] });
+    const imported = await library.importFile(file);
+    assert.equal(imported.ok, true, imported.message);
+    assert.ok((await library.list()).some(item => item.id === imported.template.id));
+    assert.match(JSON.stringify((await openOfficeFile(file, {})).slides), /Opening line zz1/);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('the check runs the template import through the Open window and lists only pictures and video as not run', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'verify-installed-acceptance.js'), 'utf8');
+  assert.match(source, /cases\.check\('OF-004 template import through the Open window'/);
+  assert.doesNotMatch(source, /id: 'OF-004 Import button, pictures and video'/);
+  assert.match(source, /cases\.check\('OF-004 slides as pictures'/);
+  assert.match(source, /id: 'OF-004 video'/);
+  assert.doesNotMatch(source, /id: 'OF-004 pictures and video'/);
 });
