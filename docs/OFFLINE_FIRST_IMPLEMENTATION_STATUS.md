@@ -107,7 +107,7 @@ Branch `feat/open-from-computer-2027-01-01`, made from main at `036196db1c2533be
 
 - **What it does:** a presentation can be opened by double-clicking it or with "Open with", also while Decks is open. The work that was open is put aside first and stays in Recent. A damaged file gives the plain reason from pull request 237. Nothing is requested online for this.
 - **Commands and results (Linux, Ubuntu 24.04.5 container, x86_64, Node.js 26.15.1, Electron 45.8.2):**
-  - `npm test` with a virtual screen — 882 tests: 873 passed, 0 failed, 9 skipped.
+  - `npm test` with a virtual screen — 881 tests: 872 passed, 0 failed, 9 skipped.
   - `node scripts/verify-open-file.js <installed program>` — passed with the installed `.deb` and with the AppImage: one file, a second one while Decks runs, and a damaged one. Sheets and Decks were installed side by side.
   - `appstreamcli validate --no-net` — the details for Linux software centres are valid.
   - After `apt-get remove`, no menu entry, file type or program folder was left.
