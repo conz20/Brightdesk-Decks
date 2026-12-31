@@ -5,6 +5,7 @@
 //   - with the cursor between words, the font waits there and the words typed next take it;
 //   - with the cursor inside a word, that word takes the font;
 //   - once the cursor moves somewhere else, the waiting font is dropped;
+//   - bold and a larger size picked at the cursor wait there together;
 //   - the same in a text box, and a text box chosen but not typed in still changes as a whole.
 // Run by tests/font-at-cursor.e2e.test.js; it writes what it found to BRIGHTDESK_CURSOR_RESULT.
 
@@ -95,7 +96,10 @@ async function drive(window) {
       const letters = [];
       const walk = node => {
         if (node.nodeType === Node.TEXT_NODE) {
-          for (const letter of node.data) letters.push({ letter, font: family(node.parentElement) });
+          for (const letter of node.data) {
+            const look = getComputedStyle(node.parentElement);
+            letters.push({ letter, font: family(node.parentElement), bold: Number(look.fontWeight) >= 600, size: parseFloat(look.fontSize) });
+          }
           return;
         }
         for (const kid of node.childNodes) walk(kid);
@@ -199,6 +203,15 @@ async function drive(window) {
   await cursorTo(9);
   await typeWords("!");
   await record("moved away, typed");
+
+  // E. Bold (the title starts bold, so this turns it off) and a larger size, picked with the cursor at the end, wait there together.
+  await cursorTo(16);
+  await clickButton("Bold");
+  await cursorTo(16);
+  await clickButton("Larger text");
+  await cursorTo(16);
+  await typeWords(" now");
+  await record("bold off and larger at the end, typed");
 
   // D. A text box: the cursor between words works the same, and a text box chosen but not being
   // typed in still changes as a whole.
