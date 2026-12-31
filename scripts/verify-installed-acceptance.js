@@ -535,6 +535,48 @@ async function main() {
       }
     });
 
+
+    await cases.check('OF-004 slides as pictures', "Save every slide as a PNG picture through File > Export > Pictures of the slides and the folder the system's Open window chooses", async () => {
+      let main;
+      try {
+        main = await Page.open(page.mainPort, /./, 'node');
+      } catch (error) {
+        return { notRun: `The program's main process could not be reached with --inspect (${error.message}), so the system's Open window could not be answered.` };
+      }
+      const folder = path.join(work, `Pictures ${M}`);
+      fs.mkdirSync(folder, { recursive: true });
+      const slides = (await deck(page)).slides.length;
+      const asked = internet.asked.length;
+      const isPng = file => {
+        const bytes = fs.readFileSync(file);
+        return bytes.length > 1000 && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+      };
+      try {
+        await main.run(inMain(answerSystemWindows), { open: [folder] });
+        await openFilePage(page, 'export');
+        await pressContaining(page, '.bd-file-area', 'Pictures of the slides');
+        await until('the Save button', () => page.run(`() => {
+          const go = document.querySelector('.bd-file-area:not([hidden]) .bd-file-export .bd-print-go');
+          if (!go) return false;
+          go.click();
+          return true;
+        }`), 10);
+        const pictures = await until('a picture of every slide in the folder', () => {
+          const names = fs.readdirSync(folder).filter(name => name.endsWith('.png')).sort();
+          return names.length === slides && names.every(name => isPng(path.join(folder, name))) && names;
+        }, 60);
+        const windows = await main.run('() => globalThis.brightdeskTestWindows.asked');
+        if (windows.length !== 1 || windows[0].kind !== 'open' || windows[0].answered !== folder) throw new Error(`Decks asked for these windows: ${JSON.stringify(windows)}`);
+        const left = fs.readdirSync(folder).filter(name => !name.endsWith('.png'));
+        if (left.length) throw new Error(`Saving the pictures left other files behind: ${left.join(', ')}`);
+        if (!pictures.every((name, index) => name.includes(`slide ${String(index + 1).padStart(String(slides).length, '0')}`))) throw new Error(`The pictures are not named in slide order: ${pictures.join(', ')}`);
+        if (internet.asked.length !== asked) throw new Error(`Saving the pictures asked the internet for: ${JSON.stringify(internet.asked.slice(asked))}`);
+        return `in the installed program, File > Export > Pictures of the slides > Save opened the system's Open window ("${windows[0].title}"); answered with an empty folder, Decks wrote ${pictures.length} PNG pictures, one for each of the ${slides} slides and named in slide order (${pictures.map(name => `${name} ${fs.statSync(path.join(folder, name)).size} bytes`).join(', ')}), left nothing else in the folder and asked nothing of the internet. The window was answered inside the program's main process, reached with --inspect, because an unattended test cannot click it.`;
+      } finally {
+        await main.run(inMain(restoreSystemWindows)).catch(() => {});
+        main.close();
+      }
+    });
     await pause(8000);
     page.close();
     await cutPower(child);
@@ -741,7 +783,7 @@ async function main() {
 
     report.notRun = [
       { id: 'OF-003 microphone', reason: 'The test computers have no microphone; dictation was given one second of generated sound, so speech recognition itself was not verified.' },
-      { id: 'OF-004 Import button, pictures and video', reason: 'Importing a template through its Import button, and saving slides as pictures or a video, were not run. Saving a PowerPoint file and a PDF, and opening a PowerPoint file, through the system\'s Save and Open windows are covered by "OF-004 Save and Open windows".' },
+      { id: 'OF-004 Import button and video', reason: 'Importing a template through its Import button, and saving the slides as a video or an animated GIF, were not run. Saving every slide as a picture is covered by "OF-004 slides as pictures". Saving a PowerPoint file and a PDF, and opening a PowerPoint file, through the system\'s Save and Open windows are covered by "OF-004 Save and Open windows".' },
       { id: 'OF-007 language-resource download', reason: 'Brightdesk Decks offers no online language-resource download; its language packs are bundled.' },
       { id: 'OF-012 interrupted migration', reason: 'The move to the current slide model is done in memory and written by the next save; there is no separate migration write to interrupt.' }
     ];
