@@ -99,8 +99,7 @@ test('the installers offer Decks for the same files on all three systems and tak
   const types = FILE_TYPES.map(({ ext }) => ext);
   // These would make Decks the program for these files in Windows without asking.
   assert.equal(fileAssociations ?? win.fileAssociations ?? nsis.fileAssociations, undefined);
-  assert.deepEqual(linux.fileAssociations.map(({ ext }) => ext), types);
-  assert.ok(linux.fileAssociations.every(({ mimeType }) => mimeType));
+  assert.deepEqual(linux.fileAssociations.map(({ mimeType }) => mimeType), [...new Set(FILE_TYPES.map(({ mimeType }) => mimeType))]);
   assert.deepEqual(mac.fileAssociations.map(({ ext }) => ext), types);
   assert.ok(mac.fileAssociations.every(({ rank }) => rank === 'Alternate'));
 

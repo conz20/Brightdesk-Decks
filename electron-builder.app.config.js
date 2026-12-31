@@ -111,7 +111,8 @@ module.exports = {
     ...(macWindow ? { fpm: [`${path.join(__dirname, 'installer/linux', storeDetails)}=/usr/share/metainfo/${storeDetails}`] } : {})
   },
   linux: {
-    ...(fileTypes ? { fileAssociations: fileTypes } : {}),
+    // PPT and PPS are one kind of file on Linux, so it is named once.
+    ...(fileTypes ? { fileAssociations: fileTypes.filter(({ mimeType }, i) => fileTypes.findIndex(type => type.mimeType === mimeType) === i) } : {}),
     icon: 'installer/icons/linux',
     syncDesktopName: true,
     target: ['AppImage', 'deb'],
