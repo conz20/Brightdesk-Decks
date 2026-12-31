@@ -9,7 +9,9 @@
 //   OF-003 a presentation: slides, layouts, a theme, words and speaker notes, a picture from this computer, Find,
 //          the slide show, closing it (File > New) and opening it again from File > Home; dictation
 //   OF-004 a PowerPoint file kept as one of the customer's own templates is opened through File > New, turned into
-//          slides on this computer and found with Find
+//          slides on this computer and found with Find; the presentation is saved as a PowerPoint file and a PDF
+//          through File > Export and the system's Save window, and the PowerPoint file is opened again through
+//          File > Open and the system's Open window
 //   OF-005 a template import stopped before its final step, and a template rename stopped half way, leave the last
 //          complete template listed and opening; a new rename then works
 //   OF-007 the update check and an optional font download fail cleanly while work carries on and saves
@@ -78,6 +80,44 @@ function makePicture(seed, width = 64, height = 48) {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', header), chunk('IDAT', zlib.deflateSync(Buffer.concat(rows))), chunk('IEND', Buffer.alloc(0))]);
 }
 
+// Answers the system's Open and Save windows inside the program's main process, as a person would, with the files this
+// check chose. It runs there through Node's inspector (--inspect), so nothing in Brightdesk Decks is changed for the
+// test. Each chosen file answers one window, in order; any other window is cancelled. Every window asked for is noted,
+// so the check sees which windows Decks really opened.
+function answerSystemWindows(electron, chosen) {
+  const { dialog } = electron;
+  const store = (globalThis.brightdeskTestWindows ||= { own: { save: dialog.showSaveDialog, open: dialog.showOpenDialog } });
+  store.asked = [];
+  const queue = { save: [...(chosen?.save || [])], open: [...(chosen?.open || [])] };
+  const reply = kind => async (...given) => {
+    const options = given.length > 1 ? given[given.length - 1] || {} : given[0] || {};
+    const file = queue[kind].shift() || null;
+    store.asked.push({
+      kind,
+      title: String(options.title || ''),
+      defaultPath: String(options.defaultPath || ''),
+      extensions: (options.filters || []).flatMap(filter => filter.extensions || []),
+      answered: file
+    });
+    if (!file) return kind === 'save' ? { canceled: true } : { canceled: true, filePaths: [] };
+    return kind === 'save' ? { canceled: false, filePath: file } : { canceled: false, filePaths: [file] };
+  };
+  dialog.showSaveDialog = reply('save');
+  dialog.showOpenDialog = reply('open');
+  return true;
+}
+
+// Puts the program's own Open and Save windows back.
+function restoreSystemWindows(electron) {
+  const store = globalThis.brightdeskTestWindows;
+  if (!store) return false;
+  electron.dialog.showSaveDialog = store.own.save;
+  electron.dialog.showOpenDialog = store.own.open;
+  return true;
+}
+
+const inMain = action => `value => (${action})(process.mainModule.require('electron'), value)`;
+
 class Cases {
   constructor() {
     this.results = [];
@@ -108,7 +148,8 @@ class Cases {
 // Accepts the Terms when the program asks for them (Linux packages do on first launch) and opens the work window.
 async function openProduct(program, profile, internet) {
   const port = await freePort();
-  const child = start(program, profile, port, internet.port);
+  const mainPort = await freePort();
+  const child = start(program, profile, port, internet.port, [`--inspect=127.0.0.1:${mainPort}`]);
   const first = await Page.open(port, /(terms|index)\.html/i);
   if (/terms\.html/i.test(first.url)) {
     await until('the Terms', () =>
@@ -127,6 +168,7 @@ async function openProduct(program, profile, internet) {
   first.close();
   const page = await Page.open(port, /index\.html/i);
   page.port = port;
+  page.mainPort = mainPort;
   await until(
     'Brightdesk Decks to finish opening',
     () => page.run("() => document.readyState === 'complete' && window.BrightdeskFrame?.isStarted() && !!document.querySelector('.deck-canvas .slide-title') && typeof state === 'object'"),
@@ -418,7 +460,79 @@ async function main() {
       await openFilePage(page, 'home');
       await pressContaining(page, '.bd-file-area', words.name);
       await until('the earlier presentation to open again', async () => (await deck(page)).slides[1]?.title === words.second, 20);
-      return `"${path.basename(pptxFile)}" (made by Decks' PowerPoint writer) was kept as a template by Decks' own import code (safety check passed, virus scan: ${template.checks.virusScan}); in the installed program File > New listed it, Create turned it into ${opened.slides.length} slides with their words and speaker notes, and Find went to slide ${found}. Importing through the Import button and writing an exported file open the system's Open and Save windows, which an unattended test cannot answer, so those steps were not run.`;
+      return `"${path.basename(pptxFile)}" (made by Decks' PowerPoint writer) was kept as a template by Decks' own import code (safety check passed, virus scan: ${template.checks.virusScan}); in the installed program File > New listed it, Create turned it into ${opened.slides.length} slides with their words and speaker notes, and Find went to slide ${found}.`;
+    });
+
+    await cases.check('OF-004 Save and Open windows', 'Save the presentation as a PowerPoint file and a PDF through File > Export, then open the PowerPoint file again through File > Open', async () => {
+      let main;
+      try {
+        main = await Page.open(page.mainPort, /./, 'node');
+      } catch (error) {
+        return { notRun: `The program's main process could not be reached with --inspect (${error.message}), so the system's Save and Open windows could not be answered.` };
+      }
+      const { openOfficeFile } = require('../src/file-service');
+      const folder = path.join(work, `Saved ${M}`);
+      fs.mkdirSync(folder, { recursive: true });
+      const copy = path.join(folder, `Copy ${M}.pptx`);
+      const pdf = path.join(folder, `Copy ${M}.pdf`);
+      const before = await deck(page);
+      const asked = [];
+      const saveThrough = async (choice, file) => {
+        await main.run(inMain(answerSystemWindows), { save: [file] });
+        await openFilePage(page, 'export');
+        await pressContaining(page, '.bd-file-area', choice);
+        await until('the Save button', () => page.run(`() => {
+          const go = document.querySelector('.bd-file-area:not([hidden]) .bd-file-export .bd-print-go');
+          if (!go) return false;
+          go.click();
+          return true;
+        }`), 10);
+        await until(`the system's Save window for "${choice}"`, async () => (await main.run('() => globalThis.brightdeskTestWindows.asked.length')) > 0, 20);
+        asked.push(...(await main.run('() => globalThis.brightdeskTestWindows.asked')));
+      };
+      try {
+        // A PowerPoint file, written by Decks through the Save window and read back by Decks' own reader.
+        await saveThrough('PowerPoint file', copy);
+        const back = await until('the saved PowerPoint file to be complete', async () => {
+          try {
+            return await openOfficeFile(copy, {});
+          } catch {
+            return false;
+          }
+        }, 30);
+        const words1 = JSON.stringify(back.slides);
+        if (back.slides.length !== before.slides.length || ![words.title, words.second, words.body, words.notes].every(word => words1.includes(word))) throw new Error(`The saved PowerPoint file lost slides or words: ${words1.slice(0, 400)}`);
+        // A PDF, written by Decks through the Save window.
+        await saveThrough('PDF document', pdf);
+        const printed = await until('the saved PDF to be complete', () => {
+          if (!fs.existsSync(pdf)) return false;
+          const bytes = fs.readFileSync(pdf);
+          return bytes.subarray(0, 5).toString('latin1') === '%PDF-' && bytes.subarray(-1024).toString('latin1').includes('%%EOF') && bytes;
+        }, 30);
+        // The PowerPoint file opened again through File > Open > This computer and the Open window.
+        await main.run(inMain(answerSystemWindows), { open: [copy] });
+        await openFilePage(page, 'open');
+        await pressContaining(page, '.bd-file-area', 'This computer');
+        const reopened = await until('the PowerPoint file to open', async () => {
+          const now = await deck(page);
+          return now.slides.length === before.slides.length && now.slides[0].title === words.title && now.slides[1]?.title === words.second && now;
+        }, 30);
+        asked.push(...(await main.run('() => globalThis.brightdeskTestWindows.asked')));
+        if (!JSON.stringify(reopened).includes(words.notes)) throw new Error('The opened PowerPoint file lost its speaker notes.');
+        const found = await find(page, words.body);
+        if (!found) throw new Error('Find did not locate words of the opened PowerPoint file.');
+        const order = asked.map(item => `${item.kind}:${item.answered && path.basename(item.answered)}`).join(', ');
+        if (order !== `save:${path.basename(copy)}, save:${path.basename(pdf)}, open:${path.basename(copy)}`) throw new Error(`Decks asked for other windows than expected: ${order}`);
+        if (!asked[0].extensions.includes('pptx') || !asked[1].extensions.includes('pdf')) throw new Error(`The Save windows offered other file types: ${JSON.stringify(asked)}`);
+        // Back to the presentation of OF-003, from File > Home; the opened copy is put aside in its place.
+        await openFilePage(page, 'home');
+        await pressContaining(page, '.bd-file-area', words.name);
+        await until('the earlier presentation to open again', async () => (await deck(page)).slides[1]?.title === words.second && (await page.run('id => !!window.BrightdeskDeckTools.pictureAt(id)', pictureId)), 20);
+        return `in the installed program, File > Export > PowerPoint file > Save opened the system's Save window (file types: ${asked[0].extensions.join(', ')}; suggested "${asked[0].defaultPath}"); the test answered it with "${path.basename(copy)}" in a folder of its own, and Decks wrote a PowerPoint file that Decks' reader opened with all ${back.slides.length} slides, their words and speaker notes. File > Export > PDF document > Save wrote a complete PDF of ${printed.length} bytes the same way. File > Open > This computer opened the system's Open window; answered with the saved PowerPoint file, Decks showed its ${reopened.slides.length} slides with their notes and Find went to slide ${found}. The windows were answered inside the program's main process, reached with --inspect, because an unattended test cannot click them.`;
+      } finally {
+        await main.run(inMain(restoreSystemWindows)).catch(() => {});
+        main.close();
+      }
     });
 
     await pause(8000);
@@ -501,19 +615,30 @@ async function main() {
       return `${fonts.bundled} bundled font families, ${fonts.family} read (${fonts.bytes} bytes); language pack ${languages.code} of ${languages.offered} installed and chosen for proofing (${JSON.stringify(languages.proofing)}); a language that is not provided gave only its own message ("${languages.missing.slice(0, 120)}")`;
     });
 
-    await cases.check('OF-011 spelling', 'Spelling with an installed dictionary works offline', async () => {
-      const proofing = await page.run(`async () => {
-        const dictionaries = await window.brightdesk.listDictionaries();
-        const locale = (dictionaries.find(item => /^en/i.test(item.locale)) || dictionaries[0])?.locale;
-        const checked = locale ? await window.brightdesk.checkSpelling({ locale, text: 'This sentense has a mistake' }) : null;
-        return { dictionaries: dictionaries.length, locale, checked: JSON.stringify(checked).slice(0, 300) };
+    await cases.check('OF-011 spelling', 'A wrong word in a text box gets corrections offline', async () => {
+      const set = await page.run("() => window.brightdesk.setProofingLanguage('en-AU')");
+      await page.run(`() => {
+        const box = document.createElement('textarea');
+        box.id = 'spelling-box';
+        box.style.cssText = 'position:fixed;left:200px;top:300px;width:600px;height:60px;z-index:2147483647;font:30px sans-serif;padding:0;border:0';
+        (document.querySelector('dialog[open]') || document.body).append(box);
       }`);
-      if (!proofing.dictionaries) {
-        if (process.platform === 'darwin') return { notRun: 'macOS uses its own spell checker, which this check cannot read; no Brightdesk dictionary is installed.' };
-        return { gap: 'No spelling dictionary comes with this build, and the built-in checker cannot download one (that download is blocked on purpose), so misspelt words are not marked on this system. Known gap.' };
+      let choices = [];
+      // The checker of Windows starts with the first word, so type again until it answers.
+      for (let i = 0; i < 12 && choices.length < 4; i += 1) {
+        await page.run("() => { const box = document.getElementById('spelling-box'); document.querySelector('.bd-spelling-menu')?.hidePopover(); box.value = ''; box.focus(); }");
+        for (const key of 'recieved here ') {
+          await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key, text: key });
+          await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key });
+        }
+        await new Promise(done => setTimeout(done, 1000));
+        for (const type of ['mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type, x: 240, y: 318, button: 'right', clickCount: 1 });
+        await new Promise(done => setTimeout(done, 500));
+        choices = await page.run("() => [...document.querySelectorAll('.bd-spelling-menu button')].map(button => button.textContent)");
       }
-      if (!/sentense/.test(proofing.checked)) throw new Error(`Spelling: ${JSON.stringify(proofing)}`);
-      return `${proofing.dictionaries} dictionaries; ${proofing.locale} marked the misspelt word`;
+      await page.run("() => { document.querySelector('.bd-spelling-menu')?.hidePopover(); document.getElementById('spelling-box').remove(); }");
+      if (!choices.includes('received')) throw new Error(`Spelling: ${JSON.stringify({ set, choices })}`);
+      return `"recieved" was found wrong and "received" was offered (${set.code || 'the checker of macOS'})`;
     });
 
     await cases.check('OF-007', 'The update check and a font download fail cleanly offline while work goes on and saves', async () => {
@@ -616,7 +741,7 @@ async function main() {
 
     report.notRun = [
       { id: 'OF-003 microphone', reason: 'The test computers have no microphone; dictation was given one second of generated sound, so speech recognition itself was not verified.' },
-      { id: 'OF-004 Import button and export file', reason: 'Importing through the Import button, and writing a PowerPoint, PDF, picture or video file, open the system Open and Save windows, which an unattended test cannot answer. The template was kept with Decks\' own import code instead.' },
+      { id: 'OF-004 Import button, pictures and video', reason: 'Importing a template through its Import button, and saving slides as pictures or a video, were not run. Saving a PowerPoint file and a PDF, and opening a PowerPoint file, through the system\'s Save and Open windows are covered by "OF-004 Save and Open windows".' },
       { id: 'OF-007 language-resource download', reason: 'Brightdesk Decks offers no online language-resource download; its language packs are bundled.' },
       { id: 'OF-012 interrupted migration', reason: 'The move to the current slide model is done in memory and written by the next save; there is no separate migration write to interrupt.' }
     ];
@@ -643,7 +768,7 @@ async function main() {
   console.log(`No offline acceptance case failed on ${label} (${report.platform}).${open.length ? ` Not passed and recorded as such: ${open.join(', ')}.` : ''}`);
 }
 
-module.exports = { findWords, makePicture, openProduct };
+module.exports = { answerSystemWindows, findWords, makePicture, openProduct, restoreSystemWindows };
 
 if (require.main === module)
   main().then(
