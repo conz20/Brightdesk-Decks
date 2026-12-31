@@ -100,3 +100,12 @@ Branch `fix/rust-failure-fallback-2026-12-30`, made from main at `0fcb4a31b3cf1b
   - `node --test tests/deckcraft-failure.test.js` — 3 of 3 passed. Without the change, every one of them fails.
   - `npm test` — 805 tests: 796 passed, 0 failed, 9 skipped. The Rust engine was not built on this computer; its failure is simulated in the new tests.
 - **Windows and macOS:** outstanding until the installer checks on the pull request have run there.
+
+## Typing before the fonts are listed, 1 January 2027
+
+Branch `fix/typing-before-fonts-2027-01-01`.
+
+- **What went wrong:** the start-up waited for the list of fonts before it drew the work, so on a computer that is slow to list them there was nothing to type in.
+- **What changed:** the language is set first, then the work is drawn, then the fonts are read. The work is not drawn again when they arrive, so typing is not interrupted.
+- **Test:** `tests/slow-start.e2e.test.js` holds the list of fonts back and types meanwhile. It fails without the change and passes with it (Linux x86_64 container, Node.js 26.15.1).
+- **Windows and macOS:** outstanding until the offline checks have run there with this change.
