@@ -240,7 +240,7 @@ After that, Brightdesk Decks opens normally every time. macOS asks once for the 
 
 Use Node.js **26.15.1**.
 
-The desktop shell uses Electron **45.8.2**. Run `npm ci` to install the exact dependency versions recorded in the lockfile. Word import previews use Mammoth **1.13.1**. Word export uses the docx library **9.18.0**.
+The desktop shell uses Electron **45.8.2**. Run `npm ci` to install the exact dependency versions recorded in the lockfile. Word import previews use Mammoth **1.13.1**. Word export uses the docx library **9.18.0**. Reading XML uses fast-xml-parser **5.12.2**.
 
     npm ci
     npm start
