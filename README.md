@@ -419,7 +419,7 @@ Opening the program while it is already open now shows the open window. Two copi
 
 ## Local Rust engine
 
-PowerPoint files are opened and saved on this computer by the DeckCraft Rust engine, with the JavaScript importer and exporter as the fallback. Every installer build starts the packaged program and checks that Rust opens and saves a presentation inside it, on Windows, macOS and Linux. Rust works only on this computer and has no network access. If the Rust engine fails while opening or saving a presentation, the JavaScript importer or exporter handles that same presentation instead. The customer sees no technical warning; the reason is written only to the local program log.
+PowerPoint files are opened and saved on this computer by the DeckCraft Rust engine, with the JavaScript importer and exporter as the fallback. Every installer build starts the packaged program and checks that Rust opens and saves a presentation inside it, on Windows, macOS and Linux. Rust works only on this computer and has no network access. If the Rust engine fails while opening or saving a presentation, the JavaScript importer or exporter handles that same presentation instead. The customer sees no technical warning; the reason is written only to the local program log. When the engine cannot take in every part of a presentation, Decks shows one plain notice that some parts may change when it is saved; the technical details are written only to the local program log.
 
 ### Readable text
 
