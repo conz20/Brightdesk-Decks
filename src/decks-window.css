@@ -65,3 +65,12 @@ html.bd-slides[dir="rtl"] .bd-file-rail > button[aria-label]:first-child svg { t
 /* Chosen words in dark mode: the shared pale highlight put white slide text on a pale colour, so dark mode
    uses white on the deep Decks tint (about 11 to 1 contrast), the colour of a pressed ribbon button. */
 html.bd-window.bd-dark ::selection { color: #fff; background: var(--bd-tint); }
+/* Dark slides while editing (View, off until chosen): in dark mode, a slide with a light background shows dark on the
+   editing screen, with its hues kept. Slides already dark and Midnight presentations stay as they are; slide-dark-view.js
+   marks which is which from the slide itself, on the slide being edited and the small pictures beside it only. Pictures,
+   videos and drawings get the exact reverse (invert, then contrast 1.25 undoes the slide's 90% invert), so photos keep their
+   colours; only the very darkest and brightest tenth of a photo's range is softened. This is for the screen only: the slide show, printing,
+   PDF, pictures and saved files keep the slides' own colours. */
+@media screen {
+html.bd-slides.bd-dark.bd-dark-slide-view :is(.deck-canvas .slide-stage, .slide-thumbnail-preview)[data-tone="light"] { filter: invert(.9) hue-rotate(180deg); }
+html.bd-slides.bd-dark.bd-dark-slide-view :is(.deck-canvas .slide-stage, .slide-thumbnail-preview)[data-tone="light"] :is(img, video, picture, canvas, image) { filter: invert(1) contrast(1.25) hue-rotate(180deg); } }

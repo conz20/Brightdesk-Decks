@@ -116,6 +116,7 @@ These are configured build targets, not confirmation that a package has passed i
 
 - Work in the Decks window: File, Home, Insert, Design, Slide Show, Review, View and Help tabs, a Shape Format tab while a shape is chosen, the slide pane, a large slide with notes below it, the slide sorter, and a bottom bar with the slide number and zoom.
 - Chosen words stay easy to read in dark mode: they show white on a deep orange highlight instead of a pale one.
+- Choose words with the mouse and a small formatting bar appears by the mouse, as in PowerPoint: larger and smaller text, bold, italic, underline and text colour, with bullets and numbering in the title and text. It uses the same commands as the Home ribbon and goes away when you type or click elsewhere.
 - Click in the title or the text of a slide, then choose its size, bold, italic, underline, colour, bullets, numbering and alignment on the Home tab. The choice covers the whole title or the whole text box. The slide show, PDF and PowerPoint file look the same as the slide on screen.
 - **Pictures** from a file, the clipboard or dragged in. Large photos are made smaller, a corner keeps the shape, and you can describe a picture for people who cannot see it. Pictures are saved inside the presentation.
 - **Text boxes** you type in on the slide, with size, bold, italic, underline, colours, bullets, numbering and alignment. Double-click to type again.
@@ -173,6 +174,7 @@ These are configured build targets, not confirmation that a package has passed i
 - **Light pictures, templates that follow your mode**: the template pictures you click on are always the light version, in light and dark mode alike. Once opened, a template follows your mode, so in dark mode it shows dark.
 - **Your own templates**: import a template downloaded from Microsoft, Google, Canva or any other site (.pptx, .potx, .pptm or .potm). It is checked first: the file must really be what its name says, nothing inside may try to escape the file or swell to a huge size, and files holding programs are refused. Macros, ActiveX controls and objects from other programs are removed, and links that would fetch something are dropped. The computer's own virus scanner checks it too where one can be used (Microsoft Defender on Windows, ClamAV on Linux; macOS has none a program can call). A file that fails is moved to a quarantine folder and never opened. Imported templates appear under **Your templates** on the New page with a preview, open as new work and can be removed. They are kept in this product's user-data folder (`Templates/Imported`), apart from the built-in templates, so updates and reinstalling leave them in place, and they work offline. **Find templates online** opens template websites in your web browser; Brightdesk downloads nothing itself. Every installer build checks that an imported template is still there after installing again, after uninstalling and after installing fresh, on Windows, macOS and Linux. The reasons for refusing or changing a template are shown in every language Brightdesk speaks.
 - **Every template in light and dark.** Each template has a light and a dark version. In dark mode, Create makes the dark one: light slides get a dark background and light words, the template's own colours keep their hue, and slides designed dark stay as they are. In light mode you get the light one, and a blank presentation follows your mode too. Once made, a presentation keeps the colours it was saved with in either mode, so the file, presenting, printing and PDFs never change with the mode. Tables in a dark presentation have dark cells with light words, and their header and bands keep the table's colour. A new table you insert into a dark presentation starts dark, and PowerPoint files keep the same colours. Tables in light presentations, and in presentations made before this, look as they always have.
+- **Dark slides while editing (optional).** In dark mode, View > Dark slides while editing shows slides with a light background dark on screen while you edit, with pictures and videos in their own colours. It is off until you turn it on, and the choice is remembered on this device. Slides that are already dark and presentations with the Midnight theme are left as they are, and the saved file, the slide show, printing, PDFs, pictures and PowerPoint files keep the slides' own colours.
 - Save every slide as a PNG picture from File, then Export.
 - PowerPoint files keep all of these as real PowerPoint pictures, shapes, joined lines, text boxes, tables, charts, diagrams, videos, sounds, links, comments, sections, transitions, timings, animations and slide master, and Decks reads them back. A diagram is a group of ordinary shapes in PowerPoint. Recordings are turned into WAV sounds, because PowerPoint does not play the smaller kind Decks keeps. The title and text of a slide made in PowerPoint keep their size, colour and alignment.
 - See rulers in centimetres along the top and left of the slide. Turn them on or off in the View tab.
@@ -203,6 +205,7 @@ If Decks' own speech files cannot start, Brightdesk Voice takes over for English
 
 - Create a presentation and edit slide titles and body text. Choose a font family for each slide from the Home ribbon; the choice is saved with that slide and used in presentation mode and PPTX export. Aptos is a local-system reference only and is never bundled by Brightdesk.
 - The ribbon always fits the window: when it is narrow, small buttons keep only their icons (their names stay as tips), then whole groups fold into one button that opens them.
+- The ribbon can be collapsed to its tabs and shown again, with the button at the end of the tab row, Ctrl+F1, or by double-clicking a tab. While collapsed, clicking a tab opens its commands over the page until one is used. The choice is remembered.
 - Add, duplicate and delete slides. Select slides from the left-hand thumbnail navigator and move them earlier or later with accessible controls; slide identities remain stable as the deck is rearranged. Choose Title Slide, Title and Content or Section Header from the Home ribbon; the selected layout is saved with the slide and used by the editor, Presenter View, audience display and PowerPoint export. Add per-slide speaker notes below the canvas; notes stay with their slide and are preserved in Brightdesk projects and supported PowerPoint files.
 - Choose from the included basic slide themes.
 - Start Presenter View from the Slide Show ribbon. Presenter View shows the current and next slide plus private speaker notes; the separate audience window shows only the current slide. Use the arrow keys or navigation buttons to move through the deck and Esc to end the show.
@@ -223,7 +226,7 @@ The complete ten-product desktop suite remains available from [Brightdesk-suite]
 
 ## Run from source
 
-Use Node.js **26.14.0**.
+Use Node.js **26.15.1**.
 
 The desktop shell uses Electron **45.8.2**. Run `npm ci` to install the exact dependency versions recorded in the lockfile. Word import previews use Mammoth **1.13.1**. Word export uses the docx library **9.18.0**.
 
@@ -265,7 +268,7 @@ The macOS installer is universal: it runs on Apple-chip and Intel Macs. After th
 
 ## Documentation freshness
 
-The root README is maintained alongside the product, not as an end-of-project task. Every pull request that changes application code, tests, UI, design assets, screenshots, icons, configuration, dependencies, packaging, or build/release workflows must also update this README in the same pull request. Keep feature status, screenshots and visual references, application icons, setup/build instructions, platform compatibility, and repository links aligned with the latest verified implementation. Describe planned or untested functionality as planned, never as completed. The **README freshness** GitHub Actions check requires a root `README.md` update whenever a pull request or direct push to `main` changes a non-Markdown file; a passing check confirms inclusion, while reviewers remain responsible for checking factual accuracy and current visuals.
+The root README is maintained alongside the product, not as an end-of-project task. Every pull request that changes application code, tests, UI, design assets, screenshots, icons, configuration, dependencies, packaging, or build/release workflows must also update this README in the same pull request. Keep feature status, screenshots and visual references, application icons, setup/build instructions, platform compatibility, and repository links aligned with the latest verified implementation. Describe planned or untested functionality as planned, never as completed. The **README freshness** GitHub Actions check requires a root `README.md` update whenever a pull request or direct push to `main` changes a non-Markdown file; a passing check confirms inclusion, while reviewers remain responsible for checking factual accuracy and current visuals. Dependabot pull requests that only change dependency and workflow files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock` and `.github/workflows`) are let through, because Dependabot cannot edit this README; anything else added to them still needs a README update.
 
 
 ## Customer network policy
@@ -298,7 +301,7 @@ App Centre preview cards now use a shared Brightdesk placeholder when a local pr
 
 ## Current development runtime
 
-The Brightdesk Decks development and release-check runtime is **Node.js 26.14.0 LTS**, aligned across the package, lockfile, runtime setup and GitHub Actions. Customers do not need Node.js installed to use the desktop application.
+The Brightdesk Decks development and release-check runtime is **Node.js 26.15.1 LTS**, aligned across the package, lockfile, runtime setup and GitHub Actions. Customers do not need Node.js installed to use the desktop application.
 
 
 ## DeckCraft reference audit
@@ -342,7 +345,9 @@ The standalone installer uses the native identifiers expected by Brightdesk Suit
 
 `scripts/build-app.js` starts electron-builder's own CLI with the running Node.js binary rather than `npx` through a shell, so installer builds on Windows also work from folders whose paths contain spaces or shell characters. `tests/build-app-invocation.test.js` covers this.
 
-The installer builder uses `tar` 8.1.6, the first version with fixes for the high-severity `tar` notices of December 2026. `tar` is a build tool only and is not part of the installed app.
+The installer builder uses `tar` 8.2.3, which fixes the high-severity `tar` notices of December 2026, including those published late in the month. `tar` is a build tool only and is not part of the installed app.
+
+Saving and exporting never write into the old file. `src/safe-save.js` writes a complete new file beside it, flushes it to the disk and only then gives it the old file's name, so a save that stops half-way leaves the last saved file whole.
 
 ## Offline acceptance
 
@@ -415,7 +420,7 @@ Opening the program while it is already open now shows the open window. Two copi
 
 ## Local Rust engine
 
-PowerPoint files are opened and saved on this computer by the DeckCraft Rust engine, with the JavaScript importer and exporter as the fallback. Every installer build starts the packaged program and checks that Rust opens and saves a presentation inside it, on Windows, macOS and Linux. Rust works only on this computer and has no network access.
+PowerPoint files are opened and saved on this computer by the DeckCraft Rust engine, with the JavaScript importer and exporter as the fallback. Every installer build starts the packaged program and checks that Rust opens and saves a presentation inside it, on Windows, macOS and Linux. Rust works only on this computer and has no network access. If the Rust engine fails while opening or saving a presentation, the JavaScript importer or exporter handles that same presentation instead. The customer sees no technical warning; the reason is written only to the local program log.
 
 ### Readable text
 
@@ -436,3 +441,7 @@ The installer builds the pinned local RVC CPU host and matching oneDNN THREADPOO
 ## When the Mac checks run
 
 Windows and Linux checks run on every change to Brightdesk Decks. The Mac checks run once a day, early in the morning Sydney time, and in every run started by hand, which includes every release. The free GitHub plan has few Mac machines, and running them on every change held all work up for more than a day. A fault that affects only Mac can therefore reach `main` and be found the next morning. The project owner approved this on 28 December 2026.
+
+### Dependency security note
+
+The build-time `js-yaml` dependency is locked to patched version `4.3.3` to address GHSA-2xrw-5p2q-h55j. Electron Builder remains pinned at `26.18.1`. This is a dependency and lockfile security update only; it does not change the product UI, customer data formats or application workflows.

@@ -91,3 +91,12 @@ Branch `feat/computer-language-2026-12-27`, made from main at `5cb2c434ba7145c16
 - **Windows and macOS:** outstanding until the Offline acceptance workflow on this pull request has run there. A test on Linux is not evidence for them.
 - **Not yet done:** menus for the 59 catalogue languages that have no translation yet (marked "none yet" in the catalogue); the 33 translated menu packs are machine-made and marked as not yet checked by a native speaker; spelling for a language without a Brightdesk dictionary on Windows and Linux; dictation in languages without an offline speech model.
 
+## Rust failure while in use, 30 December 2026
+
+Branch `fix/rust-failure-fallback-2026-12-30`, made from main at `0fcb4a31b3cf1b25bd535f5d807d192d886b9228`.
+
+- **What it does:** If the Rust engine fails while opening or saving a presentation, the JavaScript importer or exporter handles that same presentation instead. The customer sees no technical warning; the reason is written only to the local program log.
+- **Commands and results (Linux x86_64 container, Node.js 26.14.0):**
+  - `node --test tests/deckcraft-failure.test.js` — 3 of 3 passed. Without the change, every one of them fails.
+  - `npm test` — 805 tests: 796 passed, 0 failed, 9 skipped. The Rust engine was not built on this computer; its failure is simulated in the new tests.
+- **Windows and macOS:** outstanding until the installer checks on the pull request have run there.

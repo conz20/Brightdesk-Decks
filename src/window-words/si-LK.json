@@ -235,6 +235,8 @@
   "Reading view": "කියවීමේ දසුන",
   "Ruler": "රූලය",
   "Smart guides": "ස්මාර්ට් මාර්ගෝපදේශ",
+  "Dark slides while editing": "සංස්කරණය කරන අතරතුර අඳුරු විනිවිදක",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "අඳුරු ප්‍රකාරයේදී, සංස්කරණය කරන අතරතුර ලා විනිවිදක තිරය මත අඳුරු ලෙස පෙන්වයි. ගොනු, මුද්‍රණය සහ විනිවිදක දර්ශනය ඒවායේ වර්ණ රඳවා ගනී",
   "Master": "ප්‍රධාන සැකිල්ල",
   "Slide master": "විනිවිදක ප්‍රධාන සැකැස්ම",
   "Slide and zoom": "විනිවිදකය සහ විශාලනය",
@@ -1661,5 +1663,8 @@
   "Menus, spelling, dictation and the typing font are set from this computer’s language and region. Change any of them and your choice is kept.": "මෙනු, අක්ෂර වින්‍යාසය, කියවා ලිවීම සහ ලිවීමේ අකුරු මෙම පරිගණකයේ භාෂාව සහ කලාපය අනුව සකසනු ලැබේ. ඒවායින් කිසිවක් වෙනස් කළහොත් ඔබේ තේරීම තබා ගනී.",
   "Menus are shown in English because there is no translation for {name} yet.": "{name} සඳහා තවමත් පරිවර්තනයක් නොමැති නිසා මෙනු ඉංග්‍රීසියෙන් පෙන්වයි.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "{name} භාෂාවෙන් කියවා ලිවීම තවමත් නොබැඳි ලෙස ලබා ගත නොහැක. කියවා ලිවීම තවමත් ඉංග්‍රීසි ටයිප් කරයි.",
-  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} සඳහා නොමිලේ අකුරු අකුරු ලැයිස්තුවේ ඇත, උදාහරණයක් ලෙස {name2}. අකුරු බාගත වන්නේ ඔබ එය තෝරා ගත් විට පමණි."
+  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} සඳහා නොමිලේ අකුරු අකුරු ලැයිස්තුවේ ඇත, උදාහරණයක් ලෙස {name2}. අකුරු බාගත වන්නේ ඔබ එය තෝරා ගත් විට පමණි.",
+  "Collapse the ribbon": "රිබනය හකුළන්න",
+  "Always show the ribbon": "රිබනය සැමවිටම පෙන්වන්න",
+  "Formatting for the selected text": "තෝරාගත් පෙළ සඳහා හැඩසවි ගැන්වීම"
 }

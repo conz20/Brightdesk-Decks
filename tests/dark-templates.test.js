@@ -133,19 +133,21 @@ test("a template or blank presentation opens in the version that matches the mod
 });
 
 test("dark mode does not recolour a presentation that is already made, on screen or in its file", () => {
-  // No dark-mode filter or rule paints over the slides; they show the colours they were saved with.
+  // No dark-mode filter or rule paints over the slides; they show the colours they were saved with. The one
+  // exception is the screen-only "Dark slides while editing" view (Connor, 2026-12-30), which is off until the
+  // person turns it on; tests/dark-slide-view.test.js checks it.
   for (const name of [
     "src/decks-window.css",
     "src/deck-tools.css",
     "src/styles.css",
     "src/index.html",
   ]) {
-    const text = read(name);
-    assert.doesNotMatch(
-      text,
-      /bd-dark[^{]*slide-(stage|thumbnail)[^{]*\{[^}]*filter/,
-      name,
-    );
+    // Notes in the stylesheet are taken out first, so a note naming the opt-in class cannot vouch for a rule.
+    const text = read(name).replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "");
+    for (const [rule] of text.matchAll(
+      /[^{}]*bd-dark[^{]*slide-(?:stage|thumbnail)[^{]*\{[^}]*filter[^}]*\}/g,
+    ))
+      assert.match(rule, /\.bd-dark\.bd-dark-slide-view /, `${name}: ${rule}`);
     assert.doesNotMatch(text, /slide-tone/, name);
   }
   // What is saved is the presentation itself, read the same way in both modes.

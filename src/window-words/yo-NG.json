@@ -235,6 +235,8 @@
   "Reading view": "Ìwò kíkà",
   "Ruler": "Rúlà",
   "Smart guides": "Ìlà atọ́nà ọlọ́gbọ́n",
+  "Dark slides while editing": "Àwọn síláìdì dúdú nígbà àtúnṣe",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "Ní ipò dúdú, àwọn síláìdì tó mọ́lẹ̀ máa ń hàn dúdú lójú ìbòjú nígbà tí o bá ń ṣàtúnṣe. Àwọn fáìlì, ìtẹ̀wé àti ìfihàn síláìdì máa ń pa àwọ̀ wọn mọ́",
   "Master": "Àwòṣe àkọ́kọ́",
   "Slide master": "Sílaìdì àgbà",
   "Slide and zoom": "Sún kí o sì fà súnmọ́",
@@ -1661,5 +1663,8 @@
   "Menus, spelling, dictation and the typing font are set from this computer’s language and region. Change any of them and your choice is kept.": "A ṣètò àwọn àkójọ àṣàyàn, àyẹ̀wò sípẹ́lì, kíkọ pẹ̀lú ohùn àti fọ́ǹtì títẹ̀ láti èdè àti agbègbè kọ̀ǹpútà yìí. Bí o bá yí èyíkéyìí padà, a ó pa àṣàyàn rẹ mọ́.",
   "Menus are shown in English because there is no translation for {name} yet.": "Àwọn àkójọ àṣàyàn wà ní Gẹ̀ẹ́sì nítorí kò tíì sí ìtumọ̀ fún {name}.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Kíkọ pẹ̀lú ohùn ní {name} kò tíì wà láìsí íntánẹ́ẹ̀tì. Kíkọ pẹ̀lú ohùn ṣì ń kọ Gẹ̀ẹ́sì.",
-  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Àwọn fọ́ǹtì ọ̀fẹ́ fún {name} wà nínú àkójọ fọ́ǹtì, fún àpẹẹrẹ {name2}. A máa ń ṣe ìgbàsílẹ̀ fọ́ǹtì nígbà tí o bá yàn án nìkan."
+  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Àwọn fọ́ǹtì ọ̀fẹ́ fún {name} wà nínú àkójọ fọ́ǹtì, fún àpẹẹrẹ {name2}. A máa ń ṣe ìgbàsílẹ̀ fọ́ǹtì nígbà tí o bá yàn án nìkan.",
+  "Collapse the ribbon": "Ká ribbon pọ̀",
+  "Always show the ribbon": "Máa fi ribbon hàn nígbà gbogbo",
+  "Formatting for the selected text": "Ìṣètò fún ọ̀rọ̀ tí a yàn"
 }
