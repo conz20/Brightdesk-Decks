@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "Materiały informacyjne (slajdy na stronę: {count})",
   "Handouts with lines for writing": "Materiały informacyjne z liniami do pisania",
   "Frame slides": "Obramuj slajdy",
+  "Scale to fit paper": "Skaluj do rozmiaru papieru",
   "Print slide numbers": "Drukuj numery slajdów",
   "Makes a Word document you can change and print.": "Tworzy dokument Word, który można zmieniać i drukować.",
   "Locks a copy of the presentation, so only people with the password can open it.": "Blokuje kopię prezentacji, aby mogły ją otworzyć tylko osoby znające hasło.",

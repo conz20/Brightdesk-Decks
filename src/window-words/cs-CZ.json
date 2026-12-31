@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "Podklady (snímků na stránku: {count})",
   "Handouts with lines for writing": "Podklady s řádky pro poznámky",
   "Frame slides": "Snímky s rámečkem",
+  "Scale to fit paper": "Přizpůsobit velikosti papíru",
   "Print slide numbers": "Tisknout čísla snímků",
   "Makes a Word document you can change and print.": "Vytvoří dokument Word, který můžete upravovat a tisknout.",
   "Locks a copy of the presentation, so only people with the password can open it.": "Zamkne kopii prezentace, takže ji mohou otevřít jen lidé s heslem.",

@@ -1131,6 +1131,7 @@
   "Handouts ({count} slides per page)": "हैंडआउट (हर पेज पर {count})",
   "Handouts with lines for writing": "लिखने की लाइनों वाले हैंडआउट",
   "Frame slides": "स्लाइड पर बॉर्डर लगाएँ",
+  "Scale to fit paper": "काग़ज़ के हिसाब से आकार बदलें",
   "Print slide numbers": "स्लाइड नंबर प्रिंट करें",
   "Makes a Word document you can change and print.": "एक Word दस्तावेज़ बनाता है जिसे आप बदल और प्रिंट कर सकते हैं।",
   "Locks a copy of the presentation, so only people with the password can open it.": "प्रस्तुति की एक कॉपी लॉक करता है, ताकि केवल पासवर्ड वाले लोग ही उसे खोल सकें।",
