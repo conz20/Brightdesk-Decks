@@ -235,6 +235,8 @@
   "Reading view": "የንባብ ዕይታ",
   "Ruler": "ማስመሪያ",
   "Smart guides": "ብልጥ መምሪያ መስመሮች",
+  "Dark slides while editing": "ሲያርሙ ጨለማ ስላይዶች",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "በጨለማ ሁነታ ላይ፣ ሲያርሙ ብሩህ ስላይዶች በማያ ገጹ ላይ ጨለማ ሆነው ይታያሉ። ፋይሎች፣ ማተም እና የስላይድ ትዕይንቱ ቀለማቸውን ይይዛሉ",
   "Master": "ዋና አብነት",
   "Slide master": "ዋና ስላይድ",
   "Slide and zoom": "ማንሸራተትና ማጉላት",
@@ -1663,5 +1665,6 @@
   "Dictation in {name} is not available offline yet. Dictation still types English.": "በ{name} በድምጽ መጻፍ ገና ከመስመር ውጭ አይገኝም። በድምጽ መጻፍ አሁንም እንግሊዝኛ ይጽፋል።",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "ለ{name} ነፃ ፊደላት በፊደል ዝርዝሩ ውስጥ አሉ፤ ለምሳሌ {name2}። ፊደል የሚወርደው ሲመርጡት ብቻ ነው።",
   "Collapse the ribbon": "ሪባኑን ሰብስብ",
-  "Always show the ribbon": "ሪባኑን ሁልጊዜ አሳይ"
+  "Always show the ribbon": "ሪባኑን ሁልጊዜ አሳይ",
+  "Formatting for the selected text": "ለተመረጠው ጽሑፍ ቅርጸት"
 }

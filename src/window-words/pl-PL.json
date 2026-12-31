@@ -235,6 +235,8 @@
   "Reading view": "Widok do czytania",
   "Ruler": "Linijka",
   "Smart guides": "Inteligentne prowadnice",
+  "Dark slides while editing": "Ciemne slajdy podczas edycji",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "W trybie ciemnym jasne slajdy są podczas edycji wyświetlane na ekranie jako ciemne. Pliki, drukowanie i pokaz slajdów zachowują swoje kolory",
   "Master": "Wzorzec",
   "Slide master": "Wzorzec slajdów",
   "Slide and zoom": "Slajd i powiększenie",
@@ -1663,5 +1665,6 @@
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Dyktowanie w języku {name} nie jest jeszcze dostępne offline. Dyktowanie nadal pisze po angielsku.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Bezpłatne czcionki dla języka {name} są na liście czcionek, na przykład {name2}. Czcionka jest pobierana tylko wtedy, gdy ją wybierzesz.",
   "Collapse the ribbon": "Zwiń wstążkę",
-  "Always show the ribbon": "Zawsze pokazuj wstążkę"
+  "Always show the ribbon": "Zawsze pokazuj wstążkę",
+  "Formatting for the selected text": "Formatowanie zaznaczonego tekstu"
 }

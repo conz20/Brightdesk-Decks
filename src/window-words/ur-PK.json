@@ -235,6 +235,8 @@
   "Reading view": "مطالعے کا منظر",
   "Ruler": "پیمانہ",
   "Smart guides": "اسمارٹ گائیڈز",
+  "Dark slides while editing": "ترمیم کے دوران گہری سلائیڈز",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "گہرے موڈ میں، ترمیم کے دوران ہلکی سلائیڈز اسکرین پر گہری دکھائی دیتی ہیں۔ فائلیں، پرنٹنگ اور سلائیڈ شو اپنے رنگ برقرار رکھتے ہیں",
   "Master": "ماسٹر",
   "Slide master": "سلائیڈ ماسٹر",
   "Slide and zoom": "سلائیڈ اور زوم",
@@ -1663,5 +1665,6 @@
   "Dictation in {name} is not available offline yet. Dictation still types English.": "{name} میں املا ابھی آف لائن دستیاب نہیں ہے۔ املا اب بھی انگریزی لکھتا ہے۔",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} کے لیے مفت فونٹ فونٹ کی فہرست میں ہیں، مثلاً {name2}۔ فونٹ صرف تب ڈاؤن لوڈ ہوتا ہے جب آپ اسے منتخب کریں۔",
   "Collapse the ribbon": "ربن سمیٹیں",
-  "Always show the ribbon": "ربن ہمیشہ دکھائیں"
+  "Always show the ribbon": "ربن ہمیشہ دکھائیں",
+  "Formatting for the selected text": "منتخب متن کی فارمیٹنگ"
 }

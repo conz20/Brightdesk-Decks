@@ -235,6 +235,8 @@
   "Reading view": "มุมมองการอ่าน",
   "Ruler": "ไม้บรรทัด",
   "Smart guides": "เส้นบอกแนวอัจฉริยะ",
+  "Dark slides while editing": "สไลด์สีเข้มขณะแก้ไข",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "ในโหมดมืด สไลด์สีอ่อนจะแสดงเป็นสีเข้มบนหน้าจอขณะที่คุณแก้ไข ไฟล์ การพิมพ์ และการนำเสนอสไลด์ยังคงใช้สีเดิม",
   "Master": "ต้นแบบ",
   "Slide master": "ต้นแบบสไลด์",
   "Slide and zoom": "สไลด์และการซูม",
@@ -1663,5 +1665,6 @@
   "Dictation in {name} is not available offline yet. Dictation still types English.": "การพิมพ์ด้วยเสียงเป็น{name}ยังใช้แบบออฟไลน์ไม่ได้ การพิมพ์ด้วยเสียงยังคงพิมพ์เป็นภาษาอังกฤษ",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "มีแบบอักษรฟรีสำหรับ{name}ในรายการแบบอักษร เช่น {name2} แบบอักษรจะดาวน์โหลดเมื่อคุณเลือกเท่านั้น",
   "Collapse the ribbon": "ยุบ Ribbon",
-  "Always show the ribbon": "แสดง Ribbon เสมอ"
+  "Always show the ribbon": "แสดง Ribbon เสมอ",
+  "Formatting for the selected text": "การจัดรูปแบบสำหรับข้อความที่เลือก"
 }
