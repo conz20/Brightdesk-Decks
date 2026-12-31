@@ -61,6 +61,10 @@ html.bd-slides .slide-workspace.is-sorter .slide-thumbnail-caption { width: auto
 /* Arabic: words start next to their icon from the right too, and Back points back. */
 html.bd-slides[dir="rtl"] :is(.bd-file-row, .bd-print-box, .bd-print-menu button, .bd-tpl-card) { text-align: right; }
 html.bd-slides[dir="rtl"] .bd-file-rail > button[aria-label]:first-child svg { transform: scaleX(-1); }
+
+/* Chosen words in dark mode: the shared pale highlight put white slide text on a pale colour, so dark mode
+   uses white on the deep Decks tint (about 11 to 1 contrast), the colour of a pressed ribbon button. */
+html.bd-window.bd-dark ::selection { color: #fff; background: var(--bd-tint); }
 /* Dark slides while editing (View, off until chosen): in dark mode, a slide with a light background shows dark on the
    editing screen, with its hues kept. Slides already dark and Midnight presentations stay as they are; slide-dark-view.js
    marks which is which from the slide itself, on the slide being edited and the small pictures beside it only. Pictures,

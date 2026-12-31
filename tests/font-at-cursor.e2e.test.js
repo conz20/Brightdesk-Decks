@@ -5,6 +5,7 @@
 //   - with the cursor between words, the font waits and the words typed next take it;
 //   - with the cursor inside a word, that word takes it;
 //   - when the cursor moves before anything is typed, the waiting font is dropped;
+//   - bold and a larger size picked at the cursor wait there together for the words typed next;
 //   - the same works in a text box, and a text box chosen but not typed in still changes as a whole.
 //
 // It needs a display, so it only runs when asked, with the offline acceptance:
@@ -61,6 +62,15 @@ test("a font picked at the cursor goes where PowerPoint puts it", { skip: !enabl
     assert.deepEqual(runsOf(step("inside a word")), ["Open Sans:Hello", "IBM Plex Sans: big", "Inter: world"]);
     // The font waiting at the start went when the cursor moved; the "!" takes the look of the letter before it.
     assert.deepEqual(runsOf(step("moved away, typed")), ["Open Sans:Hello", "IBM Plex Sans: big!", "Inter: world"]);
+    // Bold and a larger size picked one after the other at the end both wait there, and only " now" takes them.
+    const both = step("bold off and larger at the end, typed");
+    const before = both.letters.slice(0, 16);
+    const typedNow = both.letters.slice(16);
+    assert.equal(typedNow.map(letter => letter.letter).join(""), " now");
+    assert.ok(before.every(letter => letter.bold), "the title starts bold and the old words stay bold");
+    assert.ok(typedNow.every(letter => !letter.bold), "the Bold button turned bold off for the words typed next");
+    assert.ok(typedNow.every(letter => letter.size > before.at(-1).size), "Larger text made the words typed next bigger");
+    assert.ok(before.every(letter => letter.size === before[0].size), "the old words keep their size");
 
     // In a text box, the font waits between words the same way.
     const typed = step("text box, between words, typed");
