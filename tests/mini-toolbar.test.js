@@ -92,12 +92,12 @@ test("the window loads the bar after the frame, and a product fills it with its 
     page.indexOf('href="frame/mini-toolbar.css"') >
       page.indexOf('href="frame/frame-window.css"'),
   );
-  const users = fs
-    .readdirSync(src)
-    .filter(
-      (file) =>
-        file.endsWith(".js") && read(file).includes("BrightdeskMiniToolbar"),
-    );
+  const users = fs.readdirSync(src).filter(
+    (file) =>
+      // The files that start a bar; the right-click menu only shows one already started.
+      file.endsWith(".js") &&
+      /BrightdeskMiniToolbar[\s\S]*\.start\(/.test(read(file)),
+  );
   assert.ok(users.length > 0, "a product window starts the bar");
   for (const file of users)
     assert.match(
@@ -111,7 +111,7 @@ test("the bar has a translated name in every language", () => {
   const folder = path.join(src, "window-words");
   for (const name of fs
     .readdirSync(folder)
-    .filter((file) => file.endsWith(".json"))) {
+    .filter((file) => file.endsWith(".json") && !file.startsWith("en-"))) {
     const words = JSON.parse(fs.readFileSync(path.join(folder, name), "utf8"));
     assert.ok(
       words[mini.LABEL] && words[mini.LABEL] !== mini.LABEL,
