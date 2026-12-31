@@ -235,6 +235,8 @@
   "Reading view": "Visualizzazione lettura",
   "Ruler": "Righello",
   "Smart guides": "Guide intelligenti",
+  "Dark slides while editing": "Diapositive scure durante la modifica",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "In modalità scura, le diapositive chiare appaiono scure sullo schermo durante la modifica. File, stampa e presentazione mantengono i loro colori",
   "Master": "Schema",
   "Slide master": "Schema diapositiva",
   "Slide and zoom": "Diapositiva e zoom",
@@ -1663,5 +1665,6 @@
   "Dictation in {name} is not available offline yet. Dictation still types English.": "La dettatura in {name} non è ancora disponibile offline. La dettatura continua a scrivere in inglese.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Nell’elenco dei caratteri ci sono caratteri gratuiti per {name}, per esempio {name2}. Un carattere viene scaricato solo quando lo scegli.",
   "Collapse the ribbon": "Comprimi la barra multifunzione",
-  "Always show the ribbon": "Mostra sempre la barra multifunzione"
+  "Always show the ribbon": "Mostra sempre la barra multifunzione",
+  "Formatting for the selected text": "Formattazione del testo selezionato"
 }

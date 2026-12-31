@@ -235,6 +235,8 @@
   "Reading view": "Olvasási nézet",
   "Ruler": "Vonalzó",
   "Smart guides": "Intelligens segédvonalak",
+  "Dark slides while editing": "Sötét diák szerkesztés közben",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "Sötét módban a világos diák szerkesztés közben sötéten jelennek meg a képernyőn. A fájlok, a nyomtatás és a diavetítés megtartják a színeiket",
   "Master": "Minta",
   "Slide master": "Diaminta",
   "Slide and zoom": "Csúsztatás és nagyítás",
@@ -1663,5 +1665,6 @@
   "Dictation in {name} is not available offline yet. Dictation still types English.": "A diktálás {name} nyelven még nem érhető el offline. A diktálás továbbra is angolul ír.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} nyelvhez ingyenes betűtípusok találhatók a betűtípuslistában, például {name2}. Egy betűtípus csak akkor töltődik le, ha kiválasztja.",
   "Collapse the ribbon": "Menüszalag összecsukása",
-  "Always show the ribbon": "Menüszalag megjelenítése mindig"
+  "Always show the ribbon": "Menüszalag megjelenítése mindig",
+  "Formatting for the selected text": "A kijelölt szöveg formázása"
 }

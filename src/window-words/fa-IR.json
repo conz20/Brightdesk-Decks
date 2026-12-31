@@ -235,6 +235,8 @@
   "Reading view": "نمای مطالعه",
   "Ruler": "خط‌کش",
   "Smart guides": "راهنماهای هوشمند",
+  "Dark slides while editing": "اسلایدهای تیره هنگام ویرایش",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "در حالت تیره، اسلایدهای روشن هنگام ویرایش روی صفحه تیره نشان داده می‌شوند. فایل‌ها، چاپ و نمایش اسلاید رنگ‌های خود را حفظ می‌کنند",
   "Master": "اسلاید اصلی",
   "Slide master": "اسلاید اصلی",
   "Slide and zoom": "لغزش و بزرگ‌نمایی",
@@ -1663,5 +1665,6 @@
   "Dictation in {name} is not available offline yet. Dictation still types English.": "دیکته صوتی به {name} هنوز به‌صورت آفلاین در دسترس نیست. دیکته صوتی همچنان انگلیسی می‌نویسد.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "قلم‌های رایگان برای {name} در فهرست قلم‌ها هستند، برای نمونه {name2}. قلم تنها زمانی بارگیری می‌شود که آن را انتخاب کنید.",
   "Collapse the ribbon": "جمع کردن نوار ابزار",
-  "Always show the ribbon": "همیشه نوار ابزار نمایش داده شود"
+  "Always show the ribbon": "همیشه نوار ابزار نمایش داده شود",
+  "Formatting for the selected text": "قالب‌بندی متن انتخاب‌شده"
 }

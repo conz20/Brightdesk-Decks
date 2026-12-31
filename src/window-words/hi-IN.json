@@ -235,6 +235,8 @@
   "Reading view": "पठन दृश्य",
   "Ruler": "रूलर",
   "Smart guides": "स्मार्ट गाइड",
+  "Dark slides while editing": "संपादन करते समय गहरी स्लाइड",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "डार्क मोड में, संपादन करते समय हल्की स्लाइड स्क्रीन पर गहरी दिखती हैं। फ़ाइलें, प्रिंटिंग और स्लाइड शो अपने रंग बनाए रखते हैं",
   "Master": "मास्टर",
   "Slide master": "स्लाइड मास्टर",
   "Slide and zoom": "स्लाइड और ज़ूम",
@@ -1663,5 +1665,6 @@
   "Dictation in {name} is not available offline yet. Dictation still types English.": "{name} में डिक्टेशन अभी ऑफ़लाइन उपलब्ध नहीं है। डिक्टेशन अब भी अंग्रेज़ी में लिखता है।",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} के लिए निःशुल्क फ़ॉन्ट फ़ॉन्ट सूची में हैं, जैसे {name2}। फ़ॉन्ट केवल तभी डाउनलोड होता है जब आप उसे चुनते हैं।",
   "Collapse the ribbon": "रिबन संक्षिप्त करें",
-  "Always show the ribbon": "रिबन हमेशा दिखाएँ"
+  "Always show the ribbon": "रिबन हमेशा दिखाएँ",
+  "Formatting for the selected text": "चयनित पाठ के लिए स्वरूपण"
 }
