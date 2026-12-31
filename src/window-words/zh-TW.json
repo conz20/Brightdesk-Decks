@@ -235,6 +235,8 @@
   "Reading view": "閱讀檢視",
   "Ruler": "尺規",
   "Smart guides": "智慧型輔助線",
+  "Dark slides while editing": "編輯時顯示深色投影片",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "在深色模式下，編輯時淺色投影片會在螢幕上以深色顯示。檔案、列印和投影片放映會保留原本的色彩",
   "Master": "母片",
   "Slide master": "投影片母片",
   "Slide and zoom": "投影片與縮放",
@@ -1662,5 +1664,7 @@
   "Menus are shown in English because there is no translation for {name} yet.": "由於還沒有{name}翻譯，選單以英文顯示。",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "{name}聽寫暫不支援離線使用。聽寫仍會輸入英文。",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "字型清單中有適用於{name}的免費字型，例如 {name2}。只有在您選取字型時才會下載。",
+  "Collapse the ribbon": "摺疊功能區",
+  "Always show the ribbon": "一律顯示功能區",
   "Formatting for the selected text": "所選文字的格式"
 }

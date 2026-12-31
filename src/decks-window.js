@@ -31,6 +31,10 @@
   let status = null;
   let rulers = null;
   let showRuler = localStorage.getItem(RULER_KEY) !== 'off';
+  // Dark slides while editing: off until chosen, kept on this device, and on the editing screen only.
+  const darkView = window.BrightdeskSlideDarkView;
+  let darkSlides = darkView.isOn(localStorage);
+  darkView.apply(document.documentElement, darkSlides);
   // The box on the slide that the Font and Paragraph buttons change.
   let part = null;
   let partSlide = null;
@@ -49,10 +53,13 @@
       title,
       readPicture: id => window.BrightdeskDeckTools.pictureAt(id)
     });
+  // Only the slide being edited and the small pictures beside it are marked; paper, PDF and the show never are.
+  const markTone = (element, slide) => darkView.mark(element, { slide, master: deck().master, theme: state.slideTheme });
   function drawPreview(preview, slide) {
     const title = preview.querySelector('.slide-thumbnail-preview-title');
     textStyle.drawSlide(slide, layoutOf(slide), title, preview.querySelector('.slide-thumbnail-preview-body'));
     paintMaster(preview, slide, title);
+    markTone(preview, slide);
   }
 
   function drawStage() {
@@ -65,6 +72,7 @@
     title.redraw();
     body.redraw();
     paintMaster(stage, slide, title);
+    markTone(stage, slide);
     window.BrightdeskDeckDesign.drawPlaces(stage);
   }
 
@@ -83,6 +91,13 @@
     localStorage.setItem(RULER_KEY, showRuler ? 'on' : 'off');
     rulers.refresh(showRuler);
     fitSlide();
+    renderToolbar();
+  }
+
+  function toggleDarkSlides() {
+    darkSlides = !darkSlides;
+    darkView.setOn(localStorage, darkSlides);
+    darkView.apply(document.documentElement, darkSlides);
     renderToolbar();
   }
 
@@ -628,6 +643,10 @@
       large(show, 'margins', 'Smart guides', window.BrightdeskDeckDrawing.toggleGuides, {
         pressed: window.BrightdeskDeckDrawing.usesGuides(),
         hint: 'Things you drag snap to the edges, middles and gaps of others (Alt+F9)'
+      });
+      large(show, 'theme-dark', 'Dark slides while editing', toggleDarkSlides, {
+        pressed: darkSlides,
+        hint: 'In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours'
       });
       large(group(toolbar, 'Master'), 'slideLayout', 'Slide master', window.BrightdeskDeckMotionTools.masterDialog);
     },

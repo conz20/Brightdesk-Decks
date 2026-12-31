@@ -235,6 +235,8 @@
   "Reading view": "વાંચન દૃશ્ય",
   "Ruler": "માપપટ્ટી",
   "Smart guides": "સ્માર્ટ માર્ગદર્શિકાઓ",
+  "Dark slides while editing": "સંપાદન કરતી વખતે ઘેરી સ્લાઇડ્સ",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "ઘેરા મોડમાં, સંપાદન કરતી વખતે આછી સ્લાઇડ્સ સ્ક્રીન પર ઘેરી દેખાય છે. ફાઇલો, છાપકામ અને સ્લાઇડ શો તેમના રંગો જાળવી રાખે છે",
   "Master": "માસ્ટર",
   "Slide master": "સ્લાઇડ માસ્ટર",
   "Slide and zoom": "સ્લાઇડ અને ઝૂમ",
@@ -1662,5 +1664,7 @@
   "Menus are shown in English because there is no translation for {name} yet.": "મેનૂ અંગ્રેજીમાં બતાવવામાં આવે છે કારણ કે {name} માટે હજી અનુવાદ નથી.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "{name}માં બોલીને લખવું હજી ઑફલાઇન ઉપલબ્ધ નથી. બોલીને લખવું હજી અંગ્રેજી લખે છે.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} માટે મફત ફૉન્ટ ફૉન્ટ સૂચિમાં છે, ઉદાહરણ તરીકે {name2}. ફૉન્ટ ફક્ત ત્યારે જ ડાઉનલોડ થાય છે જ્યારે તમે તેને પસંદ કરો.",
+  "Collapse the ribbon": "રિબન સંકુચિત કરો",
+  "Always show the ribbon": "હંમેશા રિબન બતાવો",
   "Formatting for the selected text": "પસંદ કરેલા લખાણ માટે ફોર્મેટિંગ"
 }

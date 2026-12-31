@@ -235,6 +235,8 @@
   "Reading view": "စာဖတ် မြင်ကွင်း",
   "Ruler": "ပေတံ",
   "Smart guides": "စမတ် လမ်းညွှန်မျဉ်းများ",
+  "Dark slides while editing": "တည်းဖြတ်နေစဉ် အမှောင်ဆလိုက်များ",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "အမှောင်မုဒ်တွင် တည်းဖြတ်နေစဉ် အလင်းဆလိုက်များကို မျက်နှာပြင်ပေါ်တွင် အမှောင်ဖြင့် ပြသည်။ ဖိုင်များ၊ ပုံနှိပ်ခြင်းနှင့် ဆလိုက်ရှိုးတို့သည် ၎င်းတို့၏ အရောင်များကို ထိန်းသိမ်းထားသည်",
   "Master": "မာစတာ",
   "Slide master": "ဆလိုက် မာစတာ",
   "Slide and zoom": "ဆလိုက်နှင့် ချဲ့ကြည့်",
@@ -1662,5 +1664,7 @@
   "Menus are shown in English because there is no translation for {name} yet.": "{name} အတွက် ဘာသာပြန်ချက် မရှိသေးသောကြောင့် မီနူးများကို အင်္ဂလိပ်ဘာသာဖြင့် ပြထားသည်။",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "{name} ဖြင့် အသံဖြင့် ရေးခြင်းကို အင်တာနက်မပါဘဲ မသုံးနိုင်သေးပါ။ အသံဖြင့် ရေးခြင်းသည် အင်္ဂလိပ်ဘာသာကိုသာ ဆက်ရိုက်ပါသည်။",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} အတွက် အခမဲ့ ဖောင့်များသည် ဖောင့်စာရင်းတွင် ရှိသည်၊ ဥပမာ {name2}။ ဖောင့်ကို သင်ရွေးချယ်မှသာ ဒေါင်းလုဒ်လုပ်သည်။",
+  "Collapse the ribbon": "ဖဲကြိုးကို ခေါက်သိမ်းရန်",
+  "Always show the ribbon": "ဖဲကြိုးကို အမြဲပြရန်",
   "Formatting for the selected text": "ရွေးထားသော စာသားအတွက် ပုံစံချခြင်း"
 }
