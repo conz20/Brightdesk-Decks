@@ -176,6 +176,14 @@
     "slides.slideEditor": "Editor de diapositivas",
     "slides.speakerNotes": "Notas del orador",
     "slides.speakerNotesPlaceholder": "Añade notas para esta diapositiva. Estas notas no aparecen en la diapositiva.",
-    "slides.speakerNotesHint": "Las notas del orador se guardan con esta presentación en este dispositivo."
+    "slides.speakerNotesHint": "Las notas del orador se guardan con esta presentación en este dispositivo.",
+    "language.typingFontTitle": "Fuente de escritura",
+    "language.typingFontDescription": "La fuente para el texto nuevo que escribes. Se muestran las fuentes que ya están en este equipo. Puedes descargar otras fuentes gratuitas desde la lista de fuentes cuando las elijas.",
+    "language.typingFontUsual": "Fuente habitual de Brightdesk",
+    "language.followComputer": "Usar el idioma de este equipo",
+    "language.followComputerHelp": "Los menús, la ortografía, el dictado y la fuente de escritura se ajustan según el idioma y la región de este equipo. Si cambias alguno, se mantiene tu elección.",
+    "language.menuFallback": "Los menús se muestran en inglés porque aún no hay traducción para {name}.",
+    "language.dictationUnavailable": "El dictado en {name} aún no está disponible sin conexión. El dictado sigue escribiendo en inglés.",
+    "language.fontSuggestion": "En la lista de fuentes hay fuentes gratuitas para {name}, por ejemplo {name2}. Una fuente solo se descarga cuando la eliges."
   }
 }
