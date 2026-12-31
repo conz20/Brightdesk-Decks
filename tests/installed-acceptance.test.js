@@ -150,9 +150,11 @@ test('putting the windows back without having answered them changes nothing', ()
   assert.equal(main.electron.dialog.showSaveDialog, main.own.save);
 });
 
-test('the installed check saves every slide as a picture and lists only the Import button and video as not run', () => {
+test('the installed check saves every slide as a picture and imports a template with its Import button, and lists only video as not run', () => {
   const check = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'verify-installed-acceptance.js'), 'utf8');
   assert.match(check, /cases\.check\('OF-004 slides as pictures'/);
-  assert.match(check, /id: 'OF-004 Import button and video'/);
+  assert.match(check, /cases\.check\('OF-004 Import button'/);
+  assert.match(check, /id: 'OF-004 video'/);
+  assert.doesNotMatch(check, /id: 'OF-004 Import button and video'/);
   assert.doesNotMatch(check, /id: 'OF-004 Import button, pictures and video'/);
 });

@@ -577,6 +577,46 @@ async function main() {
         main.close();
       }
     });
+
+    await cases.check('OF-004 Import button', "Import a PowerPoint file as a template through File > New > Import a template… and the system's Open window", async () => {
+      let main;
+      try {
+        main = await Page.open(page.mainPort, /./, 'node');
+      } catch (error) {
+        return { notRun: `The program's main process could not be reached with --inspect (${error.message}), so the system's Open window could not be answered.` };
+      }
+      const { exportOfficeFile } = require('../src/file-service');
+      const file = path.join(work, `To import ${M}`, `Button template ${M}.pptx`);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const title = `Imported by button ${M}`;
+      await exportOfficeFile({ kind: 'slides', title: path.basename(file, '.pptx'), slides: [{ title, body: 'Plain words' }] }, file);
+      const before = await page.run('() => window.brightdesk.templates.list()');
+      const asked = internet.asked.length;
+      try {
+        await main.run(inMain(answerSystemWindows), { open: [file] });
+        await openFilePage(page, 'new');
+        await pressContaining(page, '.bd-file-area', 'Import a template');
+        const said = await until('the import to finish', () => page.run(`() => {
+          const status = [...document.querySelectorAll('.bd-file-area .bd-tpl-own [role="status"]')].find(item => !item.hidden && item.textContent.trim());
+          return status && status.textContent.trim();
+        }`), 30);
+        if (said !== 'Template imported') throw new Error(`Decks said: ${said}`);
+        const after = await until('the new template among your templates', async () => {
+          const listed = await page.run('() => window.brightdesk.templates.list()');
+          return listed.length === before.length + 1 && listed;
+        }, 15);
+        const added = after.find(item => !before.some(old => old.id === item.id));
+        const shown = await until('the card of the new template', () => page.run('id => !!document.querySelector(\'.bd-file-area [data-own-template="\' + id + \'"]\')', added.id), 15);
+        const windows = await main.run('() => globalThis.brightdeskTestWindows.asked');
+        if (windows.length !== 1 || windows[0].kind !== 'open' || windows[0].answered !== file || !windows[0].extensions.includes('pptx')) throw new Error(`Decks asked for these windows: ${JSON.stringify(windows)}`);
+        if (internet.asked.length !== asked) throw new Error(`Importing asked the internet for: ${JSON.stringify(internet.asked.slice(asked))}`);
+        return `in the installed program, File > New > Import a template… opened the system's Open window ("${windows[0].title}", file types include ${windows[0].extensions.slice(0, 5).join(', ')}…); answered with "${path.basename(file)}", Decks said "${said}", kept it as the template "${added.name}" among the customer's templates and showed its card (${shown ? 'shown' : 'not shown'}), with nothing asked of the internet. The window was answered inside the program's main process, reached with --inspect, because an unattended test cannot click it.`;
+      } finally {
+        await main.run(inMain(restoreSystemWindows)).catch(() => {});
+        main.close();
+        await page.press('Escape').catch(() => {});
+      }
+    });
     await pause(8000);
     page.close();
     await cutPower(child);
@@ -783,7 +823,7 @@ async function main() {
 
     report.notRun = [
       { id: 'OF-003 microphone', reason: 'The test computers have no microphone; dictation was given one second of generated sound, so speech recognition itself was not verified.' },
-      { id: 'OF-004 Import button and video', reason: 'Importing a template through its Import button, and saving the slides as a video or an animated GIF, were not run. Saving every slide as a picture is covered by "OF-004 slides as pictures". Saving a PowerPoint file and a PDF, and opening a PowerPoint file, through the system\'s Save and Open windows are covered by "OF-004 Save and Open windows".' },
+      { id: 'OF-004 video', reason: 'Saving the slides as a video or an animated GIF was not run. Saving every slide as a picture is covered by "OF-004 slides as pictures", and the Import button by "OF-004 Import button". Saving a PowerPoint file and a PDF, and opening a PowerPoint file, through the system\'s Save and Open windows are covered by "OF-004 Save and Open windows".' },
       { id: 'OF-007 language-resource download', reason: 'Brightdesk Decks offers no online language-resource download; its language packs are bundled.' },
       { id: 'OF-012 interrupted migration', reason: 'The move to the current slide model is done in memory and written by the next save; there is no separate migration write to interrupt.' }
     ];
