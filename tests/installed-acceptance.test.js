@@ -208,3 +208,9 @@ test('the check saves pictures of the slides through the folder window and lists
   assert.doesNotMatch(source, /id: 'OF-004 pictures and video'/);
   assert.match(source, /id: 'OF-004 video'/);
 });
+
+test('the installed check reads the Find result from every status message, not only the last one', () => {
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'verify-installed-acceptance.js'), 'utf8');
+  assert.match(source, /new MutationObserver\(\(\) => window\.brightdeskTestStatus\.push\(status\.textContent\)\)/);
+  assert.match(source, /window\.brightdeskTestStatus \|\| \[\]/);
+});

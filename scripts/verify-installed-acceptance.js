@@ -225,12 +225,22 @@ async function find(page, words) {
   await openTab(page, 'Home');
   await page.click('Find');
   await until('the Find box', () => page.run("() => !!document.querySelector('dialog[open] input')"), 10);
+  // The status line also shows the save state, which replaces "Found on slide N" as soon as AutoSave
+  // runs, so every message it shows from here on is kept and the Find result is read from those.
   await page.run(`words => {
+    const status = document.getElementById('save-status');
+    window.brightdeskTestStatus = [];
+    window.brightdeskTestStatusWatch?.disconnect();
+    window.brightdeskTestStatusWatch = new MutationObserver(() => window.brightdeskTestStatus.push(status.textContent));
+    window.brightdeskTestStatusWatch.observe(status, { childList: true, characterData: true, subtree: true });
     const box = [...document.querySelectorAll('dialog[open]')].pop();
     box.querySelector('input').value = words;
     box.querySelector('button[type=submit]').click();
   }`, words);
-  return until(`Find to report a slide for "${words}"`, async () => Number(/Found on slide (\d+)/.exec(await page.run("() => document.getElementById('save-status')?.textContent || ''"))?.[1] || 0), 10);
+  return until(`Find to report a slide for "${words}"`, async () => {
+    const shown = await page.run("() => [...(window.brightdeskTestStatus || []), document.getElementById('save-status')?.textContent || '']");
+    return Number(shown.map(text => /Found on slide (\d+)/.exec(text)?.[1]).find(Boolean) || 0);
+  }, 10);
 }
 
 // Lets the product's own file field choose a file, the way a person picks one in the system window.
