@@ -235,6 +235,8 @@
   "Reading view": "閱讀檢視",
   "Ruler": "尺規",
   "Smart guides": "智慧型輔助線",
+  "Dark slides while editing": "編輯時顯示深色投影片",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "在深色模式下，編輯時淺色投影片會在螢幕上以深色顯示。檔案、列印和投影片放映會保留原本的色彩",
   "Master": "母片",
   "Slide master": "投影片母片",
   "Slide and zoom": "投影片與縮放",

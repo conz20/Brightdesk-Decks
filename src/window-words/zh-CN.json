@@ -235,6 +235,8 @@
   "Reading view": "阅读视图",
   "Ruler": "标尺",
   "Smart guides": "智能参考线",
+  "Dark slides while editing": "编辑时显示深色幻灯片",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "在深色模式下，编辑时浅色幻灯片会在屏幕上以深色显示。文件、打印和幻灯片放映保持原有颜色",
   "Master": "母版",
   "Slide master": "幻灯片母版",
   "Slide and zoom": "幻灯片和缩放",

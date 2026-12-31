@@ -235,6 +235,8 @@
   "Reading view": "Mode lecture",
   "Ruler": "Règle",
   "Smart guides": "Repères intelligents",
+  "Dark slides while editing": "Diapositives sombres pendant la modification",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "En mode sombre, les diapositives claires s’affichent sombres à l’écran pendant la modification. Les fichiers, l’impression et le diaporama conservent leurs couleurs",
   "Master": "Masque",
   "Slide master": "Masque des diapositives",
   "Slide and zoom": "Diapositive et zoom",

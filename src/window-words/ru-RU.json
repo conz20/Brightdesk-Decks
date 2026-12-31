@@ -235,6 +235,8 @@
   "Reading view": "Режим чтения",
   "Ruler": "Линейка",
   "Smart guides": "Умные направляющие",
+  "Dark slides while editing": "Тёмные слайды при редактировании",
+  "In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours": "В тёмном режиме светлые слайды при редактировании отображаются на экране тёмными. Файлы, печать и показ слайдов сохраняют свои цвета",
   "Master": "Образец",
   "Slide master": "Образец слайдов",
   "Slide and zoom": "Слайд и масштаб",
