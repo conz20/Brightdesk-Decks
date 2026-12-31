@@ -173,5 +173,38 @@ test('the check runs the template import through the Open window and lists only 
   const source = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'verify-installed-acceptance.js'), 'utf8');
   assert.match(source, /cases\.check\('OF-004 template import through the Open window'/);
   assert.doesNotMatch(source, /id: 'OF-004 Import button, pictures and video'/);
-  assert.match(source, /id: 'OF-004 pictures and video'/);
+  assert.match(source, /id: 'OF-004 (pictures and )?video'/);
+});
+
+// "OF-004 pictures of the slides" answers the folder window with a folder and waits for one PNG picture per slide there;
+// Decks' own picture writer must write exactly that, or the case would wait for pictures that never come.
+test('the pictures writer puts one PNG picture per slide in the chosen folder', async () => {
+  const { savePictures } = require('../src/decks-handouts');
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'decks-slide-pictures-'));
+  try {
+    const count = await savePictures(folder, 'Deck zz1', [makePicture('first'), makePicture('second')]);
+    assert.equal(count, 2);
+    const names = fs.readdirSync(folder).sort();
+    assert.deepEqual(names, ['Deck zz1 slide 1.png', 'Deck zz1 slide 2.png']);
+    const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    for (const name of names) assert.ok(fs.readFileSync(path.join(folder, name)).subarray(0, 8).equals(signature), name);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('the folder window is answered with the chosen folder, as Decks asks for it', async () => {
+  const electron = { dialog: { showSaveDialog: async () => ({ canceled: true }), showOpenDialog: async () => ({ canceled: true, filePaths: [] }) } };
+  const context = vm.createContext({});
+  vm.runInContext(`(${answerSystemWindows})`, context)(electron, { open: ['/work/Pictures'] });
+  const answer = await electron.dialog.showOpenDialog({ id: 1 }, { title: 'Choose a folder for the pictures', properties: ['openDirectory', 'createDirectory'] });
+  assert.deepEqual(JSON.parse(JSON.stringify(answer)), { canceled: false, filePaths: ['/work/Pictures'] });
+  assert.equal(JSON.parse(JSON.stringify(vm.runInContext('globalThis.brightdeskTestWindows.asked', context)))[0].title, 'Choose a folder for the pictures');
+});
+
+test('the check saves pictures of the slides through the folder window and lists only the video as not run', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'verify-installed-acceptance.js'), 'utf8');
+  assert.match(source, /cases\.check\('OF-004 pictures of the slides'/);
+  assert.doesNotMatch(source, /id: 'OF-004 pictures and video'/);
+  assert.match(source, /id: 'OF-004 video'/);
 });
