@@ -55,8 +55,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' &&
        github.ref == 'refs/heads/main' &&
        github.actor == github.repository_owner &&
-       inputs.build_installers == true) ||
-      github.event_name == 'pull_request' || github.event_name == 'schedule'
+       inputs.build_installers == true) || github.event_name == 'schedule'
     needs: test
     strategy:
       fail-fast: false
@@ -89,6 +88,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends pkg-config libasound2-dev
       - run: npm run dist:product:${{ matrix.platform }}
+      - run: npm run verify:voice-native
+      - name: Verify the packaged native voice runtime
+        run: node scripts/verify-native-voice-runtime.js "release/apps/slides/${{ matrix.platform == 'win' && 'win-unpacked/resources' || matrix.platform == 'mac' && 'mac-universal/Brightdesk Decks.app/Contents/Resources' || 'linux-unpacked/resources' }}/native-host" --dictation
       - name: Open and save a presentation with Rust inside the packaged program
         run: node scripts/verify-packaged-deckcraft.js ${{ matrix.platform }}
       - run: npm run verify:product:${{ matrix.platform }}
