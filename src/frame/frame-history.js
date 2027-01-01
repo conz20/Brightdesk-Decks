@@ -33,8 +33,22 @@
       return true;
     }
 
+    // Everything that `work` does is one step to take back, such as the steps of a macro.
+    async function asOne(work) {
+      note();
+      const start = shown;
+      const before = [...past];
+      try {
+        await work();
+      } finally {
+        note();
+        if (shown !== start) past.splice(0, past.length, ...before.slice(1 - LIMIT), start);
+      }
+    }
+
     return Object.freeze({
       note,
+      asOne,
       undo: () => step(past, future),
       redo: () => step(future, past)
     });

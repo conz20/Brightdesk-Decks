@@ -654,6 +654,7 @@
     printTable,
     savePdf,
     isStarted: () => product !== null,
+    asOne: work => (history ? history.asOne(work) : work()),
     changed: () => {
       history?.note();
       return autosave.change();
