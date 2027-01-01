@@ -1755,13 +1755,14 @@ if (launchAppId === 'slides') window.BrightdeskProductWindow.start();
   // Draw the work before waiting for the fonts. Listing them can take many seconds, and until the work is drawn
   // there is nothing to type in.
   render();
+  // A file opened from the computer, such as by double-clicking it, does not wait for the fonts either.
+  if (launchAppId === 'slides') {
+    window.brightdesk.onFileWaiting(window.BrightdeskFrame.openWaitingFile);
+    void window.BrightdeskFrame.openWaitingFile();
+  }
   state.fontFamilies = await readFontFamilies();
   applyTypingFont();
   try { await followComputerLanguage(); } catch (error) { console.warn('The language of this computer could not be used.', error); }
   // The work is already on screen, and drawing it again would interrupt someone who is typing.
   if (state.view !== 'workspace') render();
-  if (launchAppId === 'slides') {
-    window.brightdesk.onFileWaiting(window.BrightdeskFrame.openWaitingFile);
-    await window.BrightdeskFrame.openWaitingFile();
-  }
 })();

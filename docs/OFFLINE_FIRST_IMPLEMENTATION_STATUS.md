@@ -149,3 +149,12 @@ Branch `fix/typing-before-fonts-2027-01-01`.
 - **What changed:** the language is set first, then the work is drawn, then the fonts are read. The work is not drawn again when they arrive, so typing is not interrupted.
 - **Test:** `tests/slow-start.e2e.test.js` holds the list of fonts back and types meanwhile. It fails without the change and passes with it (Linux x86_64 container, Node.js 26.15.1).
 - **Windows and macOS:** outstanding until the offline checks have run there with this change.
+
+## Opening a double-clicked file before the fonts are listed, 1 January 2027
+
+Branch `fix/open-file-before-fonts-2027-01-01`.
+
+- **What went wrong:** a file opened from the computer was opened only after the list of fonts had arrived. Section 4 of the contract says that opening must not wait for a font, and listing them can take many seconds.
+- **What changed:** the file is opened as soon as the window has been drawn. The fonts are read meanwhile.
+- **Test:** `tests/slow-start.e2e.test.js` starts the product with a real file and holds the list of fonts back. It fails without the change and passes with it (Linux x86_64 container, Node.js 26.15.1).
+- **Windows and macOS:** outstanding until the offline checks have run there with this change.
