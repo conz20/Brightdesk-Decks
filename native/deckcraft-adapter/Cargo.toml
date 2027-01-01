@@ -3,7 +3,7 @@ name = "brightdesk-deckcraft-native"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-rust-version = "1.100.1"
+rust-version = "1.101.0"
 description = "Local Node-API bridge for Brightdesk Decks PPTX import and export"
 build = "build.rs"
 

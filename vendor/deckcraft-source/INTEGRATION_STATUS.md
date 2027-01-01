@@ -7,7 +7,7 @@
 - Preserved the original MIT licence.
 - Verified the Git blob SHA of every imported upstream file against the exact upstream tree before upload.
 - Added an automated source-integrity test and dedicated GitHub Actions verification workflow.
-- Pinned the source area to Brightdesk's approved Rust 1.100.1 toolchain.
+- Pinned the source area to Brightdesk's approved Rust 1.101.0 toolchain.
 - Excluded product branding, logos, artwork, upstream app shell, updater, CLI, MCP server and PDF crate.
 
 ## Still required before runtime use
