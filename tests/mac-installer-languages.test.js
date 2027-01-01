@@ -18,7 +18,8 @@ const displayLanguages = fs
 // The installer build settings need to know which product they are for.
 function builderConfig() {
   const pkg = require(path.join(root, 'package.json'));
-  const productId = pkg.scripts['dist:product:mac'].split(' ')[2];
+  const macScripts = ['dist:product:mac', 'dist:mac', 'dist:desktop:mac'].map((name) => pkg.scripts[name] || '');
+  const productId = macScripts.map((s) => s.match(/build-app\.js (\w+) mac/)).find(Boolean)[1];
   const previous = process.env.BRIGHTDESK_APP_ID;
   process.env.BRIGHTDESK_APP_ID = productId;
   const file = require.resolve(path.join(root, 'electron-builder.app.config.js'));
