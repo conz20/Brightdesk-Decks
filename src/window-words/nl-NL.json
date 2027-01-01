@@ -1675,7 +1675,6 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Gratis lettertypen voor {name} staan in de lettertypenlijst, bijvoorbeeld {name2}. Een lettertype wordt alleen gedownload als je het kiest.",
   "Collapse the ribbon": "Lint samenvouwen",
   "Always show the ribbon": "Lint altijd weergeven",
-  "Formatting for the selected text": "Opmaak voor de geselecteerde tekst",
   "Record macro": "Macro opnemen",
   "Stop recording": "Opname stoppen",
   "Keyboard shortcut": "Sneltoets",
@@ -1693,5 +1692,10 @@
   "There is already something with that name.": "Er is al iets met die naam.",
   "This could not be saved.": "Dit kon niet worden opgeslagen.",
   "{name} was stopped": "{name} is gestopt",
-  "Done": "Gereed"
+  "Done": "Gereed",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "Dit soort bestand kan niet worden geopend. Kies een PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML- of BDESK-bestand.",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "Dit zou meer dan 250.000 cellen opleveren.",
+  "This file has more than 256 sheets.": "Dit bestand heeft meer dan 256 bladen.",
+  "This file could not be imported.": "Dit bestand kon niet worden geïmporteerd.",
+  "Formatting for the selected text": "Opmaak voor de geselecteerde tekst"
 }

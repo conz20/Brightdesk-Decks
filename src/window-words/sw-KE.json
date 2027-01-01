@@ -1675,7 +1675,6 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Fonti za bure za {name} ziko kwenye orodha ya fonti, kwa mfano {name2}. Fonti hupakuliwa tu unapoichagua.",
   "Collapse the ribbon": "Kunja utepe",
   "Always show the ribbon": "Onyesha utepe kila wakati",
-  "Formatting for the selected text": "Uumbizaji wa maandishi yaliyochaguliwa",
   "Record macro": "Rekodi makro",
   "Stop recording": "Simamisha kurekodi",
   "Keyboard shortcut": "Mkato wa kibodi",
@@ -1693,5 +1692,10 @@
   "There is already something with that name.": "Tayari kuna kitu chenye jina hilo.",
   "This could not be saved.": "Hiki hakikuweza kuhifadhiwa.",
   "{name} was stopped": "{name} imesimamishwa",
-  "Done": "Nimemaliza"
+  "Done": "Nimemaliza",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "Aina hii ya faili haiwezi kufunguliwa. Chagua faili ya PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML au BDESK.",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "Hii ingetengeneza visanduku zaidi ya 250,000.",
+  "This file has more than 256 sheets.": "Faili hii ina laha zaidi ya 256.",
+  "This file could not be imported.": "Faili hii haikuweza kuingizwa.",
+  "Formatting for the selected text": "Uumbizaji wa maandishi yaliyochaguliwa"
 }

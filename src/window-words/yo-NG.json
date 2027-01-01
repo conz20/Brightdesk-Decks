@@ -1675,7 +1675,6 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Àwọn fọ́ǹtì ọ̀fẹ́ fún {name} wà nínú àkójọ fọ́ǹtì, fún àpẹẹrẹ {name2}. A máa ń ṣe ìgbàsílẹ̀ fọ́ǹtì nígbà tí o bá yàn án nìkan.",
   "Collapse the ribbon": "Ká ribbon pọ̀",
   "Always show the ribbon": "Máa fi ribbon hàn nígbà gbogbo",
-  "Formatting for the selected text": "Ìṣètò fún ọ̀rọ̀ tí a yàn",
   "Record macro": "Gba mákírò sílẹ̀",
   "Stop recording": "Dá ìgbàsílẹ̀ dúró",
   "Keyboard shortcut": "Ọ̀nà àbùjá àtẹ-ìtẹ̀wé",
@@ -1693,5 +1692,10 @@
   "There is already something with that name.": "Nǹkan kan ti ní orúkọ yẹn tẹ́lẹ̀.",
   "This could not be saved.": "A kò lè fi èyí pamọ́.",
   "{name} was stopped": "A ti dá {name} dúró",
-  "Done": "Ti ṣe tán"
+  "Done": "Ti ṣe tán",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "A kò lè ṣí irú fáìlì yìí. Yan fáìlì PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML tàbí BDESK.",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "Èyí máa ṣe ju sẹ́ẹ̀lì 250,000 lọ.",
+  "This file has more than 256 sheets.": "Fáìlì yìí ní ju ìwé 256 lọ.",
+  "This file could not be imported.": "A kò lè kó fáìlì yìí wọlé.",
+  "Formatting for the selected text": "Ìṣètò fún ọ̀rọ̀ tí a yàn"
 }

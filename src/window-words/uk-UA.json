@@ -1675,7 +1675,6 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Безкоштовні шрифти для мови «{name}» є у списку шрифтів, наприклад {name2}. Шрифт завантажується лише тоді, коли ви його вибираєте.",
   "Collapse the ribbon": "Згорнути стрічку",
   "Always show the ribbon": "Завжди показувати стрічку",
-  "Formatting for the selected text": "Форматування виділеного тексту",
   "Record macro": "Записати макрос",
   "Stop recording": "Зупинити запис",
   "Keyboard shortcut": "Комбінація клавіш",
@@ -1693,5 +1692,10 @@
   "There is already something with that name.": "Щось із такою назвою вже є.",
   "This could not be saved.": "Не вдалося це зберегти.",
   "{name} was stopped": "{name} зупинено",
-  "Done": "Готово"
+  "Done": "Готово",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "Файл такого типу відкрити не можна. Виберіть файл PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML або BDESK.",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "Вийде понад 250 000 клітинок.",
+  "This file has more than 256 sheets.": "У цьому файлі понад 256 аркушів.",
+  "This file could not be imported.": "Не вдалося імпортувати цей файл.",
+  "Formatting for the selected text": "Форматування виділеного тексту"
 }

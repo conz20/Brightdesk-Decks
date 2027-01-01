@@ -1675,7 +1675,6 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "字型清單中有適用於{name}的免費字型，例如 {name2}。只有在您選取字型時才會下載。",
   "Collapse the ribbon": "摺疊功能區",
   "Always show the ribbon": "一律顯示功能區",
-  "Formatting for the selected text": "所選文字的格式",
   "Record macro": "錄製巨集",
   "Stop recording": "停止錄製",
   "Keyboard shortcut": "鍵盤快速鍵",
@@ -1693,5 +1692,10 @@
   "There is already something with that name.": "已有同名項目。",
   "This could not be saved.": "無法儲存。",
   "{name} was stopped": "{name} 已停止",
-  "Done": "已完成"
+  "Done": "已完成",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "無法開啟這種檔案。請選擇 PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML 或 BDESK 檔案。",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "這將產生超過 250,000 個儲存格。",
+  "This file has more than 256 sheets.": "此檔案的工作表超過 256 個。",
+  "This file could not be imported.": "無法匯入此檔案。",
+  "Formatting for the selected text": "所選文字的格式"
 }

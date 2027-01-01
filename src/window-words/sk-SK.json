@@ -1675,7 +1675,6 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Bezplatné písma pre jazyk {name} sú v zozname písiem, napríklad {name2}. Písmo sa stiahne, len keď ho vyberiete.",
   "Collapse the ribbon": "Zbaliť pás s nástrojmi",
   "Always show the ribbon": "Vždy zobrazovať pás s nástrojmi",
-  "Formatting for the selected text": "Formátovanie vybratého textu",
   "Record macro": "Nahrať makro",
   "Stop recording": "Zastaviť nahrávanie",
   "Keyboard shortcut": "Klávesová skratka",
@@ -1693,5 +1692,10 @@
   "There is already something with that name.": "Niečo s týmto názvom už existuje.",
   "This could not be saved.": "Toto sa nepodarilo uložiť.",
   "{name} was stopped": "{name} bolo zastavené",
-  "Done": "Hotovo"
+  "Done": "Hotovo",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "Tento druh súboru sa nedá otvoriť. Vyberte súbor PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML alebo BDESK.",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "Vzniklo by viac ako 250 000 buniek.",
+  "This file has more than 256 sheets.": "Tento súbor má viac ako 256 hárkov.",
+  "This file could not be imported.": "Tento súbor sa nepodarilo importovať.",
+  "Formatting for the selected text": "Formátovanie vybratého textu"
 }

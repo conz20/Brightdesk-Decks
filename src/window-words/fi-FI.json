@@ -1675,7 +1675,6 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Ilmaisia fontteja kielelle {name} on fonttiluettelossa, esimerkiksi {name2}. Fontti ladataan vain, kun valitset sen.",
   "Collapse the ribbon": "Kutista valintanauha",
   "Always show the ribbon": "Näytä valintanauha aina",
-  "Formatting for the selected text": "Valitun tekstin muotoilu",
   "Record macro": "Tallenna makro",
   "Stop recording": "Lopeta tallennus",
   "Keyboard shortcut": "Pikanäppäin",
@@ -1693,5 +1692,10 @@
   "There is already something with that name.": "Tällä nimellä on jo jotain.",
   "This could not be saved.": "Tätä ei voitu tallentaa.",
   "{name} was stopped": "{name} pysäytettiin",
-  "Done": "Valmis"
+  "Done": "Valmis",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "Tällaista tiedostoa ei voi avata. Valitse PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML- tai BDESK-tiedosto.",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "Tästä tulisi yli 250 000 solua.",
+  "This file has more than 256 sheets.": "Tässä tiedostossa on yli 256 taulukkoa.",
+  "This file could not be imported.": "Tätä tiedostoa ei voitu tuoda.",
+  "Formatting for the selected text": "Valitun tekstin muotoilu"
 }

@@ -1675,7 +1675,6 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "May mga libreng font para sa {name} sa listahan ng font, halimbawa {name2}. Dina-download lang ang font kapag pinili mo ito.",
   "Collapse the ribbon": "I-collapse ang ribbon",
   "Always show the ribbon": "Palaging ipakita ang ribbon",
-  "Formatting for the selected text": "Pag-format para sa napiling teksto",
   "Record macro": "I-record ang macro",
   "Stop recording": "Ihinto ang pag-record",
   "Keyboard shortcut": "Keyboard shortcut",
@@ -1693,5 +1692,10 @@
   "There is already something with that name.": "Mayroon nang may ganyang pangalan.",
   "This could not be saved.": "Hindi ito ma-save.",
   "{name} was stopped": "Inihinto ang {name}",
-  "Done": "Tapos na"
+  "Done": "Tapos na",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "Hindi mabubuksan ang ganitong uri ng file. Pumili ng PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML o BDESK na file.",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "Lalampas ito sa 250,000 cell.",
+  "This file has more than 256 sheets.": "Mahigit 256 ang sheet ng file na ito.",
+  "This file could not be imported.": "Hindi na-import ang file na ito.",
+  "Formatting for the selected text": "Pag-format para sa napiling teksto"
 }

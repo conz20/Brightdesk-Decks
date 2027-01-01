@@ -1675,7 +1675,6 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Δωρεάν γραμματοσειρές για {name} υπάρχουν στη λίστα γραμματοσειρών, για παράδειγμα {name2}. Μια γραμματοσειρά λαμβάνεται μόνο όταν την επιλέξετε.",
   "Collapse the ribbon": "Σύμπτυξη της κορδέλας",
   "Always show the ribbon": "Να εμφανίζεται πάντα η κορδέλα",
-  "Formatting for the selected text": "Μορφοποίηση για το επιλεγμένο κείμενο",
   "Record macro": "Εγγραφή μακροεντολής",
   "Stop recording": "Διακοπή εγγραφής",
   "Keyboard shortcut": "Συντόμευση πληκτρολογίου",
@@ -1693,5 +1692,10 @@
   "There is already something with that name.": "Υπάρχει ήδη κάτι με αυτό το όνομα.",
   "This could not be saved.": "Δεν ήταν δυνατή η αποθήκευση.",
   "{name} was stopped": "Το {name} διακόπηκε",
-  "Done": "Τέλος"
+  "Done": "Τέλος",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "Αυτό το είδος αρχείου δεν μπορεί να ανοίξει. Επιλέξτε ένα αρχείο PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML ή BDESK.",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "Έτσι θα δημιουργούνταν πάνω από 250.000 κελιά.",
+  "This file has more than 256 sheets.": "Αυτό το αρχείο έχει περισσότερα από 256 φύλλα.",
+  "This file could not be imported.": "Δεν ήταν δυνατή η εισαγωγή αυτού του αρχείου.",
+  "Formatting for the selected text": "Μορφοποίηση για το επιλεγμένο κείμενο"
 }

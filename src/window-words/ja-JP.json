@@ -1675,7 +1675,6 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} 用の無料フォントはフォント一覧にあります（例: {name2}）。フォントは選んだときだけダウンロードされます。",
   "Collapse the ribbon": "リボンを折りたたむ",
   "Always show the ribbon": "常にリボンを表示する",
-  "Formatting for the selected text": "選択したテキストの書式",
   "Record macro": "マクロを記録",
   "Stop recording": "記録を停止",
   "Keyboard shortcut": "キーボード ショートカット",
@@ -1693,5 +1692,10 @@
   "There is already something with that name.": "その名前はすでに使われています。",
   "This could not be saved.": "保存できませんでした。",
   "{name} was stopped": "{name} を停止しました",
-  "Done": "完了"
+  "Done": "完了",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "この種類のファイルは開けません。PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML、BDESK のいずれかのファイルを選んでください。",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "250,000 セルを超えてしまいます。",
+  "This file has more than 256 sheets.": "このファイルには 256 枚を超えるシートがあります。",
+  "This file could not be imported.": "このファイルはインポートできませんでした。",
+  "Formatting for the selected text": "選択したテキストの書式"
 }

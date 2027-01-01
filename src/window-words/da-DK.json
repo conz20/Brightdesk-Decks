@@ -1675,7 +1675,6 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Gratis skrifttyper til {name} findes i skrifttypelisten, for eksempel {name2}. En skrifttype hentes kun, når du vælger den.",
   "Collapse the ribbon": "Skjul båndet",
   "Always show the ribbon": "Vis altid båndet",
-  "Formatting for the selected text": "Formatering af den markerede tekst",
   "Record macro": "Optag makro",
   "Stop recording": "Stop optagelse",
   "Keyboard shortcut": "Tastaturgenvej",
@@ -1693,5 +1692,10 @@
   "There is already something with that name.": "Der findes allerede noget med det navn.",
   "This could not be saved.": "Dette kunne ikke gemmes.",
   "{name} was stopped": "{name} blev stoppet",
-  "Done": "Færdig"
+  "Done": "Færdig",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "Denne type fil kan ikke åbnes. Vælg en PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML- eller BDESK-fil.",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "Det ville give mere end 250.000 celler.",
+  "This file has more than 256 sheets.": "Filen har mere end 256 ark.",
+  "This file could not be imported.": "Filen kunne ikke importeres.",
+  "Formatting for the selected text": "Formatering af den markerede tekst"
 }

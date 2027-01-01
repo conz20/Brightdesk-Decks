@@ -1675,7 +1675,6 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} కోసం ఉచిత ఫాంట్‌లు ఫాంట్ జాబితాలో ఉన్నాయి, ఉదాహరణకు {name2}. మీరు ఎంచుకున్నప్పుడు మాత్రమే ఫాంట్ డౌన్‌లోడ్ అవుతుంది.",
   "Collapse the ribbon": "రిబ్బన్‌ను కుదించండి",
   "Always show the ribbon": "రిబ్బన్‌ను ఎల్లప్పుడూ చూపించండి",
-  "Formatting for the selected text": "ఎంచుకున్న వచనానికి ఫార్మాటింగ్",
   "Record macro": "మాక్రోను రికార్డ్ చేయండి",
   "Stop recording": "రికార్డింగ్ ఆపండి",
   "Keyboard shortcut": "కీబోర్డ్ షార్ట్‌కట్",
@@ -1693,5 +1692,10 @@
   "There is already something with that name.": "ఆ పేరుతో ఇప్పటికే ఏదో ఉంది.",
   "This could not be saved.": "దీనిని సేవ్ చేయలేకపోయాము.",
   "{name} was stopped": "{name} ఆపివేయబడింది",
-  "Done": "పూర్తయింది"
+  "Done": "పూర్తయింది",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "ఈ రకమైన ఫైల్‌ను తెరవలేరు. PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML లేదా BDESK ఫైల్‌ను ఎంచుకోండి.",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "దీని వల్ల 2,50,000 కంటే ఎక్కువ సెల్‌లు అవుతాయి.",
+  "This file has more than 256 sheets.": "ఈ ఫైల్‌లో 256 కంటే ఎక్కువ షీట్‌లు ఉన్నాయి.",
+  "This file could not be imported.": "ఈ ఫైల్‌ను దిగుమతి చేయడం సాధ్యం కాలేదు.",
+  "Formatting for the selected text": "ఎంచుకున్న వచనానికి ఫార్మాటింగ్"
 }

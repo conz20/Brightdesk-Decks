@@ -1675,7 +1675,6 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "ពុម្ពអក្សរឥតគិតថ្លៃសម្រាប់ {name} មាននៅក្នុងបញ្ជីពុម្ពអក្សរ ឧទាហរណ៍ {name2}។ ពុម្ពអក្សរត្រូវបានទាញយកតែនៅពេលអ្នកជ្រើសរើសវាប៉ុណ្ណោះ។",
   "Collapse the ribbon": "បង្រួមខ្សែបូ",
   "Always show the ribbon": "បង្ហាញខ្សែបូជានិច្ច",
-  "Formatting for the selected text": "ទម្រង់សម្រាប់អត្ថបទដែលបានជ្រើស",
   "Record macro": "ថតម៉ាក្រូ",
   "Stop recording": "បញ្ឈប់ការថត",
   "Keyboard shortcut": "ផ្លូវកាត់ក្ដារចុច",
@@ -1693,5 +1692,10 @@
   "There is already something with that name.": "មានអ្វីមួយដែលមានឈ្មោះនោះរួចហើយ។",
   "This could not be saved.": "មិនអាចរក្សាទុកវាបានទេ។",
   "{name} was stopped": "{name} ត្រូវបានបញ្ឈប់",
-  "Done": "រួចរាល់"
+  "Done": "រួចរាល់",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "មិនអាចបើកឯកសារប្រភេទនេះបានទេ។ សូមជ្រើសឯកសារ PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML ឬ BDESK។",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "ការនេះនឹងបង្កើតក្រឡាលើសពី 250,000។",
+  "This file has more than 256 sheets.": "ឯកសារនេះមានសន្លឹកច្រើនជាង 256។",
+  "This file could not be imported.": "មិនអាចនាំចូលឯកសារនេះបានទេ។",
+  "Formatting for the selected text": "ទម្រង់សម្រាប់អត្ថបទដែលបានជ្រើស"
 }

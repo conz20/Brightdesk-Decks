@@ -1675,7 +1675,6 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} nyelvhez ingyenes betűtípusok találhatók a betűtípuslistában, például {name2}. Egy betűtípus csak akkor töltődik le, ha kiválasztja.",
   "Collapse the ribbon": "Menüszalag összecsukása",
   "Always show the ribbon": "Menüszalag megjelenítése mindig",
-  "Formatting for the selected text": "A kijelölt szöveg formázása",
   "Record macro": "Makró rögzítése",
   "Stop recording": "Rögzítés leállítása",
   "Keyboard shortcut": "Billentyűparancs",
@@ -1693,5 +1692,10 @@
   "There is already something with that name.": "Már létezik valami ezzel a névvel.",
   "This could not be saved.": "Ezt nem sikerült menteni.",
   "{name} was stopped": "A(z) {name} leállt",
-  "Done": "Kész"
+  "Done": "Kész",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "Az ilyen fájl nem nyitható meg. Válasszon PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML vagy BDESK fájlt.",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "Ezzel több mint 250 000 cella keletkezne.",
+  "This file has more than 256 sheets.": "Ebben a fájlban több mint 256 munkalap van.",
+  "This file could not be imported.": "Ezt a fájlt nem sikerült importálni.",
+  "Formatting for the selected text": "A kijelölt szöveg formázása"
 }

@@ -1675,7 +1675,6 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Bezpłatne czcionki dla języka {name} są na liście czcionek, na przykład {name2}. Czcionka jest pobierana tylko wtedy, gdy ją wybierzesz.",
   "Collapse the ribbon": "Zwiń wstążkę",
   "Always show the ribbon": "Zawsze pokazuj wstążkę",
-  "Formatting for the selected text": "Formatowanie zaznaczonego tekstu",
   "Record macro": "Nagraj makro",
   "Stop recording": "Zatrzymaj nagrywanie",
   "Keyboard shortcut": "Skrót klawiaturowy",
@@ -1693,5 +1692,10 @@
   "There is already something with that name.": "Coś o tej nazwie już istnieje.",
   "This could not be saved.": "Nie można tego zapisać.",
   "{name} was stopped": "Zatrzymano: {name}",
-  "Done": "Gotowe"
+  "Done": "Gotowe",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "Nie można otworzyć tego rodzaju pliku. Wybierz plik PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML lub BDESK.",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "Powstałoby ponad 250 000 komórek.",
+  "This file has more than 256 sheets.": "Ten plik ma ponad 256 arkuszy.",
+  "This file could not be imported.": "Nie udało się zaimportować tego pliku.",
+  "Formatting for the selected text": "Formatowanie zaznaczonego tekstu"
 }
