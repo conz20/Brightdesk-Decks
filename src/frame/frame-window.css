@@ -54,6 +54,8 @@ html.bd-window :is(.bd-file, .ribbon-tab) { flex: 0 0 auto; height: 36px; min-he
 html.bd-window :is(.bd-file, .ribbon-tab):hover { color: var(--bd-ink2); background: var(--bd-hover); }
 html.bd-window .ribbon-tab.active { color: var(--bd-accent2); border-bottom-color: var(--bd-accent2); font-weight: 600; }
 html.bd-window .ribbon-tab.active::after { display: none; }
+/* Tab names are longer in many languages. Closer together, and on two lines if needed, they all stay in view. */
+@media (max-width: 1199px) { html.bd-window :is(.bd-file, .ribbon-tab) { flex: 0 1 auto; padding: 3px 4px 0; font-size: 13px; line-height: 1.1; } }
 html.bd-window .bd-share { display: flex; align-items: center; gap: 6px; height: 27px; padding: 0 13px; color: #fff; background: var(--bd-fill); border: 0; border-radius: 4px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
 html.bd-window .bd-share .icon-accent { stroke: #fff; }
 html.bd-window .toolbar { display: flex; flex: 0 0 auto; flex-wrap: nowrap; align-items: stretch; gap: 0; min-height: 95px; margin: 0; padding: 7px 4px 4px; overflow-x: auto; scrollbar-width: thin; background: var(--bd-ribbon); border: solid var(--bd-rule); border-width: 1px 0; border-radius: 0; }

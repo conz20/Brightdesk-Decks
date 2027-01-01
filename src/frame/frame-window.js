@@ -603,8 +603,35 @@
     help.append(make('p', { className: 'bd-about', text: `${$('version-label').textContent}. Free and independent. ${words}` }));
   }
 
+  // A file opened from the computer, such as by double-clicking it. The open presentation is put with the recent ones first.
+  let openingWaitingFile = false;
+  async function openWaitingFile() {
+    const question = document.querySelector('dialog[open]');
+    if (question && !openingWaitingFile) {
+      question.addEventListener('close', () => void openWaitingFile(), { once: true });
+      return;
+    }
+    if (openingWaitingFile) return;
+    openingWaitingFile = true;
+    try {
+      // Another file can be asked for while one is being opened.
+      while (await window.brightdesk.isFileWaiting()) {
+        let taken = false;
+        await fileArea.openWith(() => {
+          taken = true;
+          fileArea.close();
+          return window.brightdesk.openWaitingFile();
+        });
+        if (!taken) await window.brightdesk.forgetWaitingFile();
+      }
+    } finally {
+      openingWaitingFile = false;
+    }
+  }
+
   window.BrightdeskFrame = Object.freeze({
     start,
+    openWaitingFile,
     make,
     icon,
     tool,
@@ -627,6 +654,7 @@
     printTable,
     savePdf,
     isStarted: () => product !== null,
+    asOne: work => (history ? history.asOne(work) : work()),
     changed: () => {
       history?.note();
       return autosave.change();

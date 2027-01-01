@@ -140,6 +140,7 @@ These are configured build targets, not confirmation that a package has passed i
 
 - Work in the Decks window: File, Home, Insert, Design, Slide Show, Review, View and Help tabs, a Shape Format tab while a shape is chosen, the slide pane, a large slide with notes below it, the slide sorter, and a bottom bar with the slide number and zoom.
 - Chosen words stay easy to read in dark mode: they show white on a deep orange highlight instead of a pale one.
+- Opening a PowerPoint file keeps its sections, and a slide with grouped shapes keeps its title, in the installed program too. `tests/deckcraft-keeps-content.test.js` checks this.
 - Choose words with the mouse and a small formatting bar appears by the mouse, as in PowerPoint: larger and smaller text, bold, italic, underline and text colour, with bullets and numbering in the title and text. It uses the same commands as the Home ribbon and goes away when you type or click elsewhere.
 - Right-click chosen words and the same formatting bar shows just above the menu, as PowerPoint does.
 - Click in the title or the text of a slide, then choose its size, bold, italic, underline, colour, bullets, numbering and alignment on the Home tab. The choice covers the whole title or the whole text box. The slide show, PDF and PowerPoint file look the same as the slide on screen.
@@ -198,6 +199,7 @@ These are configured build targets, not confirmation that a package has passed i
 - **The empty file on top, with a real picture**: like Word, the empty file sits on its own "Start new" row above the templates on Home and New, as a large card with a picture of what opens, taken from the product itself in light and dark. `npm run templates:pictures blank` takes it again.
 - **Light pictures, templates that follow your mode**: the template pictures you click on are always the light version, in light and dark mode alike. Once opened, a template follows your mode, so in dark mode it shows dark.
 - **Your own templates**: import a template downloaded from Microsoft, Google, Canva or any other site (.pptx, .potx, .pptm or .potm). It is checked first: the file must really be what its name says, nothing inside may try to escape the file or swell to a huge size, and files holding programs are refused. Macros, ActiveX controls and objects from other programs are removed, and links that would fetch something are dropped. The computer's own virus scanner checks it too where one can be used (Microsoft Defender on Windows, ClamAV on Linux; macOS has none a program can call). A file that fails is moved to a quarantine folder and never opened. Imported templates appear under **Your templates** on the New page with a preview, open as new work and can be removed. They are kept in this product's user-data folder (`Templates/Imported`), apart from the built-in templates, so updates and reinstalling leave them in place, and they work offline. **Find templates online** opens template websites in your web browser; Brightdesk downloads nothing itself. Every installer build checks that an imported template is still there after installing again, after uninstalling and after installing fresh, on Windows, macOS and Linux. The reasons for refusing or changing a template are shown in every language Brightdesk speaks.
+- **Macros**: Choose **Record macro** on the View tab, do the steps once, then choose **Stop recording**. **Macros** (Alt+F8) runs, changes and deletes them: every step can be moved or removed, and a macro can have a shortcut from Alt+Shift+1 to Alt+Shift+9. It records the title, text and notes of a slide, text boxes and shapes with words, which slide and which things are chosen, ribbon buttons and menus. Undo takes a whole macro back at once. Dragging things with the mouse, words typed in a table on a slide, and which words are chosen inside a text box are not recorded. A macro is a list of steps, never a program, so it can do nothing that somebody could not do by hand. Macros are kept on this computer and work in every file, and never use the internet. They are not saved in files, and macros inside Office files (VBA) are never run. A step that opens a window waits until the window is closed: what is filled in there is not recorded.
 - **Every template in light and dark.** Each template has a light and a dark version. In dark mode, Create makes the dark one: light slides get a dark background and light words, the template's own colours keep their hue, and slides designed dark stay as they are. In light mode you get the light one, and a blank presentation follows your mode too. Once made, a presentation keeps the colours it was saved with in either mode, so the file, presenting, printing and PDFs never change with the mode. Tables in a dark presentation have dark cells with light words, and their header and bands keep the table's colour. A new table you insert into a dark presentation starts dark, and PowerPoint files keep the same colours. Tables in light presentations, and in presentations made before this, look as they always have.
 - **Dark slides while editing (optional).** In dark mode, View > Dark slides while editing shows slides with a light background dark on screen while you edit, with pictures and videos in their own colours. It is off until you turn it on, and the choice is remembered on this device. Slides that are already dark and presentations with the Midnight theme are left as they are, and the saved file, the slide show, printing, PDFs, pictures and PowerPoint files keep the slides' own colours.
 - Save every slide as a PNG picture from File, then Export.
@@ -209,6 +211,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Turn AutoSave on or off at the top left. When it is off, changes wait for Save, the title bar shows "Not saved", and closing asks whether to save.
 - Undo and Redo take back any change, one step at a time.
 - Dictate in 19 languages into any text box, and choose the language in the dictation bar. Speech becomes text on this computer, with no internet, and no sound is kept. Accuracy differs between languages. If unclear sound makes the speech files repeat themselves, the repeat is typed once.
+- Open a PPTX, PPT, PPS or BDESK file from the computer: double-click it, or right-click it and choose Open with. The presentation you had is put aside first, and Recent brings it back. A program you already use for these files stays the one that opens them.
 - Use File for New, Open, Info, Save, Save as, Print, Share, Export and Options. New and Open put the document you had aside, and Recent brings it back. The newest 50 are kept on this computer.
 - Print from File or with Ctrl+P. Choose the printer, copies, pages, one or both sides, collating, direction, paper size, margins, pages per sheet and colour, with a preview of the real paper. Choose Save as PDF instead of a printer to keep a file.
 - **Help with printing**, next to the Print button, explains the Print page and what to do when a printer is paused, offline or not taking jobs. It works offline and in every language of the window. A PDF that is saved from the Print page replaces an older one only when it is complete.
@@ -227,6 +230,102 @@ The print preview uses PDF.js 6.5.438 from Mozilla (Apache License 2.0), kept in
 `src/frame/` holds the window shared by the Brightdesk products, and `src/decks-window.js` holds the parts that belong to Decks. Dictation uses `sherpa-onnx` 2.0.4 and the Moonshine Tiny English model, a Thai Zipformer model for Thai, and the multilingual Whisper base model for 17 other languages, which `scripts/prepare-speech-model.js` fetches and checks when Decks is packaged; Decks itself never downloads them. On the three real Thai recordings supplied with the Thai model, it got 14% of characters wrong and Whisper base got 78% wrong. That is a small test, and those recordings may favour the Thai model. Dictation has been checked on Linux only, with a recording played through a pretend microphone. Real microphones, Windows, macOS and Australian accents are still to be tested. Recording and saving videos have been checked the same way, on Linux only. The sound of a video is AAC where the computer can make it, and Opus on Linux, which a few older players cannot play.
 
 If Decks' own speech files cannot start, Brightdesk Voice takes over for English. It runs the Moonshine model in its own native host, which the installer carries in `native-host/dictation`, and hears the microphone itself, on this computer. `src/frame/speech-backup.js` decides when Voice may help: only for English, and not when the microphone is missing or not allowed. Copies without that folder, such as Intel Macs, keep Decks' own dictation only. Voice dictation was checked in Brightdesk Voice's own CI on Linux, Windows x64 and Apple Silicon macOS with synthetic speech; it has not been tried inside an installed Decks yet.
+
+## Keyboard shortcuts
+
+Press F1 (Fn+F1 on a Mac) to see this list while you work.
+
+| What it does | Mac | Windows | Linux |
+| --- | --- | --- | --- |
+| **Slides** |  |  |  |
+| New slide | Cmd+M | Ctrl+M | Ctrl+M |
+| Copy this slide | Cmd+Shift+D | Ctrl+Shift+D | Ctrl+Shift+D |
+| Next slide | Fn+Down | Page Down | Page Down |
+| Previous slide | Fn+Up | Page Up | Page Up |
+| Move this slide up | Cmd+Up | Ctrl+Up | Ctrl+Up |
+| Move this slide down | Cmd+Down | Ctrl+Down | Ctrl+Down |
+| Move this slide to the start | Cmd+Shift+Up | Ctrl+Shift+Up | Ctrl+Shift+Up |
+| Move this slide to the end | Cmd+Shift+Down | Ctrl+Shift+Down | Ctrl+Shift+Down |
+| **Text** |  |  |  |
+| Bold | Cmd+B | Ctrl+B | Ctrl+B |
+| Italic | Cmd+I | Ctrl+I | Ctrl+I |
+| Underline | Cmd+U | Ctrl+U | Ctrl+U |
+| Larger text | Cmd+Shift+. or Cmd+\] | Ctrl+Shift+. or Ctrl+\] | Ctrl+Shift+. or Ctrl+\] |
+| Smaller text | Cmd+Shift+, or Cmd+\[ | Ctrl+Shift+, or Ctrl+\[ | Ctrl+Shift+, or Ctrl+\[ |
+| Align left | Cmd+L | Ctrl+L | Ctrl+L |
+| Centre | Cmd+E | Ctrl+E | Ctrl+E |
+| Align right | Cmd+R | Ctrl+R | Ctrl+R |
+| **Shapes and pictures** |  |  |  |
+| Group | Cmd+G | Ctrl+G | Ctrl+G |
+| Ungroup | Cmd+Shift+G | Ctrl+Shift+G | Ctrl+Shift+G |
+| Bring forward | Cmd+Shift+\] | Ctrl+Shift+\] | Ctrl+Shift+\] |
+| Send backward | Cmd+Shift+\[ | Ctrl+Shift+\[ | Ctrl+Shift+\[ |
+| Choose everything on the slide | Cmd+A | Ctrl+A | Ctrl+A |
+| Choose the next thing on the slide | Tab | Tab | Tab |
+| Choose the thing before | Shift+Tab | Shift+Tab | Shift+Tab |
+| Move what is chosen | Up or Down or Left or Right | Up or Down or Left or Right | Up or Down or Left or Right |
+| Delete what is chosen | Fn+Delete | Delete | Delete |
+| Selection pane | Option+Fn+F10 | Alt+F10 | Alt+F10 |
+| Format Painter | Cmd+Shift+C | Ctrl+Shift+C | Ctrl+Shift+C |
+| Animation Painter | Option+Shift+C | Alt+Shift+C | Alt+Shift+C |
+| Equation | Option+= | Alt+= | Alt+= |
+| Link what is chosen | Cmd+K | Ctrl+K | Ctrl+K |
+| **Present** |  |  |  |
+| From beginning | Fn+F5 | F5 | F5 |
+| From this slide | Shift+Fn+F5 | Shift+F5 | Shift+F5 |
+| With your notes in front of you | Option+Fn+F5 | Alt+F5 | Alt+F5 |
+| Reading view | Option+Shift+Fn+F5 | Alt+Shift+F5 | Alt+Shift+F5 |
+| Rehearse timings | Cmd+Shift+Fn+F5 | Ctrl+Shift+F5 | Ctrl+Shift+F5 |
+| **While presenting** |  |  |  |
+| Next slide | Right or Space or N or Return | Right or Space or N or Enter | Right or Space or N or Enter |
+| Previous slide | Left or Delete or P | Left or Backspace or P | Left or Backspace or P |
+| First slide | Fn+Left | Home | Home |
+| Last slide | Fn+Right | End | End |
+| Black screen | B or . | B or . | B or . |
+| White screen | W or , | W or , | W or , |
+| Type a slide number, then Enter to go there | Return | Enter | Enter |
+| Hide or show the pointer | Cmd+H | Ctrl+H | Ctrl+H |
+| Laser pointer | Cmd+L | Ctrl+L | Ctrl+L |
+| Pen | Cmd+P | Ctrl+P | Ctrl+P |
+| Highlighter | Cmd+I | Ctrl+I | Ctrl+I |
+| Eraser | Cmd+E | Ctrl+E | Ctrl+E |
+| Arrow again | Cmd+A | Ctrl+A | Ctrl+A |
+| Rub out everything on the slide | E | E | E |
+| End the show | Esc | Esc | Esc |
+| **View and find** |  |  |  |
+| Find | Cmd+F | Ctrl+F | Ctrl+F |
+| Find and replace | Cmd+H | Ctrl+H | Ctrl+H |
+| Spelling | Fn+F7 | F7 | F7 |
+| Check accessibility | Option+Fn+F7 | Alt+F7 | Alt+F7 |
+| New comment | Cmd+Option+M | Ctrl+Alt+M | Ctrl+Alt+M |
+| Ruler | Shift+Fn+F9 | Shift+F9 | Shift+F9 |
+| Smart guides | Option+Fn+F9 | Alt+F9 | Alt+F9 |
+| Outline of every slide | Cmd+Shift+Tab | Ctrl+Shift+Tab | Ctrl+Shift+Tab |
+| Fit the slide to the window | Cmd+Option+O | Ctrl+Alt+O | Ctrl+Alt+O |
+| Zoom in | Cmd++ or Cmd+= | Ctrl++ or Ctrl+= | Ctrl++ or Ctrl+= |
+| Zoom out | Cmd+- | Ctrl+- | Ctrl+- |
+| Macros | Option+Fn+F8 | Alt+F8 | Alt+F8 |
+| Email as text | Cmd+Shift+E | Ctrl+Shift+E | Ctrl+Shift+E |
+| **Everywhere** |  |  |  |
+| Save | Cmd+S | Ctrl+S | Ctrl+S |
+| Open a file | Cmd+O | Ctrl+O | Ctrl+O |
+| Print | Cmd+P | Ctrl+P | Ctrl+P |
+| Undo | Cmd+Z | Ctrl+Z | Ctrl+Z |
+| Redo | Cmd+Y | Ctrl+Y | Ctrl+Y |
+| Cut | Cmd+X | Ctrl+X | Ctrl+X |
+| Copy | Cmd+C | Ctrl+C | Ctrl+C |
+| Paste | Cmd+V | Ctrl+V | Ctrl+V |
+| Search for a command | Option+Q | Alt+Q | Alt+Q |
+| Show or hide the ribbon | Cmd+Fn+F1 | Ctrl+F1 | Ctrl+F1 |
+| Move to the next part of the window | Fn+F6 | F6 | F6 |
+| Move to the previous part of the window | Shift+Fn+F6 | Shift+F6 | Shift+F6 |
+| Save as, or export | Fn+F12 | F12 | F12 |
+| Close the window | Cmd+W | Ctrl+W | Ctrl+W |
+| Start or stop dictation | Option+\` | Alt+\` | Alt+\` |
+| Show this list | Fn+F1 | F1 | F1 |
+| Open a tab | No shortcut | Alt and the letter of the tab | Alt and the letter of the tab |
+
+Some Linux desktops also keep a few Alt and Ctrl+Alt keys for themselves. You can change those in the settings of the desktop.
 
 ## Current first-use workflows
 
@@ -251,15 +350,11 @@ Installers are built and verified by this repository's release workflow. Publish
 
 The complete ten-product desktop suite remains available from [Brightdesk-suite](https://github.com/conz20/Brightdesk-suite).
 
-### Opening Brightdesk Decks on a Mac for the first time
+### Brightdesk Decks on a Mac
 
-The Mac installers are not yet signed by Apple, so the first time you open Brightdesk Decks, macOS stops it and says it cannot check it for harmful software. Brightdesk works the same once it is open, including dictation. To open it the first time:
+The Mac installers are offered to customers once Apple has approved them and one has opened with no warning on a real Mac. Nobody is asked to change a security setting. macOS asks once for the microphone the first time you dictate.
 
-1. Open **System Settings** and click **Privacy & Security**.
-2. Scroll down to **Security**, find the message about Brightdesk Decks and click **Open Anyway**.
-3. Click **Open Anyway** again and enter your Mac password.
-
-After that, Brightdesk Decks opens normally every time. macOS asks once for the microphone the first time you dictate. Since macOS Sequoia, Control-clicking the product and choosing Open no longer gets past this check, so use the steps above. The same steps appear on the last screen of the Mac installer.
+A check for updates sends nothing about you, your work or your computer: `tests/update-privacy.test.js` checks this.
 
 ## Run from source
 
@@ -406,7 +501,7 @@ This test runs Decks from source.
 - OF-003: a presentation is named, two slides get words, one changes its layout, speaker notes and the Midnight theme are added, and a PNG picture made on the computer is inserted through Insert > Pictures > From this computer and drawn on the slide; Find goes to the slide with the notes; the slide show opens from the beginning, shows the first slide and ends with Esc; File > New puts the presentation aside and File > Home opens it again with everything in it;
 - OF-002: after the program is stopped without warning and opened again, the presentation, its picture and the list of recent presentations are all there;
 - dictation: the bundled speech model starts, processes one second of generated sound and stops without any network request. Generated sound gives no words, so speech recognition itself is not verified (the test computers have no microphone);
-- OF-004: a PowerPoint file made with Decks' own PowerPoint writer is kept as one of the customer's templates with Decks' own import code; in the installed program File > New lists it, Create turns it into slides with their words and notes, and Find finds them. File > Export saves the presentation as a PowerPoint file and as a PDF through the system's Save window, and File > Open > This computer opens that PowerPoint file again through the system's Open window, with its slides, words and notes. The check answers those windows with files it chose, inside the program's main process (reached with `--inspect`), because an unattended test cannot click them; nothing in Decks is changed for it. File > New > Import a template imports a PowerPoint file made by the check through the system's Open window, and Decks' own checks keep it under Your templates with its words ("OF-004 template import through the Open window"). File > Export > Pictures of the slides saves one PNG picture per slide into a folder the check chooses through the system's folder window, and the check reads them back ("OF-004 pictures of the slides"). File > Export > Video makes a 720p MP4 at one second a slide and saves it through the system's Save window, and the check reads the start of the file to see that it is an MP4 ("OF-004 video"). Where the computer cannot make H.264 video, that case is **not run**;
+- OF-004: a PowerPoint file made with Decks' own PowerPoint writer is kept as one of the customer's templates with Decks' own import code; in the installed program File > New lists it, Create turns it into slides with their words and notes, and Find finds them. The check keeps every message the status line shows after Find is pressed and reads Find's result from those, because AutoSave writes its save state to the same line and can replace "Found on slide N" straight away. File > Export saves the presentation as a PowerPoint file and as a PDF through the system's Save window, and File > Open > This computer opens that PowerPoint file again through the system's Open window, with its slides, words and notes. The check answers those windows with files it chose, inside the program's main process (reached with `--inspect`), because an unattended test cannot click them; nothing in Decks is changed for it. File > New > Import a template imports a PowerPoint file made by the check through the system's Open window, and Decks' own checks keep it under Your templates with its words ("OF-004 template import through the Open window"). File > Export > Pictures of the slides saves one PNG picture per slide into a folder the check chooses through the system's folder window, and the check reads them back ("OF-004 pictures of the slides"). File > Export > Video makes a 720p MP4 at one second a slide and saves it through the system's Save window, and the check reads the start of the file to see that it is an MP4 ("OF-004 video"). Where the computer cannot make H.264 video, that case is **not run**;
 - OF-005: a template import stopped before its final step and a template rename stopped half way leave the last complete template listed and opening, and a new rename then works. Presentations themselves live in Chromium's local storage, whose own journal cannot be stopped at a chosen byte from outside; the sudden stop after saving is covered by OF-002;
 - OF-007 and OF-008: an optional font download and the update check fail cleanly offline while typing on the slide still saves; after reconnecting, nothing is repeated by itself and asking for new fonts works again without a restart. Decks offers no online language-resource download, so that part is **not run**;
 - OF-010: unique marker words in slides, notes, file names and folders appear in no request, and only the update and Brightdesk-Fonts addresses are asked for;
@@ -433,9 +528,11 @@ Every label that the window asks for now has English text. Some ribbon labels sh
 
 On Windows and Linux, Electron's built-in spell checker used to download dictionaries from a Google server when the program opened. `src/spellcheck-network.js` stops that. English word lists (Australia, Canada, United Kingdom and United States) come with Brightdesk Decks in `src/spelling/` instead, and `src/bundled-spelling.js` puts them where the checker looks. Spelling follows the English of the computer. Windows uses its own list where it has one. macOS uses its own spell checker.
 
-Wrong words are underlined in red while somebody types. A right click in a text box offers up to five corrections, with Cut, Copy and Paste (`src/spelling-menu.js`). There is no "add to dictionary" yet. Linux does not check other languages. `tests/spelling.e2e.test.js` checks this in the real program, with the offline checks.
+Wrong words are underlined in red while somebody types. A right click in a text box offers up to five corrections, with Cut, Copy and Paste (`src/spelling-menu.js`). There is no "add to dictionary" yet. There are also lists for French, German, Spanish, Italian, Russian, Turkish, Dutch, Swedish, Greek, Persian, Hebrew, Romanian and Danish. Windows checks other languages where it has them. Linux does not. `tests/spelling.e2e.test.js` checks this in the real program, with the offline checks.
 
-The word lists are the files Electron publishes with version 45.8.2 (`src/spelling/files.json` has their SHA-256). They are made from SCOWL. Their licences are beside them.
+The word lists are the files Electron publishes with version 45.8.2 (`src/spelling/files.json` has their SHA-256). The English ones are made from SCOWL. Their licences are beside them.
+
+The lists for French, Italian, Russian, Dutch, Swedish, Persian and Romanian are also the files Electron publishes. Those for German, Spanish, Turkish, Greek, Hebrew and Danish are made from the makers' own files with Chromium's converter. `src/spelling/more-languages.json` has their SHA-256 and licences, `README-more-languages.txt` has the notes of their makers, and the source files are in Brightdesk-Localization. `src/more-spelling.js` puts a list where the checker looks when its language is chosen.
 
 ### Saved work after a sudden stop
 
@@ -455,9 +552,21 @@ Saved work that cannot be read is never written over. Brightdesk Decks keeps the
 
 The program used to refuse to start when the language file on the computer differed from its own, which every update with new wording would have caused. `src/language-pack-store.js` now replaces that file with the copy inside the program. A changed file is never used.
 
+### Mac install window and Linux software centres
+
+The `.dmg` opens a window in the colours of the Brightdesk Decks icon. `scripts/make-mac-window.js` draws only the background, from `installer/mac-window/layout.js`; the icon in the window is the product's own. The window still needs to be looked at on a real Mac.
+
+`installer/linux/org.brightdesk.slides.metainfo.xml` is what Linux software centres show about Brightdesk Decks. The `.deb` puts it in place. Screenshots and the release date are added when the first version is published.
+
 ### Installer icon
 
 The Windows, macOS and Linux installers use the icon files in `installer/icons/`, made from `src/branding/icons/decks.svg`. Sizes up to 48 pixels use a simpler drawing, so the icon stays clear on a taskbar. The finished installers still need to be looked at on a real Windows, macOS and Linux computer. The small Brightdesk logo, `src/branding/mark.svg`, matches the new Brightdesk Office Suite icon: the same four panels on a deep ink tile. The 16 and 32 pixel Mac icons are stored in macOS's classic colour and mask form, because macOS can misread PNG pictures at those sizes. `tests/installer-icon.test.js` checks this, and the daily Mac job asks macOS itself to open every size.
+
+### Files opened from the computer
+
+`src/open-from-computer.js` lists the kinds of file Brightdesk Decks offers to open, and keeps the file that was asked for until the window is ready. Windows and Linux name the file when the program starts; macOS sends it to the program. While Brightdesk Decks is open, a second file goes to the open window. The window is told only that a file is waiting, so it cannot ask for a file by name.
+
+The installers offer Brightdesk Decks under Open with and never take a kind of file away from another program: `installer/file-types.nsh` does this on Windows, and `electron-builder.app.config.js` on macOS and Linux. This was tried with the installed program on Linux, from the `.deb` and the AppImage. `scripts/verify-open-file.js` tries it again in the installer checks on Windows, macOS and Linux.
 
 ### Recent work
 
@@ -468,6 +577,10 @@ Opening the program while it is already open now shows the open window. Two copi
 ## Local Rust engine
 
 PowerPoint files are opened and saved on this computer by the DeckCraft Rust engine, with the JavaScript importer and exporter as the fallback. Every installer build starts the packaged program and checks that Rust opens and saves a presentation inside it, on Windows, macOS and Linux. Rust works only on this computer and has no network access. If the Rust engine fails while opening or saving a presentation, the JavaScript importer or exporter handles that same presentation instead. The customer sees no technical warning; the reason is written only to the local program log. When the engine cannot take in every part of a presentation, Decks shows one plain notice that some parts may change when it is saved; the technical details are written only to the local program log.
+
+### Tabs in a narrow window
+
+Tab names are longer in many languages. In a narrow window the tabs sit closer together and a name may use two lines, so every tab stays in view. `tests/tabs-stay-in-view.test.js` checks this.
 
 ### Readable text
 
@@ -485,14 +598,21 @@ The installer builds the pinned local RVC CPU host and matching oneDNN THREADPOO
 
 **Rollout status:** part of the current source, not yet in a released installer. Automated checks build the installers with the Voice engine inside on Windows x64, macOS universal and Linux x64. Converting a real voice with a licensed model, microphone and speakers has not been tested yet.
 
+## The former Suite
+
+Brightdesk Decks is a product of its own. The former Suite's welcome page, product list and product centre have been removed. If saved settings cannot be read, Decks still opens.
+
 ## While the window opens
 
 Nothing is drawn until the Brightdesk Decks window has started. Before this, the page the window is built from showed for a moment each time the window opened.
 
 ## When the Mac checks run
 
-The tests run on every change to Brightdesk Decks, on Linux and, for the window and font tests, on Windows too. The Windows and Linux installers and voice parts are built once a day, early in the morning Sydney time, and in runs started by hand. A release always builds its own installers first, and checks them and their voice parts. Building them on every change held all work up for hours, so a fault in an installer can take up to a day to show. The Mac checks run once a day, early in the morning Sydney time, and in every run started by hand, which includes every release. The free GitHub plan has few Mac machines, and running them on every change held all work up for more than a day. A fault that affects only Mac can therefore reach `main` and be found the next morning. The project owner approved this on 28 December 2026.
+## When the checks run
+
+Every check runs on every change to Brightdesk Decks, on Windows, on macOS (Apple silicon and an Intel Mac) and on Linux: the tests, and the installers, which are built, installed and used offline, with their voice parts. The same checks also run once a day, early in the morning Sydney time, and in runs started by hand. A release builds and checks its own installers and their voice parts before anything is published. The owner asked for no check to be skipped, so a change can wait longer for GitHub's machines.
 
 ### Dependency security note
 
 The build-time `js-yaml` dependency is locked to patched version `4.3.3` to address GHSA-2xrw-5p2q-h55j. Electron Builder remains pinned at `26.18.1`. This is a dependency and lockfile security update only; it does not change the product UI, customer data formats or application workflows.
+

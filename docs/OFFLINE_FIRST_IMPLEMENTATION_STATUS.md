@@ -58,6 +58,17 @@ Commit `db4ef55b5cd5655100100aaa2b09a102ef83a7f1`, Node.js 26.14.0, Rust 1.100.1
 | [Build mac desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133501) | success | Opened and saved a presentation |
 | [Build linux desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133460) | success | Opened and saved a presentation |
 
+## Macros, 1 January 2027
+
+Branch `feat/macros`, made from main at `036196db1c2533beb6cfb048cfc940762a90a8f7`.
+
+- **What it does:** records what somebody does in Brightdesk Decks and does it again. The list is kept in this product's own storage on this computer. No request is made to record, keep or run a macro, and none is read from a file.
+- **Commands and results (Linux x86_64 container, Node.js 26.15.1, Electron from package-lock):**
+  - `node --test tests/macros.test.js`: all 9 passed.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/macros.e2e.test.js`: 1 of 1 passed. A real window with the network off records a macro with real typing and clicks and runs it again. No request was attempted.
+  - `npm test`: 877 tests: 867 passed, 0 failed, 10 skipped.
+- **Windows and macOS:** outstanding until the checks have run there.
+
 ## Installed product evidence, 20 December 2026
 
 `node scripts/verify-installer.js <win|mac|linux> <installer folder>` installs the finished installer, makes work through the product's own window with the internet cut off, ends the program without warning, opens it again, loses and regains the connection, installs again over the top, checks the work is still there, and uninstalls. Node.js 26.14.0, Electron 45.8.0.
@@ -100,3 +111,32 @@ Branch `fix/rust-failure-fallback-2026-12-30`, made from main at `0fcb4a31b3cf1b
   - `node --test tests/deckcraft-failure.test.js` — 3 of 3 passed. Without the change, every one of them fails.
   - `npm test` — 805 tests: 796 passed, 0 failed, 9 skipped. The Rust engine was not built on this computer; its failure is simulated in the new tests.
 - **Windows and macOS:** outstanding until the installer checks on the pull request have run there.
+
+## PowerPoint sections and titles with the Rust helper, 1 January 2027
+
+Branch `fix/powerpoint-sections-2027-01-01`, made from main.
+
+- **What was wrong:** with the Rust helper, which the installers carry, opening a PowerPoint file took every slide out of its section, and a slide with grouped shapes lost its title. The source tests run without the helper, so they did not show it.
+- **What changed:** the slides go back into their sections, and the helper's words are used only for a slide where Brightdesk Decks read none itself. The helper's own interface is unchanged. No network is used.
+- **Checked on Linux x86_64, Node.js 26.15.1:** `npm test` with the real helper in place, none failed. `tests/deckcraft-keeps-content.test.js` fails without the change.
+- **Windows, macOS and an installed copy:** outstanding.
+
+## Files opened from the computer, 1 January 2027
+
+Branch `feat/open-from-computer-2027-01-01`, made from main at `036196db1c2533beb6cfb048cfc940762a90a8f7`. Tested at `5d3b563e54cffb5c2ea472c196a3ed85356ce14b`.
+
+- **What it does:** a presentation can be opened by double-clicking it or with "Open with", also while Decks is open. The work that was open is put aside first and stays in Recent. A damaged file gives the plain reason from pull request 237. Nothing is requested online for this.
+- **Commands and results (Linux, Ubuntu 24.04.5 container, x86_64, Node.js 26.15.1, Electron 45.8.2):**
+  - `npm test` with a virtual screen — 881 tests: 872 passed, 0 failed, 9 skipped.
+  - `node scripts/verify-open-file.js <installed program>` — passed with the installed `.deb` and with the AppImage: one file, a second one while Decks runs, and a damaged one. Sheets and Decks were installed side by side.
+  - `appstreamcli validate --no-net` — the details for Linux software centres are valid.
+  - After `apt-get remove`, no menu entry, file type or program folder was left.
+- **Limits of this test:** these installers were made without the voice engine, to try only the installer and the opening of files.
+- **Windows and macOS:** outstanding until the installer checks on the pull request have run there. The look of the macOS install window also needs a real Mac.
+
+## Update checks send no identifier, 1 January 2027
+
+- **What was wrong:** the update library adds a lasting random number for each computer to every update check, and Brightdesk Decks did not stop it. That breaks section 4 of the contract.
+- **What changed:** every computer now sends the same word. `tests/update-privacy.test.js` runs the real library and reads the headers it would send.
+- **Also:** the steps for getting past a macOS security warning are gone from the install window, the installer's last screen and the README (owner's decision, 1 January 2027).
+- **Checked on Linux x86_64, Node.js 26.15.1.** An installed copy, Windows and macOS: outstanding.

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What Linux software centres show about Brightdesk Decks. Check changes with: appstreamcli validate -->
+<component type="desktop-application">
+  <id>org.brightdesk.slides</id>
+  <name>Brightdesk Decks</name>
+  <summary>Create and show presentations offline</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="org.brightdesk">
+    <name>Brightdesk</name>
+  </developer>
+  <description>
+    <p>Brightdesk Decks creates, edits and shows presentations on your own computer. It works without the internet and without an account.</p>
+    <ul>
+      <li>Build slides from layouts and templates</li>
+      <li>Add pictures, shapes, charts and media from your computer</li>
+      <li>Open and save PowerPoint presentations</li>
+      <li>Dictate with speech recognition that stays on your computer</li>
+    </ul>
+    <p>Your files stay on your computer. There are no advertisements and nothing is recorded about how you use it.</p>
+  </description>
+  <launchable type="desktop-id">org.brightdesk.slides.desktop</launchable>
+  <categories>
+    <category>Office</category>
+    <category>Presentation</category>
+  </categories>
+  <url type="homepage">https://github.com/conz20/Brightdesk-Decks</url>
+  <url type="bugtracker">https://github.com/conz20/Brightdesk-Decks/issues</url>
+  <url type="vcs-browser">https://github.com/conz20/Brightdesk-Decks</url>
+  <provides>
+    <mediatype>application/vnd.openxmlformats-officedocument.presentationml.presentation</mediatype>
+    <mediatype>application/vnd.ms-powerpoint</mediatype>
+    <mediatype>application/x-brightdesk-project</mediatype>
+  </provides>
+  <branding>
+    <color type="primary" scheme_preference="light">#ed854e</color>
+    <color type="primary" scheme_preference="dark">#b24a00</color>
+  </branding>
+  <content_rating type="oars-1.1"/>
+</component>
