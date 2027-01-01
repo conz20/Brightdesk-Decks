@@ -1675,5 +1675,9 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "En la lista de fuentes hay fuentes gratuitas para {name}, por ejemplo {name2}. Una fuente solo se descarga cuando la eliges.",
   "Collapse the ribbon": "Contraer la cinta de opciones",
   "Always show the ribbon": "Mostrar siempre la cinta de opciones",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "Este tipo de archivo no se puede abrir. Elija un archivo PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML o BDESK.",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "Esto crearía más de 250 000 celdas.",
+  "This file has more than 256 sheets.": "Este archivo tiene más de 256 hojas.",
+  "This file could not be imported.": "No se pudo importar este archivo.",
   "Formatting for the selected text": "Formato del texto seleccionado"
 }
