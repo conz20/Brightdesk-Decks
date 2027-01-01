@@ -649,6 +649,7 @@
         hint: 'In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours'
       });
       large(group(toolbar, 'Master'), 'slideLayout', 'Slide master', window.BrightdeskDeckMotionTools.masterDialog);
+      addDecksMacroTools(toolbar);
     },
     help(toolbar) {
       frame.addHelpTab(toolbar, 'Brightdesk Decks', 'Your presentations stay on this device.');
@@ -741,6 +742,7 @@
     printStyles.replaceSync(printLayouts.STYLES);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, printStyles];
     state.slideTheme = THEMES.some(([id]) => id === deck().theme) ? deck().theme : 'paper';
+    startDecksMacros();
     slideService.normalizePresentation(deck());
     startDecksMiniToolbar();
     frame.start({
