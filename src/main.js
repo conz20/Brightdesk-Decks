@@ -8,12 +8,14 @@ const { SPELLING_LANGUAGES, chooseSpellingLanguage, connectSpellingMenu, placeDi
 const { keepOfficialLanguageCopy } = require('./language-pack-store');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
 const { keepRecentWork, openOnlyOnce } = require('./recent-work');
+const { createWaitingFile } = require('./open-from-computer');
 
 blockSpellCheckDownloads(app);
 if (process.platform !== 'darwin') placeDictionaries(app.getPath('userData'));
 keepSavedWorkOnDisk(app);
 const packageConfig = require('../package.json');
-openOnlyOnce(app, BrowserWindow);
+const waitingFile = createWaitingFile();
+openOnlyOnce(app, BrowserWindow, waitingFile);
 keepRecentWork(app, ipcMain, packageConfig.brightdeskAppId);
 const { APP_SLUGS } = require('./standalone-downloads');
 const path = require('node:path');
@@ -463,7 +465,7 @@ ipcMain.handle('languages:set-proofing', async (event, code) => {
   const pack = packs.find(item => item.code === code || (item.proofingCode && item.proofingCode === code));
   if (!pack) throw new Error('Install this language pack before selecting it for proofing.');
   if (process.platform === 'darwin') return { ok: true, usesNativeMacSpellChecker: true, supported: true };
-  const language = chooseSpellingLanguage({ session: mainWindow.webContents.session, proofingCode: pack.proofingCode || pack.code, computerLanguages: app.getPreferredSystemLanguages() });
+  const language = chooseSpellingLanguage({ userData: app.getPath('userData'), session: mainWindow.webContents.session, proofingCode: pack.proofingCode || pack.code, computerLanguages: app.getPreferredSystemLanguages() });
   if (!language) return { ok: false, supported: false, available: [...SPELLING_LANGUAGES] };
   return { ok: true, supported: true, code: language };
 });
@@ -545,6 +547,20 @@ ipcMain.handle('file:open', async event => {
   });
   if (result.canceled || !result.filePaths[0]) return null;
   return openChosen(result.filePaths[0]);
+});
+// The window is only told that a file is waiting. It cannot name a file itself.
+ipcMain.handle('file:is-waiting', event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  return standaloneAppId === 'slides' && waitingFile.isWaiting();
+});
+ipcMain.handle('file:open-waiting', event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  const filePath = waitingFile.take();
+  return filePath ? openChosen(filePath) : null;
+});
+ipcMain.handle('file:forget-waiting', event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  waitingFile.take();
 });
 // A file with a password stays chosen until the right password is given, or another file is opened.
 let lockedFile = null;
