@@ -511,9 +511,12 @@ async function main() {
         }, 30);
         // The PowerPoint file opened again through File > Open > This computer and the Open window.
         await main.run(inMain(answerSystemWindows), { open: [copy] });
+        // The file holds the same slides as the presentation already open, so the check waits for Decks to replace that one.
+        await page.run('() => { globalThis.brightdeskTestBefore = state.docs.slides; }');
         await openFilePage(page, 'open');
         await pressContaining(page, '.bd-file-area', 'This computer');
         const reopened = await until('the PowerPoint file to open', async () => {
+          if (!(await page.run('() => state.docs.slides !== globalThis.brightdeskTestBefore'))) return false;
           const now = await deck(page);
           return now.slides.length === before.slides.length && now.slides[0].title === words.title && now.slides[1]?.title === words.second && now;
         }, 30);
@@ -566,6 +569,48 @@ async function main() {
         const opened = await page.run('async id => JSON.stringify(await window.brightdesk.templates.open(id))', listed.id);
         if (!opened.includes(`Opening line ${M}`)) throw new Error('The imported template opened without its words.');
         return `in the installed program, File > New > Import a template\u2026 opened the system's Open window ("${asked[0].title}", file types: ${asked[0].extensions.join(', ')}); the test answered it with "${path.basename(file)}", made here with Decks' PowerPoint writer, and Decks' own import checks kept it as "${listed.name}", said "${status}" and showed it${card ? '' : ' (no card)'} under Your templates; opened, it held the slide's words. The window was answered inside the program's main process, reached with --inspect, because an unattended test cannot click it.`;
+      } finally {
+        await main.run(inMain(restoreSystemWindows)).catch(() => {});
+        main.close();
+        await page.press('Escape').catch(() => {});
+      }
+    });
+
+    await cases.check('OF-004 pictures of the slides', "Save every slide as a PNG picture through File > Export > Pictures of the slides and the system's folder window", async () => {
+      let main;
+      try {
+        main = await Page.open(page.mainPort, /./, 'node');
+      } catch (error) {
+        return { notRun: `The program's main process could not be reached with --inspect (${error.message}), so the system's folder window could not be answered.` };
+      }
+      const folder = path.join(work, `Pictures ${M}`);
+      fs.mkdirSync(folder, { recursive: true });
+      const slides = (await deck(page)).slides.length;
+      try {
+        await main.run(inMain(answerSystemWindows), { open: [folder] });
+        await openFilePage(page, 'export');
+        await pressContaining(page, '.bd-file-area', 'Pictures of the slides');
+        await until('the Save button', () => page.run(`() => {
+          const go = document.querySelector('.bd-file-area:not([hidden]) .bd-file-export .bd-print-go');
+          if (!go) return false;
+          go.click();
+          return true;
+        }`), 10);
+        const asked = await until("the system's folder window", async () => {
+          const list = await main.run('() => globalThis.brightdeskTestWindows.asked');
+          return list.length && list;
+        }, 20);
+        const pictures = await until(`${slides} pictures in the chosen folder`, () => {
+          const names = fs.readdirSync(folder).filter(name => name.endsWith('.png')).sort();
+          return names.length === slides && names;
+        }, 60);
+        const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+        const bad = pictures.filter(name => !fs.readFileSync(path.join(folder, name)).subarray(0, 8).equals(signature));
+        if (bad.length) throw new Error(`These files are not PNG pictures: ${bad.join(', ')}`);
+        const order = asked.map(item => `${item.kind}:${item.answered && path.basename(item.answered)}`).join(', ');
+        if (order !== `open:${path.basename(folder)}`) throw new Error(`Decks asked for other windows than expected: ${order}`);
+        const bytes = pictures.reduce((sum, name) => sum + fs.statSync(path.join(folder, name)).size, 0);
+        return `in the installed program, File > Export > Pictures of the slides > Save opened the system's folder window ("${asked[0].title}"); the test answered it with a folder of its own, and Decks wrote ${pictures.length} PNG pictures there, one for each of the ${slides} slides (${bytes} bytes in all; ${pictures.map(name => `"${name}"`).join(', ')}). The window was answered inside the program's main process, reached with --inspect, because an unattended test cannot click it.`;
       } finally {
         await main.run(inMain(restoreSystemWindows)).catch(() => {});
         main.close();
@@ -778,7 +823,7 @@ async function main() {
 
     report.notRun = [
       { id: 'OF-003 microphone', reason: 'The test computers have no microphone; dictation was given one second of generated sound, so speech recognition itself was not verified.' },
-      { id: 'OF-004 pictures and video', reason: 'Saving slides as pictures or a video was not run. Saving a PowerPoint file and a PDF, opening a PowerPoint file and importing a template through the system\'s Save and Open windows are covered by "OF-004 Save and Open windows" and "OF-004 template import through the Open window".' },
+      { id: 'OF-004 video', reason: 'Making a video of the slides was not run. Saving a PowerPoint file, a PDF and pictures of the slides, opening a PowerPoint file and importing a template through the system\'s windows are covered by "OF-004 Save and Open windows", "OF-004 template import through the Open window" and "OF-004 pictures of the slides".' },
       { id: 'OF-007 language-resource download', reason: 'Brightdesk Decks offers no online language-resource download; its language packs are bundled.' },
       { id: 'OF-012 interrupted migration', reason: 'The move to the current slide model is done in memory and written by the next save; there is no separate migration write to interrupt.' }
     ];
