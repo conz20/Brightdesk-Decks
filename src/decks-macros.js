@@ -1,7 +1,7 @@
 // Macros in Brightdesk Decks: what the shared macro window has to know about slides and the things on them.
 // Loaded after the shortcuts and before app.js, whose helpers it uses once the window has started.
 /* global state, activeDoc, persist, renderSlides, renderToolbar, slideService */
-/* exported startDecksMacros, addDecksMacroTools */
+/* exported startDecksMacros, addDecksMacroTools, decksDeveloperTab */
 
 function startDecksMacros() {
   const macros = window.BrightdeskMacros;
@@ -104,6 +104,16 @@ function startDecksMacros() {
     }
   });
 }
+
+// The tab with the macro buttons, which somebody turns on under File, Options.
+const decksDeveloperTab = window.BrightdeskDeveloperTab.create({
+  storage: localStorage,
+  store: 'brightdesk-decks-developer-tab',
+  changed(on) {
+    if (!on && state.ribbonTab === window.BrightdeskDeveloperTab.ID) state.ribbonTab = 'home';
+    renderToolbar();
+  }
+});
 
 function addDecksMacroTools(toolbar) {
   const { group, tool } = window.BrightdeskFrame;

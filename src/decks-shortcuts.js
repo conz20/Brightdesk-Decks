@@ -137,7 +137,7 @@
         { keys: 'Mod+Alt+O', does: 'Fit the slide to the window', press: 'Fit' },
         { keys: ['Mod++', 'Mod+='], does: 'Zoom in', press: 'Zoom in' },
         { keys: 'Mod+-', does: 'Zoom out', press: 'Zoom out' },
-        { keys: 'Alt+F8', does: 'Macros', press: 'Macros' },
+        { keys: 'Alt+F8', does: 'Macros', run: () => window.BrightdeskMacros.showList() },
         { keys: 'Mod+Shift+E', does: 'Email as text', press: 'Email text' }
       ]
     }

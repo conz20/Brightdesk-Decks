@@ -649,8 +649,8 @@
         hint: 'In dark mode, light slides show dark on screen while you edit. Files, printing and the slide show keep their colours'
       });
       large(group(toolbar, 'Master'), 'slideLayout', 'Slide master', window.BrightdeskDeckMotionTools.masterDialog);
-      addDecksMacroTools(toolbar);
     },
+    developer: toolbar => addDecksMacroTools(toolbar),
     help(toolbar) {
       frame.addHelpTab(toolbar, 'Brightdesk Decks', 'Your presentations stay on this device.');
     },
@@ -832,6 +832,7 @@
         restore: text => showDeck(JSON.parse(text)),
         open: openFile
       },
+      settings: [decksDeveloperTab.setting()],
       tabs: () => window.BrightdeskProductWindow.tabs,
       currentTab: () => state.ribbonTab,
       openTab: id => {
@@ -942,7 +943,7 @@
     printedSlides,
     chooseLayout,
     get tabs() {
-      const tabs = [
+      const usual = [
         ['home', 'Home'],
         ['insert', 'Insert'],
         ['draw', 'Draw'],
@@ -954,6 +955,7 @@
         ['view', 'View'],
         ['help', 'Help']
       ];
+      const tabs = decksDeveloperTab.among(usual, [window.BrightdeskDeveloperTab.ID, window.BrightdeskDeveloperTab.NAME]);
       return state.selectedSlideObjectId ? [...tabs, ['shape', window.BrightdeskDeckTools.tabName(selectedSlideObject())]] : tabs;
     },
     renderRibbon: (toolbar, tab) => {
