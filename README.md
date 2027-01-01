@@ -595,4 +595,4 @@ The build-time `js-yaml` dependency is locked to patched version `4.3.3` to addr
 
 ## Ready to type in straight away
 
-Brightdesk Decks shows your work before the computer has finished listing its fonts, which can take many seconds. What you type meanwhile stays when the fonts arrive. `tests/slow-start.e2e.test.js` covers it in the real product.
+Brightdesk Decks shows your work before the computer has finished listing its fonts, which can take many seconds. What you type meanwhile stays when the fonts arrive. A file you open by double-clicking it does not wait for the fonts either. `tests/slow-start.e2e.test.js` covers it in the real product.
