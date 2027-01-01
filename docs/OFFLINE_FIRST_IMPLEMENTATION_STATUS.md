@@ -109,3 +109,23 @@ Branch `fix/powerpoint-sections-2027-01-01`, made from main.
 - **What changed:** the slides go back into their sections, and the helper's words are used only for a slide where Brightdesk Decks read none itself. The helper's own interface is unchanged. No network is used.
 - **Checked on Linux x86_64, Node.js 26.15.1:** `npm test` with the real helper in place, none failed. `tests/deckcraft-keeps-content.test.js` fails without the change.
 - **Windows, macOS and an installed copy:** outstanding.
+
+## Files opened from the computer, 1 January 2027
+
+Branch `feat/open-from-computer-2027-01-01`, made from main at `036196db1c2533beb6cfb048cfc940762a90a8f7`. Tested at `5d3b563e54cffb5c2ea472c196a3ed85356ce14b`.
+
+- **What it does:** a presentation can be opened by double-clicking it or with "Open with", also while Decks is open. The work that was open is put aside first and stays in Recent. A damaged file gives the plain reason from pull request 237. Nothing is requested online for this.
+- **Commands and results (Linux, Ubuntu 24.04.5 container, x86_64, Node.js 26.15.1, Electron 45.8.2):**
+  - `npm test` with a virtual screen — 881 tests: 872 passed, 0 failed, 9 skipped.
+  - `node scripts/verify-open-file.js <installed program>` — passed with the installed `.deb` and with the AppImage: one file, a second one while Decks runs, and a damaged one. Sheets and Decks were installed side by side.
+  - `appstreamcli validate --no-net` — the details for Linux software centres are valid.
+  - After `apt-get remove`, no menu entry, file type or program folder was left.
+- **Limits of this test:** these installers were made without the voice engine, to try only the installer and the opening of files.
+- **Windows and macOS:** outstanding until the installer checks on the pull request have run there. The look of the macOS install window also needs a real Mac.
+
+## Update checks send no identifier, 1 January 2027
+
+- **What was wrong:** the update library adds a lasting random number for each computer to every update check, and Brightdesk Decks did not stop it. That breaks section 4 of the contract.
+- **What changed:** every computer now sends the same word. `tests/update-privacy.test.js` runs the real library and reads the headers it would send.
+- **Also:** the steps for getting past a macOS security warning are gone from the install window, the installer's last screen and the README (owner's decision, 1 January 2027).
+- **Checked on Linux x86_64, Node.js 26.15.1.** An installed copy, Windows and macOS: outstanding.
