@@ -43,5 +43,5 @@ test('Decks builds the native engine before packaging the standalone Decks produ
 
 test('product installer workflow pins the approved Rust native build toolchain', () => {
   const workflow = read('.github/workflows/product-installers.yml');
-  assert.match(workflow, /toolchain:\s*1\.100\.1/);
+  assert.match(workflow, /toolchain:\s*1\.101\.0/);
 });

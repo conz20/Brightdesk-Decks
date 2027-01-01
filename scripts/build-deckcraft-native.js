@@ -4,7 +4,7 @@ const fs = require('node:fs'); const path = require('node:path'); const { spawnS
 const ROOT = path.resolve(__dirname, '..');
 const NATIVE_ROOT = path.join(ROOT, 'native', 'deckcraft-adapter');
 const OUTPUT = path.join(ROOT, 'src', 'native', 'deckcraft', 'index.node');
-const MANIFEST = path.join(NATIVE_ROOT, 'Cargo.toml'); const RUST_VERSION = '1.100.1';
+const MANIFEST = path.join(NATIVE_ROOT, 'Cargo.toml'); const RUST_VERSION = '1.101.0';
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { cwd: options.cwd || NATIVE_ROOT, stdio: options.capture ? 'pipe' : 'inherit', encoding: options.capture ? 'utf8' : undefined, windowsHide: true });
   if (result.error) throw result.error;
