@@ -228,6 +228,101 @@ The print preview uses PDF.js 6.5.438 from Mozilla (Apache License 2.0), kept in
 
 If Decks' own speech files cannot start, Brightdesk Voice takes over for English. It runs the Moonshine model in its own native host, which the installer carries in `native-host/dictation`, and hears the microphone itself, on this computer. `src/frame/speech-backup.js` decides when Voice may help: only for English, and not when the microphone is missing or not allowed. Copies without that folder, such as Intel Macs, keep Decks' own dictation only. Voice dictation was checked in Brightdesk Voice's own CI on Linux, Windows x64 and Apple Silicon macOS with synthetic speech; it has not been tried inside an installed Decks yet.
 
+## Keyboard shortcuts
+
+Press F1 (Fn+F1 on a Mac) to see this list while you work.
+
+| What it does | Mac | Windows | Linux |
+| --- | --- | --- | --- |
+| **Slides** |  |  |  |
+| New slide | Cmd+M | Ctrl+M | Ctrl+M |
+| Copy this slide | Cmd+Shift+D | Ctrl+Shift+D | Ctrl+Shift+D |
+| Next slide | Fn+Down | Page Down | Page Down |
+| Previous slide | Fn+Up | Page Up | Page Up |
+| Move this slide up | Cmd+Up | Ctrl+Up | Ctrl+Up |
+| Move this slide down | Cmd+Down | Ctrl+Down | Ctrl+Down |
+| Move this slide to the start | Cmd+Shift+Up | Ctrl+Shift+Up | Ctrl+Shift+Up |
+| Move this slide to the end | Cmd+Shift+Down | Ctrl+Shift+Down | Ctrl+Shift+Down |
+| **Text** |  |  |  |
+| Bold | Cmd+B | Ctrl+B | Ctrl+B |
+| Italic | Cmd+I | Ctrl+I | Ctrl+I |
+| Underline | Cmd+U | Ctrl+U | Ctrl+U |
+| Larger text | Cmd+Shift+. or Cmd+\] | Ctrl+Shift+. or Ctrl+\] | Ctrl+Shift+. or Ctrl+\] |
+| Smaller text | Cmd+Shift+, or Cmd+\[ | Ctrl+Shift+, or Ctrl+\[ | Ctrl+Shift+, or Ctrl+\[ |
+| Align left | Cmd+L | Ctrl+L | Ctrl+L |
+| Centre | Cmd+E | Ctrl+E | Ctrl+E |
+| Align right | Cmd+R | Ctrl+R | Ctrl+R |
+| **Shapes and pictures** |  |  |  |
+| Group | Cmd+G | Ctrl+G | Ctrl+G |
+| Ungroup | Cmd+Shift+G | Ctrl+Shift+G | Ctrl+Shift+G |
+| Bring forward | Cmd+Shift+\] | Ctrl+Shift+\] | Ctrl+Shift+\] |
+| Send backward | Cmd+Shift+\[ | Ctrl+Shift+\[ | Ctrl+Shift+\[ |
+| Choose everything on the slide | Cmd+A | Ctrl+A | Ctrl+A |
+| Choose the next thing on the slide | Tab | Tab | Tab |
+| Choose the thing before | Shift+Tab | Shift+Tab | Shift+Tab |
+| Move what is chosen | Up or Down or Left or Right | Up or Down or Left or Right | Up or Down or Left or Right |
+| Delete what is chosen | Fn+Delete | Delete | Delete |
+| Selection pane | Option+Fn+F10 | Alt+F10 | Alt+F10 |
+| Format Painter | Cmd+Shift+C | Ctrl+Shift+C | Ctrl+Shift+C |
+| Animation Painter | Option+Shift+C | Alt+Shift+C | Alt+Shift+C |
+| Equation | Option+= | Alt+= | Alt+= |
+| Link what is chosen | Cmd+K | Ctrl+K | Ctrl+K |
+| **Present** |  |  |  |
+| From beginning | Fn+F5 | F5 | F5 |
+| From this slide | Shift+Fn+F5 | Shift+F5 | Shift+F5 |
+| With your notes in front of you | Option+Fn+F5 | Alt+F5 | Alt+F5 |
+| Reading view | Option+Shift+Fn+F5 | Alt+Shift+F5 | Alt+Shift+F5 |
+| Rehearse timings | Cmd+Shift+Fn+F5 | Ctrl+Shift+F5 | Ctrl+Shift+F5 |
+| **While presenting** |  |  |  |
+| Next slide | Right or Space or N or Return | Right or Space or N or Enter | Right or Space or N or Enter |
+| Previous slide | Left or Delete or P | Left or Backspace or P | Left or Backspace or P |
+| First slide | Fn+Left | Home | Home |
+| Last slide | Fn+Right | End | End |
+| Black screen | B or . | B or . | B or . |
+| White screen | W or , | W or , | W or , |
+| Type a slide number, then Enter to go there | Return | Enter | Enter |
+| Hide or show the pointer | Cmd+H | Ctrl+H | Ctrl+H |
+| Laser pointer | Cmd+L | Ctrl+L | Ctrl+L |
+| Pen | Cmd+P | Ctrl+P | Ctrl+P |
+| Highlighter | Cmd+I | Ctrl+I | Ctrl+I |
+| Eraser | Cmd+E | Ctrl+E | Ctrl+E |
+| Arrow again | Cmd+A | Ctrl+A | Ctrl+A |
+| Rub out everything on the slide | E | E | E |
+| End the show | Esc | Esc | Esc |
+| **View and find** |  |  |  |
+| Find | Cmd+F | Ctrl+F | Ctrl+F |
+| Find and replace | Cmd+H | Ctrl+H | Ctrl+H |
+| Spelling | Fn+F7 | F7 | F7 |
+| Check accessibility | Option+Fn+F7 | Alt+F7 | Alt+F7 |
+| New comment | Cmd+Option+M | Ctrl+Alt+M | Ctrl+Alt+M |
+| Ruler | Shift+Fn+F9 | Shift+F9 | Shift+F9 |
+| Smart guides | Option+Fn+F9 | Alt+F9 | Alt+F9 |
+| Outline of every slide | Cmd+Shift+Tab | Ctrl+Shift+Tab | Ctrl+Shift+Tab |
+| Fit the slide to the window | Cmd+Option+O | Ctrl+Alt+O | Ctrl+Alt+O |
+| Zoom in | Cmd++ or Cmd+= | Ctrl++ or Ctrl+= | Ctrl++ or Ctrl+= |
+| Zoom out | Cmd+- | Ctrl+- | Ctrl+- |
+| Email as text | Cmd+Shift+E | Ctrl+Shift+E | Ctrl+Shift+E |
+| **Everywhere** |  |  |  |
+| Save | Cmd+S | Ctrl+S | Ctrl+S |
+| Open a file | Cmd+O | Ctrl+O | Ctrl+O |
+| Print | Cmd+P | Ctrl+P | Ctrl+P |
+| Undo | Cmd+Z | Ctrl+Z | Ctrl+Z |
+| Redo | Cmd+Y | Ctrl+Y | Ctrl+Y |
+| Cut | Cmd+X | Ctrl+X | Ctrl+X |
+| Copy | Cmd+C | Ctrl+C | Ctrl+C |
+| Paste | Cmd+V | Ctrl+V | Ctrl+V |
+| Search for a command | Option+Q | Alt+Q | Alt+Q |
+| Show or hide the ribbon | Cmd+Fn+F1 | Ctrl+F1 | Ctrl+F1 |
+| Move to the next part of the window | Fn+F6 | F6 | F6 |
+| Move to the previous part of the window | Shift+Fn+F6 | Shift+F6 | Shift+F6 |
+| Save as, or export | Fn+F12 | F12 | F12 |
+| Close the window | Cmd+W | Ctrl+W | Ctrl+W |
+| Start or stop dictation | Option+\` | Alt+\` | Alt+\` |
+| Show this list | Fn+F1 | F1 | F1 |
+| Open a tab | No shortcut | Alt and the letter of the tab | Alt and the letter of the tab |
+
+Some Linux desktops also keep a few Alt and Ctrl+Alt keys for themselves. You can change those in the settings of the desktop.
+
 ## Current first-use workflows
 
 - Create a presentation and edit slide titles and body text. Choose a font family for each slide from the Home ribbon; the choice is saved with that slide and used in presentation mode and PPTX export. Aptos is a local-system reference only and is never bundled by Brightdesk.
