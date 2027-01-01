@@ -16,6 +16,8 @@
     onInit: callback => (draw = callback),
     onUpdate() {},
     onAddress() {},
+    // Pen strokes, the laser and words come from a presenter while a show runs; a video has none.
+    onPart() {},
     sendControl() {},
     end() {}
   };

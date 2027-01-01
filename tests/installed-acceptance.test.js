@@ -169,11 +169,10 @@ test('a PowerPoint file written like the check writes it is kept as a template w
   }
 });
 
-test('the check runs the template import through the Open window and lists only pictures and video as not run', () => {
+test('the check runs the template import through the Open window', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'verify-installed-acceptance.js'), 'utf8');
   assert.match(source, /cases\.check\('OF-004 template import through the Open window'/);
   assert.doesNotMatch(source, /id: 'OF-004 Import button, pictures and video'/);
-  assert.match(source, /id: 'OF-004 (pictures and )?video'/);
 });
 
 // "OF-004 pictures of the slides" answers the folder window with a folder and waits for one PNG picture per slide there;
@@ -202,9 +201,16 @@ test('the folder window is answered with the chosen folder, as Decks asks for it
   assert.equal(JSON.parse(JSON.stringify(vm.runInContext('globalThis.brightdeskTestWindows.asked', context)))[0].title, 'Choose a folder for the pictures');
 });
 
-test('the check saves pictures of the slides through the folder window and lists only the video as not run', () => {
+test('the check saves pictures of the slides through the folder window', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'verify-installed-acceptance.js'), 'utf8');
   assert.match(source, /cases\.check\('OF-004 pictures of the slides'/);
   assert.doesNotMatch(source, /id: 'OF-004 pictures and video'/);
-  assert.match(source, /id: 'OF-004 video'/);
+});
+
+// The installed check now makes a video through File > Export > Video, so it must no longer list
+// making a video among the steps it does not run.
+test('the check makes a video through the Save window and no longer lists it as not run', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'verify-installed-acceptance.js'), 'utf8');
+  assert.match(source, /cases\.check\('OF-004 video'/);
+  assert.doesNotMatch(source, /id: 'OF-004 video'/);
 });
