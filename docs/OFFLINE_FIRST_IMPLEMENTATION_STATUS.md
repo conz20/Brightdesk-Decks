@@ -101,6 +101,15 @@ Branch `fix/rust-failure-fallback-2026-12-30`, made from main at `0fcb4a31b3cf1b
   - `npm test` — 805 tests: 796 passed, 0 failed, 9 skipped. The Rust engine was not built on this computer; its failure is simulated in the new tests.
 - **Windows and macOS:** outstanding until the installer checks on the pull request have run there.
 
+## PowerPoint sections and titles with the Rust helper, 1 January 2027
+
+Branch `fix/powerpoint-sections-2027-01-01`, made from main.
+
+- **What was wrong:** with the Rust helper, which the installers carry, opening a PowerPoint file took every slide out of its section, and a slide with grouped shapes lost its title. The source tests run without the helper, so they did not show it.
+- **What changed:** the slides go back into their sections, and the helper's words are used only for a slide where Brightdesk Decks read none itself. The helper's own interface is unchanged. No network is used.
+- **Checked on Linux x86_64, Node.js 26.15.1:** `npm test` with the real helper in place, none failed. `tests/deckcraft-keeps-content.test.js` fails without the change.
+- **Windows, macOS and an installed copy:** outstanding.
+
 ## Files opened from the computer, 1 January 2027
 
 Branch `feat/open-from-computer-2027-01-01`, made from main at `036196db1c2533beb6cfb048cfc940762a90a8f7`. Tested at `5d3b563e54cffb5c2ea472c196a3ed85356ce14b`.

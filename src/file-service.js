@@ -863,10 +863,10 @@ async function openOfficeFile(filePath, { password } = {}) {
     if (deckcraftNativeImport && Array.isArray(deckcraftNativeImport.slides) && typeof deckcraftNativeImport.presentationJson === 'string') {
       try {
         const adapter = require('./deckcraft-presentation-adapter');
-        // The title and text were read apart from the text boxes here, so those words are used.
+        // The title and text were read here already. The Rust words are used only for a slide where none were found.
         if (deckcraftNativeImport.slides.length === slides.length) {
           deckcraftNativeImport.slides = deckcraftNativeImport.slides.map((summary, index) =>
-            known[index] ? { ...summary, title: slides[index].title, body: slides[index].body } : summary
+            known[index] || slides[index].title || slides[index].body ? { ...summary, title: slides[index].title, body: slides[index].body } : summary
           );
         }
         slides = adapter.mapNativeSlideSummaries(deckcraftNativeImport.slides, slides);
