@@ -1675,5 +1675,9 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "توجد خطوط مجانية لـ{name} في قائمة الخطوط، مثل {name2}. لا يُنزَّل الخط إلا عند اختيارك له.",
   "Collapse the ribbon": "طي الشريط",
   "Always show the ribbon": "إظهار الشريط دائماً",
+  "This kind of file cannot be opened. Choose a PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML or BDESK file.": "لا يمكن فتح هذا النوع من الملفات. اختر ملف PPTX, PPT, PPS, DOCX, XLSX, XLSM, CSV, TSV, TXT, MD, HTML أو BDESK.",
+  "This file holds more than 250,000 cells, which is the most a workbook can hold.": "سيُنشئ هذا أكثر من 250,000 خلية.",
+  "This file has more than 256 sheets.": "يحتوي هذا الملف على أكثر من 256 ورقة.",
+  "This file could not be imported.": "تعذر استيراد هذا الملف.",
   "Formatting for the selected text": "تنسيق النص المحدد"
 }
