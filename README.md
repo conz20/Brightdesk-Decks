@@ -588,13 +588,19 @@ The installer builds the pinned local RVC CPU host and matching oneDNN THREADPOO
 
 **Rollout status:** part of the current source, not yet in a released installer. Automated checks build the installers with the Voice engine inside on Windows x64, macOS universal and Linux x64. Converting a real voice with a licensed model, microphone and speakers has not been tested yet.
 
+## The former Suite
+
+Brightdesk Decks is a product of its own. The former Suite's welcome page, product list and product centre have been removed. If saved settings cannot be read, Decks still opens.
+
 ## While the window opens
 
 Nothing is drawn until the Brightdesk Decks window has started. Before this, the page the window is built from showed for a moment each time the window opened.
 
 ## When the Mac checks run
 
-The tests run on every change to Brightdesk Decks, on Linux and, for the window and font tests, on Windows too. The Windows and Linux installers and voice parts are built once a day, early in the morning Sydney time, and in runs started by hand. A release always builds its own installers first, and checks them and their voice parts. Building them on every change held all work up for hours, so a fault in an installer can take up to a day to show. The Mac checks run once a day, early in the morning Sydney time, and in every run started by hand, which includes every release. The free GitHub plan has few Mac machines, and running them on every change held all work up for more than a day. A fault that affects only Mac can therefore reach `main` and be found the next morning. The project owner approved this on 28 December 2026.
+## When the checks run
+
+Every check runs on every change to Brightdesk Decks, on Windows, on macOS (Apple silicon and an Intel Mac) and on Linux: the tests, and the installers, which are built, installed and used offline, with their voice parts. The same checks also run once a day, early in the morning Sydney time, and in runs started by hand. A release builds and checks its own installers and their voice parts before anything is published. The owner asked for no check to be skipped, so a change can wait longer for GitHub's machines.
 
 ### Dependency security note
 
