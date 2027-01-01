@@ -511,9 +511,12 @@ async function main() {
         }, 30);
         // The PowerPoint file opened again through File > Open > This computer and the Open window.
         await main.run(inMain(answerSystemWindows), { open: [copy] });
+        // The file holds the same slides as the presentation already open, so the check waits for Decks to replace that one.
+        await page.run('() => { globalThis.brightdeskTestBefore = state.docs.slides; }');
         await openFilePage(page, 'open');
         await pressContaining(page, '.bd-file-area', 'This computer');
         const reopened = await until('the PowerPoint file to open', async () => {
+          if (!(await page.run('() => state.docs.slides !== globalThis.brightdeskTestBefore'))) return false;
           const now = await deck(page);
           return now.slides.length === before.slides.length && now.slides[0].title === words.title && now.slides[1]?.title === words.second && now;
         }, 30);
@@ -566,6 +569,130 @@ async function main() {
         const opened = await page.run('async id => JSON.stringify(await window.brightdesk.templates.open(id))', listed.id);
         if (!opened.includes(`Opening line ${M}`)) throw new Error('The imported template opened without its words.');
         return `in the installed program, File > New > Import a template\u2026 opened the system's Open window ("${asked[0].title}", file types: ${asked[0].extensions.join(', ')}); the test answered it with "${path.basename(file)}", made here with Decks' PowerPoint writer, and Decks' own import checks kept it as "${listed.name}", said "${status}" and showed it${card ? '' : ' (no card)'} under Your templates; opened, it held the slide's words. The window was answered inside the program's main process, reached with --inspect, because an unattended test cannot click it.`;
+      } finally {
+        await main.run(inMain(restoreSystemWindows)).catch(() => {});
+        main.close();
+        await page.press('Escape').catch(() => {});
+      }
+    });
+
+    await cases.check('OF-004 pictures of the slides', "Save every slide as a PNG picture through File > Export > Pictures of the slides and the system's folder window", async () => {
+      let main;
+      try {
+        main = await Page.open(page.mainPort, /./, 'node');
+      } catch (error) {
+        return { notRun: `The program's main process could not be reached with --inspect (${error.message}), so the system's folder window could not be answered.` };
+      }
+      const folder = path.join(work, `Pictures ${M}`);
+      fs.mkdirSync(folder, { recursive: true });
+      const slides = (await deck(page)).slides.length;
+      try {
+        await main.run(inMain(answerSystemWindows), { open: [folder] });
+        await openFilePage(page, 'export');
+        await pressContaining(page, '.bd-file-area', 'Pictures of the slides');
+        await until('the Save button', () => page.run(`() => {
+          const go = document.querySelector('.bd-file-area:not([hidden]) .bd-file-export .bd-print-go');
+          if (!go) return false;
+          go.click();
+          return true;
+        }`), 10);
+        const asked = await until("the system's folder window", async () => {
+          const list = await main.run('() => globalThis.brightdeskTestWindows.asked');
+          return list.length && list;
+        }, 20);
+        const pictures = await until(`${slides} pictures in the chosen folder`, () => {
+          const names = fs.readdirSync(folder).filter(name => name.endsWith('.png')).sort();
+          return names.length === slides && names;
+        }, 60);
+        const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+        const bad = pictures.filter(name => !fs.readFileSync(path.join(folder, name)).subarray(0, 8).equals(signature));
+        if (bad.length) throw new Error(`These files are not PNG pictures: ${bad.join(', ')}`);
+        const order = asked.map(item => `${item.kind}:${item.answered && path.basename(item.answered)}`).join(', ');
+        if (order !== `open:${path.basename(folder)}`) throw new Error(`Decks asked for other windows than expected: ${order}`);
+        const bytes = pictures.reduce((sum, name) => sum + fs.statSync(path.join(folder, name)).size, 0);
+        return `in the installed program, File > Export > Pictures of the slides > Save opened the system's folder window ("${asked[0].title}"); the test answered it with a folder of its own, and Decks wrote ${pictures.length} PNG pictures there, one for each of the ${slides} slides (${bytes} bytes in all; ${pictures.map(name => `"${name}"`).join(', ')}). The window was answered inside the program's main process, reached with --inspect, because an unattended test cannot click it.`;
+      } finally {
+        await main.run(inMain(restoreSystemWindows)).catch(() => {});
+        main.close();
+        await page.press('Escape').catch(() => {});
+      }
+    });
+
+    await cases.check('OF-004 video', "Make an MP4 video of the slides through File > Export > Video and the system's Save window", async () => {
+      let main;
+      try {
+        main = await Page.open(page.mainPort, /./, 'node');
+      } catch (error) {
+        return { notRun: `The program's main process could not be reached with --inspect (${error.message}), so the system's Save window could not be answered.` };
+      }
+      const file = path.join(work, `Video ${M}.mp4`);
+      // Decks makes its video with Chromium's own H.264 encoder (src/video-maker.js). Some computers have none, and Decks
+      // then says so; that is this computer's limit, not a fault in the check or in Decks' saving.
+      const encoder = await page.run(`async () => {
+        if (typeof VideoEncoder === 'undefined') return { supported: false, why: 'no VideoEncoder' };
+        const answer = await VideoEncoder.isConfigSupported({ codec: 'avc1.640028', width: 1280, height: 720, bitrate: 2949120, framerate: 30, avc: { format: 'avc' } });
+        return { supported: !!answer.supported, why: 'isConfigSupported' };
+      }`);
+      if (!encoder.supported) {
+        main.close();
+        return { notRun: `This computer's Chromium offers no H.264 video encoder (${encoder.why}), so Decks cannot make an MP4 video here; Decks tells the customer to choose a smaller size in that case.` };
+      }
+      try {
+        await main.run(inMain(answerSystemWindows), { save: [file] });
+        // Keep what the hidden window that draws the video says, so a stall shows where it stopped.
+        await main.run(inMain(electron => {
+          globalThis.brightdeskVideoLog = [];
+          electron.app.on('web-contents-created', (_event, contents) => {
+            const note = words => globalThis.brightdeskVideoLog.push(String(words).slice(0, 300));
+            contents.on('console-message', (...given) => note(given.length > 1 ? given.slice(1, 3).join(' ') : given[0]?.message));
+            contents.on('render-process-gone', (_gone, details) => note(`gone ${JSON.stringify(details)}`));
+            contents.on('did-fail-load', (_failed, code, words) => note(`load failed ${code} ${words}`));
+          });
+        }));
+        await openFilePage(page, 'export');
+        await pressContaining(page, '.bd-file-area', 'Video');
+        await until('the Create button', () => page.run(`() => {
+          const go = document.querySelector('.bd-file-area:not([hidden]) .bd-file-export .bd-print-go');
+          if (!go) return false;
+          go.click();
+          return true;
+        }`), 10);
+        // The smallest video, one second a slide, so the check stays short.
+        await until('the video choices', () => page.run(`() => {
+          const box = [...document.querySelectorAll('dialog[open]')].find(item => /Save as a video/.test(item.textContent));
+          if (!box) return false;
+          const [size, usual] = box.querySelectorAll('select');
+          size.value = '720';
+          size.dispatchEvent(new Event('change', { bubbles: true }));
+          usual.value = '1';
+          usual.dispatchEvent(new Event('change', { bubbles: true }));
+          const go = [...box.querySelectorAll('button')].find(item => item.textContent.includes('Choose where to save it'));
+          if (!go) return false;
+          go.click();
+          return true;
+        }`), 15);
+        const asked = await until("the system's Save window", async () => {
+          const list = await main.run('() => globalThis.brightdeskTestWindows.asked');
+          return list.length && list;
+        }, 20);
+        const video = await until('the video file', () => {
+          if (!fs.existsSync(file)) return false;
+          const bytes = fs.readFileSync(file);
+          return bytes.length > 1024 && bytes.subarray(4, 8).toString('latin1') === 'ftyp' && bytes;
+        }, 300).catch(async error => {
+          // Say how far Decks got, so a failure here shows where the video stopped.
+          const seen = await page.run(`() => ({
+            progress: [...document.querySelectorAll('dialog[open] progress')].map(bar => bar.value),
+            dialogs: [...document.querySelectorAll('dialog[open]')].map(box => box.textContent.trim().slice(0, 160)),
+            message: [...document.querySelectorAll('[role="status"], [role="alert"], .bd-message')].map(item => item.textContent.trim()).filter(Boolean).slice(-3)
+          })`).catch(() => ({}));
+          const hidden = await main.run(`() => ({ log: globalThis.brightdeskVideoLog, windows: process.mainModule.require('electron').BrowserWindow.getAllWindows().map(item => item.webContents.getURL().split('/').pop()) })`).catch(() => ({}));
+          throw new Error(`${error.message} Decks showed: ${JSON.stringify(seen)}; file there: ${fs.existsSync(file)}; the hidden window: ${JSON.stringify(hidden)}`);
+        });
+        const order = asked.map(item => `${item.kind}:${item.answered && path.basename(item.answered)}`).join(', ');
+        if (order !== `save:${path.basename(file)}`) throw new Error(`Decks asked for other windows than expected: ${order}`);
+        if (!asked[0].extensions.includes('mp4')) throw new Error(`The Save window offered other file types: ${JSON.stringify(asked)}`);
+        return `in the installed program, File > Export > Video > Create offered the video choices; with HD size and one second a slide, "Choose where to save it\u2026" opened the system's Save window (suggested "${asked[0].defaultPath}", file type: ${asked[0].extensions.join(', ')}). The test answered it with "${path.basename(file)}" in a folder of its own, and Decks made the video on this computer and wrote an MP4 file of ${video.length} bytes (it starts with an MP4 "ftyp" box). Whether it plays was not checked. The window was answered inside the program's main process, reached with --inspect, because an unattended test cannot click it.`;
       } finally {
         await main.run(inMain(restoreSystemWindows)).catch(() => {});
         main.close();
@@ -778,7 +905,6 @@ async function main() {
 
     report.notRun = [
       { id: 'OF-003 microphone', reason: 'The test computers have no microphone; dictation was given one second of generated sound, so speech recognition itself was not verified.' },
-      { id: 'OF-004 pictures and video', reason: 'Saving slides as pictures or a video was not run. Saving a PowerPoint file and a PDF, opening a PowerPoint file and importing a template through the system\'s Save and Open windows are covered by "OF-004 Save and Open windows" and "OF-004 template import through the Open window".' },
       { id: 'OF-007 language-resource download', reason: 'Brightdesk Decks offers no online language-resource download; its language packs are bundled.' },
       { id: 'OF-012 interrupted migration', reason: 'The move to the current slide model is done in memory and written by the next save; there is no separate migration write to interrupt.' }
     ];
