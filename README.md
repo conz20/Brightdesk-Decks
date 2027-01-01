@@ -140,6 +140,7 @@ These are configured build targets, not confirmation that a package has passed i
 
 - Work in the Decks window: File, Home, Insert, Design, Slide Show, Review, View and Help tabs, a Shape Format tab while a shape is chosen, the slide pane, a large slide with notes below it, the slide sorter, and a bottom bar with the slide number and zoom.
 - Chosen words stay easy to read in dark mode: they show white on a deep orange highlight instead of a pale one.
+- Opening a PowerPoint file keeps its sections, and a slide with grouped shapes keeps its title, in the installed program too. `tests/deckcraft-keeps-content.test.js` checks this.
 - Choose words with the mouse and a small formatting bar appears by the mouse, as in PowerPoint: larger and smaller text, bold, italic, underline and text colour, with bullets and numbering in the title and text. It uses the same commands as the Home ribbon and goes away when you type or click elsewhere.
 - Right-click chosen words and the same formatting bar shows just above the menu, as PowerPoint does.
 - Click in the title or the text of a slide, then choose its size, bold, italic, underline, colour, bullets, numbering and alignment on the Home tab. The choice covers the whole title or the whole text box. The slide show, PDF and PowerPoint file look the same as the slide on screen.
