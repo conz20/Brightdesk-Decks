@@ -167,6 +167,7 @@ function createDesktopFrame({ electron, productName, accent, also = () => false 
         productName,
         showMessageBox: options => dialog.showMessageBox(window, options),
         finish,
+        words: () => readWords(path.join(__dirname, '..', 'window-words'), windowLanguage),
         onCancelled: () => {
           quitting = false;
         },
