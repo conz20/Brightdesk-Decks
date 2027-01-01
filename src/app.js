@@ -1860,4 +1860,8 @@ $('platform').textContent=`Brightdesk desktop · ${window.brightdesk.platform}`;
   applyTypingFont();
   try { await followComputerLanguage(); } catch (error) { console.warn('The language of this computer could not be used.', error); }
   render();
+  if (launchAppId === 'slides') {
+    window.brightdesk.onFileWaiting(window.BrightdeskFrame.openWaitingFile);
+    await window.BrightdeskFrame.openWaitingFile();
+  }
 })();

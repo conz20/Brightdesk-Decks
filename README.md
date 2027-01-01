@@ -209,6 +209,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Turn AutoSave on or off at the top left. When it is off, changes wait for Save, the title bar shows "Not saved", and closing asks whether to save.
 - Undo and Redo take back any change, one step at a time.
 - Dictate in 19 languages into any text box, and choose the language in the dictation bar. Speech becomes text on this computer, with no internet, and no sound is kept. Accuracy differs between languages. If unclear sound makes the speech files repeat themselves, the repeat is typed once.
+- Open a PPTX, PPT, PPS or BDESK file from the computer: double-click it, or right-click it and choose Open with. The presentation you had is put aside first, and Recent brings it back. A program you already use for these files stays the one that opens them.
 - Use File for New, Open, Info, Save, Save as, Print, Share, Export and Options. New and Open put the document you had aside, and Recent brings it back. The newest 50 are kept on this computer.
 - Print from File or with Ctrl+P. Choose the printer, copies, pages, one or both sides, collating, direction, paper size, margins, pages per sheet and colour, with a preview of the real paper. Choose Save as PDF instead of a printer to keep a file.
 - **Help with printing**, next to the Print button, explains the Print page and what to do when a printer is paused, offline or not taking jobs. It works offline and in every language of the window. A PDF that is saved from the Print page replaces an older one only when it is complete.
@@ -346,15 +347,11 @@ Installers are built and verified by this repository's release workflow. Publish
 
 The complete ten-product desktop suite remains available from [Brightdesk-suite](https://github.com/conz20/Brightdesk-suite).
 
-### Opening Brightdesk Decks on a Mac for the first time
+### Brightdesk Decks on a Mac
 
-The Mac installers are not yet signed by Apple, so the first time you open Brightdesk Decks, macOS stops it and says it cannot check it for harmful software. Brightdesk works the same once it is open, including dictation. To open it the first time:
+The Mac installers are offered to customers once Apple has approved them and one has opened with no warning on a real Mac. Nobody is asked to change a security setting. macOS asks once for the microphone the first time you dictate.
 
-1. Open **System Settings** and click **Privacy & Security**.
-2. Scroll down to **Security**, find the message about Brightdesk Decks and click **Open Anyway**.
-3. Click **Open Anyway** again and enter your Mac password.
-
-After that, Brightdesk Decks opens normally every time. macOS asks once for the microphone the first time you dictate. Since macOS Sequoia, Control-clicking the product and choosing Open no longer gets past this check, so use the steps above. The same steps appear on the last screen of the Mac installer.
+A check for updates sends nothing about you, your work or your computer: `tests/update-privacy.test.js` checks this.
 
 ## Run from source
 
@@ -542,9 +539,21 @@ The lists for French, Italian, Russian, Dutch, Swedish, Persian and Romanian are
 
 The program used to refuse to start when the language file on the computer differed from its own, which every update with new wording would have caused. `src/language-pack-store.js` now replaces that file with the copy inside the program. A changed file is never used.
 
+### Mac install window and Linux software centres
+
+The `.dmg` opens a window in the colours of the Brightdesk Decks icon. `scripts/make-mac-window.js` draws only the background, from `installer/mac-window/layout.js`; the icon in the window is the product's own. The window still needs to be looked at on a real Mac.
+
+`installer/linux/org.brightdesk.slides.metainfo.xml` is what Linux software centres show about Brightdesk Decks. The `.deb` puts it in place. Screenshots and the release date are added when the first version is published.
+
 ### Installer icon
 
 The Windows, macOS and Linux installers use the icon files in `installer/icons/`, made from `src/branding/icons/decks.svg`. Sizes up to 48 pixels use a simpler drawing, so the icon stays clear on a taskbar. The finished installers still need to be looked at on a real Windows, macOS and Linux computer. The small Brightdesk logo, `src/branding/mark.svg`, matches the new Brightdesk Office Suite icon: the same four panels on a deep ink tile. The 16 and 32 pixel Mac icons are stored in macOS's classic colour and mask form, because macOS can misread PNG pictures at those sizes. `tests/installer-icon.test.js` checks this, and the daily Mac job asks macOS itself to open every size.
+
+### Files opened from the computer
+
+`src/open-from-computer.js` lists the kinds of file Brightdesk Decks offers to open, and keeps the file that was asked for until the window is ready. Windows and Linux name the file when the program starts; macOS sends it to the program. While Brightdesk Decks is open, a second file goes to the open window. The window is told only that a file is waiting, so it cannot ask for a file by name.
+
+The installers offer Brightdesk Decks under Open with and never take a kind of file away from another program: `installer/file-types.nsh` does this on Windows, and `electron-builder.app.config.js` on macOS and Linux. This was tried with the installed program on Linux, from the `.deb` and the AppImage. `scripts/verify-open-file.js` tries it again in the installer checks on Windows, macOS and Linux.
 
 ### Recent work
 
