@@ -1867,4 +1867,8 @@ $('platform').textContent=`Brightdesk desktop · ${window.brightdesk.platform}`;
   try { await followComputerLanguage(); } catch (error) { console.warn('The language of this computer could not be used.', error); }
   // The work is already on screen, and drawing it again would interrupt someone who is typing.
   if (state.view !== 'workspace') render();
+  if (launchAppId === 'slides') {
+    window.brightdesk.onFileWaiting(window.BrightdeskFrame.openWaitingFile);
+    await window.BrightdeskFrame.openWaitingFile();
+  }
 })();

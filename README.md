@@ -209,6 +209,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Turn AutoSave on or off at the top left. When it is off, changes wait for Save, the title bar shows "Not saved", and closing asks whether to save.
 - Undo and Redo take back any change, one step at a time.
 - Dictate in 19 languages into any text box, and choose the language in the dictation bar. Speech becomes text on this computer, with no internet, and no sound is kept. Accuracy differs between languages. If unclear sound makes the speech files repeat themselves, the repeat is typed once.
+- Open a PPTX, PPT, PPS or BDESK file from the computer: double-click it, or right-click it and choose Open with. The presentation you had is put aside first, and Recent brings it back. A program you already use for these files stays the one that opens them.
 - Use File for New, Open, Info, Save, Save as, Print, Share, Export and Options. New and Open put the document you had aside, and Recent brings it back. The newest 50 are kept on this computer.
 - Print from File or with Ctrl+P. Choose the printer, copies, pages, one or both sides, collating, direction, paper size, margins, pages per sheet and colour, with a preview of the real paper. Choose Save as PDF instead of a printer to keep a file.
 - **Help with printing**, next to the Print button, explains the Print page and what to do when a printer is paused, offline or not taking jobs. It works offline and in every language of the window. A PDF that is saved from the Print page replaces an older one only when it is complete.
@@ -227,6 +228,101 @@ The print preview uses PDF.js 6.5.438 from Mozilla (Apache License 2.0), kept in
 `src/frame/` holds the window shared by the Brightdesk products, and `src/decks-window.js` holds the parts that belong to Decks. Dictation uses `sherpa-onnx` 2.0.4 and the Moonshine Tiny English model, a Thai Zipformer model for Thai, and the multilingual Whisper base model for 17 other languages, which `scripts/prepare-speech-model.js` fetches and checks when Decks is packaged; Decks itself never downloads them. On the three real Thai recordings supplied with the Thai model, it got 14% of characters wrong and Whisper base got 78% wrong. That is a small test, and those recordings may favour the Thai model. Dictation has been checked on Linux only, with a recording played through a pretend microphone. Real microphones, Windows, macOS and Australian accents are still to be tested. Recording and saving videos have been checked the same way, on Linux only. The sound of a video is AAC where the computer can make it, and Opus on Linux, which a few older players cannot play.
 
 If Decks' own speech files cannot start, Brightdesk Voice takes over for English. It runs the Moonshine model in its own native host, which the installer carries in `native-host/dictation`, and hears the microphone itself, on this computer. `src/frame/speech-backup.js` decides when Voice may help: only for English, and not when the microphone is missing or not allowed. Copies without that folder, such as Intel Macs, keep Decks' own dictation only. Voice dictation was checked in Brightdesk Voice's own CI on Linux, Windows x64 and Apple Silicon macOS with synthetic speech; it has not been tried inside an installed Decks yet.
+
+## Keyboard shortcuts
+
+Press F1 (Fn+F1 on a Mac) to see this list while you work.
+
+| What it does | Mac | Windows | Linux |
+| --- | --- | --- | --- |
+| **Slides** |  |  |  |
+| New slide | Cmd+M | Ctrl+M | Ctrl+M |
+| Copy this slide | Cmd+Shift+D | Ctrl+Shift+D | Ctrl+Shift+D |
+| Next slide | Fn+Down | Page Down | Page Down |
+| Previous slide | Fn+Up | Page Up | Page Up |
+| Move this slide up | Cmd+Up | Ctrl+Up | Ctrl+Up |
+| Move this slide down | Cmd+Down | Ctrl+Down | Ctrl+Down |
+| Move this slide to the start | Cmd+Shift+Up | Ctrl+Shift+Up | Ctrl+Shift+Up |
+| Move this slide to the end | Cmd+Shift+Down | Ctrl+Shift+Down | Ctrl+Shift+Down |
+| **Text** |  |  |  |
+| Bold | Cmd+B | Ctrl+B | Ctrl+B |
+| Italic | Cmd+I | Ctrl+I | Ctrl+I |
+| Underline | Cmd+U | Ctrl+U | Ctrl+U |
+| Larger text | Cmd+Shift+. or Cmd+\] | Ctrl+Shift+. or Ctrl+\] | Ctrl+Shift+. or Ctrl+\] |
+| Smaller text | Cmd+Shift+, or Cmd+\[ | Ctrl+Shift+, or Ctrl+\[ | Ctrl+Shift+, or Ctrl+\[ |
+| Align left | Cmd+L | Ctrl+L | Ctrl+L |
+| Centre | Cmd+E | Ctrl+E | Ctrl+E |
+| Align right | Cmd+R | Ctrl+R | Ctrl+R |
+| **Shapes and pictures** |  |  |  |
+| Group | Cmd+G | Ctrl+G | Ctrl+G |
+| Ungroup | Cmd+Shift+G | Ctrl+Shift+G | Ctrl+Shift+G |
+| Bring forward | Cmd+Shift+\] | Ctrl+Shift+\] | Ctrl+Shift+\] |
+| Send backward | Cmd+Shift+\[ | Ctrl+Shift+\[ | Ctrl+Shift+\[ |
+| Choose everything on the slide | Cmd+A | Ctrl+A | Ctrl+A |
+| Choose the next thing on the slide | Tab | Tab | Tab |
+| Choose the thing before | Shift+Tab | Shift+Tab | Shift+Tab |
+| Move what is chosen | Up or Down or Left or Right | Up or Down or Left or Right | Up or Down or Left or Right |
+| Delete what is chosen | Fn+Delete | Delete | Delete |
+| Selection pane | Option+Fn+F10 | Alt+F10 | Alt+F10 |
+| Format Painter | Cmd+Shift+C | Ctrl+Shift+C | Ctrl+Shift+C |
+| Animation Painter | Option+Shift+C | Alt+Shift+C | Alt+Shift+C |
+| Equation | Option+= | Alt+= | Alt+= |
+| Link what is chosen | Cmd+K | Ctrl+K | Ctrl+K |
+| **Present** |  |  |  |
+| From beginning | Fn+F5 | F5 | F5 |
+| From this slide | Shift+Fn+F5 | Shift+F5 | Shift+F5 |
+| With your notes in front of you | Option+Fn+F5 | Alt+F5 | Alt+F5 |
+| Reading view | Option+Shift+Fn+F5 | Alt+Shift+F5 | Alt+Shift+F5 |
+| Rehearse timings | Cmd+Shift+Fn+F5 | Ctrl+Shift+F5 | Ctrl+Shift+F5 |
+| **While presenting** |  |  |  |
+| Next slide | Right or Space or N or Return | Right or Space or N or Enter | Right or Space or N or Enter |
+| Previous slide | Left or Delete or P | Left or Backspace or P | Left or Backspace or P |
+| First slide | Fn+Left | Home | Home |
+| Last slide | Fn+Right | End | End |
+| Black screen | B or . | B or . | B or . |
+| White screen | W or , | W or , | W or , |
+| Type a slide number, then Enter to go there | Return | Enter | Enter |
+| Hide or show the pointer | Cmd+H | Ctrl+H | Ctrl+H |
+| Laser pointer | Cmd+L | Ctrl+L | Ctrl+L |
+| Pen | Cmd+P | Ctrl+P | Ctrl+P |
+| Highlighter | Cmd+I | Ctrl+I | Ctrl+I |
+| Eraser | Cmd+E | Ctrl+E | Ctrl+E |
+| Arrow again | Cmd+A | Ctrl+A | Ctrl+A |
+| Rub out everything on the slide | E | E | E |
+| End the show | Esc | Esc | Esc |
+| **View and find** |  |  |  |
+| Find | Cmd+F | Ctrl+F | Ctrl+F |
+| Find and replace | Cmd+H | Ctrl+H | Ctrl+H |
+| Spelling | Fn+F7 | F7 | F7 |
+| Check accessibility | Option+Fn+F7 | Alt+F7 | Alt+F7 |
+| New comment | Cmd+Option+M | Ctrl+Alt+M | Ctrl+Alt+M |
+| Ruler | Shift+Fn+F9 | Shift+F9 | Shift+F9 |
+| Smart guides | Option+Fn+F9 | Alt+F9 | Alt+F9 |
+| Outline of every slide | Cmd+Shift+Tab | Ctrl+Shift+Tab | Ctrl+Shift+Tab |
+| Fit the slide to the window | Cmd+Option+O | Ctrl+Alt+O | Ctrl+Alt+O |
+| Zoom in | Cmd++ or Cmd+= | Ctrl++ or Ctrl+= | Ctrl++ or Ctrl+= |
+| Zoom out | Cmd+- | Ctrl+- | Ctrl+- |
+| Email as text | Cmd+Shift+E | Ctrl+Shift+E | Ctrl+Shift+E |
+| **Everywhere** |  |  |  |
+| Save | Cmd+S | Ctrl+S | Ctrl+S |
+| Open a file | Cmd+O | Ctrl+O | Ctrl+O |
+| Print | Cmd+P | Ctrl+P | Ctrl+P |
+| Undo | Cmd+Z | Ctrl+Z | Ctrl+Z |
+| Redo | Cmd+Y | Ctrl+Y | Ctrl+Y |
+| Cut | Cmd+X | Ctrl+X | Ctrl+X |
+| Copy | Cmd+C | Ctrl+C | Ctrl+C |
+| Paste | Cmd+V | Ctrl+V | Ctrl+V |
+| Search for a command | Option+Q | Alt+Q | Alt+Q |
+| Show or hide the ribbon | Cmd+Fn+F1 | Ctrl+F1 | Ctrl+F1 |
+| Move to the next part of the window | Fn+F6 | F6 | F6 |
+| Move to the previous part of the window | Shift+Fn+F6 | Shift+F6 | Shift+F6 |
+| Save as, or export | Fn+F12 | F12 | F12 |
+| Close the window | Cmd+W | Ctrl+W | Ctrl+W |
+| Start or stop dictation | Option+\` | Alt+\` | Alt+\` |
+| Show this list | Fn+F1 | F1 | F1 |
+| Open a tab | No shortcut | Alt and the letter of the tab | Alt and the letter of the tab |
+
+Some Linux desktops also keep a few Alt and Ctrl+Alt keys for themselves. You can change those in the settings of the desktop.
 
 ## Current first-use workflows
 
@@ -251,15 +347,11 @@ Installers are built and verified by this repository's release workflow. Publish
 
 The complete ten-product desktop suite remains available from [Brightdesk-suite](https://github.com/conz20/Brightdesk-suite).
 
-### Opening Brightdesk Decks on a Mac for the first time
+### Brightdesk Decks on a Mac
 
-The Mac installers are not yet signed by Apple, so the first time you open Brightdesk Decks, macOS stops it and says it cannot check it for harmful software. Brightdesk works the same once it is open, including dictation. To open it the first time:
+The Mac installers are offered to customers once Apple has approved them and one has opened with no warning on a real Mac. Nobody is asked to change a security setting. macOS asks once for the microphone the first time you dictate.
 
-1. Open **System Settings** and click **Privacy & Security**.
-2. Scroll down to **Security**, find the message about Brightdesk Decks and click **Open Anyway**.
-3. Click **Open Anyway** again and enter your Mac password.
-
-After that, Brightdesk Decks opens normally every time. macOS asks once for the microphone the first time you dictate. Since macOS Sequoia, Control-clicking the product and choosing Open no longer gets past this check, so use the steps above. The same steps appear on the last screen of the Mac installer.
+A check for updates sends nothing about you, your work or your computer: `tests/update-privacy.test.js` checks this.
 
 ## Run from source
 
@@ -433,9 +525,11 @@ Every label that the window asks for now has English text. Some ribbon labels sh
 
 On Windows and Linux, Electron's built-in spell checker used to download dictionaries from a Google server when the program opened. `src/spellcheck-network.js` stops that. English word lists (Australia, Canada, United Kingdom and United States) come with Brightdesk Decks in `src/spelling/` instead, and `src/bundled-spelling.js` puts them where the checker looks. Spelling follows the English of the computer. Windows uses its own list where it has one. macOS uses its own spell checker.
 
-Wrong words are underlined in red while somebody types. A right click in a text box offers up to five corrections, with Cut, Copy and Paste (`src/spelling-menu.js`). There is no "add to dictionary" yet. Linux does not check other languages. `tests/spelling.e2e.test.js` checks this in the real program, with the offline checks.
+Wrong words are underlined in red while somebody types. A right click in a text box offers up to five corrections, with Cut, Copy and Paste (`src/spelling-menu.js`). There is no "add to dictionary" yet. There are also lists for French, German, Spanish, Italian, Russian, Turkish, Dutch, Swedish, Greek, Persian, Hebrew, Romanian and Danish. Windows checks other languages where it has them. Linux does not. `tests/spelling.e2e.test.js` checks this in the real program, with the offline checks.
 
-The word lists are the files Electron publishes with version 45.8.2 (`src/spelling/files.json` has their SHA-256). They are made from SCOWL. Their licences are beside them.
+The word lists are the files Electron publishes with version 45.8.2 (`src/spelling/files.json` has their SHA-256). The English ones are made from SCOWL. Their licences are beside them.
+
+The lists for French, Italian, Russian, Dutch, Swedish, Persian and Romanian are also the files Electron publishes. Those for German, Spanish, Turkish, Greek, Hebrew and Danish are made from the makers' own files with Chromium's converter. `src/spelling/more-languages.json` has their SHA-256 and licences, `README-more-languages.txt` has the notes of their makers, and the source files are in Brightdesk-Localization. `src/more-spelling.js` puts a list where the checker looks when its language is chosen.
 
 ### Saved work after a sudden stop
 
@@ -445,9 +539,21 @@ The word lists are the files Electron publishes with version 45.8.2 (`src/spelli
 
 The program used to refuse to start when the language file on the computer differed from its own, which every update with new wording would have caused. `src/language-pack-store.js` now replaces that file with the copy inside the program. A changed file is never used.
 
+### Mac install window and Linux software centres
+
+The `.dmg` opens a window in the colours of the Brightdesk Decks icon. `scripts/make-mac-window.js` draws only the background, from `installer/mac-window/layout.js`; the icon in the window is the product's own. The window still needs to be looked at on a real Mac.
+
+`installer/linux/org.brightdesk.slides.metainfo.xml` is what Linux software centres show about Brightdesk Decks. The `.deb` puts it in place. Screenshots and the release date are added when the first version is published.
+
 ### Installer icon
 
 The Windows, macOS and Linux installers use the icon files in `installer/icons/`, made from `src/branding/icons/decks.svg`. Sizes up to 48 pixels use a simpler drawing, so the icon stays clear on a taskbar. The finished installers still need to be looked at on a real Windows, macOS and Linux computer. The small Brightdesk logo, `src/branding/mark.svg`, matches the new Brightdesk Office Suite icon: the same four panels on a deep ink tile. The 16 and 32 pixel Mac icons are stored in macOS's classic colour and mask form, because macOS can misread PNG pictures at those sizes. `tests/installer-icon.test.js` checks this, and the daily Mac job asks macOS itself to open every size.
+
+### Files opened from the computer
+
+`src/open-from-computer.js` lists the kinds of file Brightdesk Decks offers to open, and keeps the file that was asked for until the window is ready. Windows and Linux name the file when the program starts; macOS sends it to the program. While Brightdesk Decks is open, a second file goes to the open window. The window is told only that a file is waiting, so it cannot ask for a file by name.
+
+The installers offer Brightdesk Decks under Open with and never take a kind of file away from another program: `installer/file-types.nsh` does this on Windows, and `electron-builder.app.config.js` on macOS and Linux. This was tried with the installed program on Linux, from the `.deb` and the AppImage. `scripts/verify-open-file.js` tries it again in the installer checks on Windows, macOS and Linux.
 
 ### Recent work
 
