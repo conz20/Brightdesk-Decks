@@ -20,6 +20,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension } = require('./file-service');
+const { fileProblem } = require('./file-problem');
 const { writeFileSafely } = require('./safe-save');
 const { BUILTIN_LANGUAGES, validateLanguagePack, validateWindowWords, getBuiltinLanguage } = require('./language-service');
 const { readComputerLanguages, languageCatalogue } = require('./computer-language');
@@ -552,7 +553,10 @@ async function openChosen(filePath, password) {
   try {
     return await openOfficeFile(filePath, { password });
   } catch (error) {
-    if (!['NEEDS_PASSWORD', 'WRONG_PASSWORD'].includes(error.code)) throw error;
+    if (!['NEEDS_PASSWORD', 'WRONG_PASSWORD'].includes(error.code)) {
+      console.error('A file could not be opened.', error);
+      throw new Error(fileProblem(error));
+    }
     lockedFile = filePath;
     return { locked: true, name: path.basename(filePath), wrong: error.code === 'WRONG_PASSWORD' };
   }
