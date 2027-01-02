@@ -146,6 +146,8 @@ async function drive(window) {
   const switchDeveloperTab = async now => {
     await click('button', 'File');
     await click('.bd-file-rail button[data-page="options"]');
+    await picture('settings');
+    await click('.bd-settings-tile', 'Ribbon and toolbar');
     await click('.bd-file-row', `Show the Developer tab${now}`);
     await picture(`options-${now}`);
     await click('.bd-file-rail .is-back');

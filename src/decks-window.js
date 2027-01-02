@@ -742,6 +742,13 @@
     printStyles.replaceSync(printLayouts.STYLES);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, printStyles];
     state.slideTheme = THEMES.some(([id]) => id === deck().theme) ? deck().theme : 'paper';
+    const ribbon = {
+      currentTab: () => state.ribbonTab,
+      openTab: id => {
+        state.ribbonTab = id;
+        renderToolbar();
+      }
+    };
     startDecksMacros();
     slideService.normalizePresentation(deck());
     startDecksMiniToolbar();
@@ -832,7 +839,22 @@
         restore: text => showDeck(JSON.parse(text)),
         open: openFile
       },
-      settings: [decksDeveloperTab.setting()],
+      settings: [
+        {
+          title: 'View',
+          group: 'Display',
+          drawing: 'view',
+          items: ['Ruler', 'Notes', 'Smart guides', 'Dark slides while editing'].map(caption => window.BrightdeskSettingsPages.fromRibbon(ribbon, 'view', caption))
+        },
+        {
+          title: 'Slide Show',
+          group: 'Document',
+          drawing: 'show',
+          items: [window.BrightdeskSettingsPages.fromRibbon(ribbon, 'slideShow', 'Use timings and recordings')]
+        },
+        decksDeveloperTab.setting()
+      ],
+      developerTab: decksDeveloperTab,
       tabs: () => window.BrightdeskProductWindow.tabs,
       currentTab: () => state.ribbonTab,
       openTab: id => {
