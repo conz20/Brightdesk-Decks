@@ -603,7 +603,7 @@ A signed Mac build blocks the microphone and camera unless the installer declare
 
 ### Mac microphone permission
 
-macOS remembers that someone allowed the microphone by the signature of the product. Until there is an Apple certificate, the Mac build signs itself (`identity: '-'` in `electron-builder.app.config.js`). Before this, it kept the signature Electron came with, and macOS asked for the microphone again and again, so Dictate could not start. `scripts/verify-mac-signature.js` checks the installed product on a Mac each time the installers are built. This kind of signature is new in every build, so macOS may ask once more after an update. It does not replace signing by Apple: the steps to open the product the first time stay the same. Dictate with a real microphone has not been confirmed on a Mac yet.
+macOS remembers that someone allowed the microphone by the signature of the product. Until there is an Apple certificate, the Mac build signs itself (`identity: '-'` in `electron-builder.app.config.js`). Before this, it kept the signature Electron came with, and macOS asked for the microphone again and again, so Dictate could not start. `scripts/verify-mac-signature.js` checks the installed product on a Mac each time the installers are built. This kind of signature is new in every build, so macOS may ask once more after an update. It does not replace signing by Apple: the steps to open the product the first time stay the same. The same change was tried in Brightdesk Forms on an Apple-chip Mac on 3 January 2027: the microphone was allowed and Dictate wrote the spoken words. It has not been tried with a real microphone in this product yet.
 
 ## Local voice conversion
 
