@@ -849,7 +849,6 @@
         {
           title: 'Slide Show',
           group: 'Document',
-          drawing: 'show',
           items: [window.BrightdeskSettingsPages.fromRibbon(ribbon, 'slideShow', 'Use timings and recordings')]
         },
         decksDeveloperTab.setting()
