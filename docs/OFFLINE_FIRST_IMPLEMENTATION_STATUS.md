@@ -4,6 +4,27 @@
 **Scope:** This standalone application only. Brightdesk Suite is separate.  
 **Current overall state:** **Not yet evidenced**.
 
+## Ribbon and toolbar, 2 January 2027
+
+Branch `feat/settings`.
+
+- **What it does:** File, Options, Ribbon and toolbar lists everything on the ribbon behind arrows, with the pictures of the ribbon, and changes the small buttons in the title bar. The choices are kept on this computer. Nothing here makes a request.
+- **Commands and results (Linux x86_64 container, Node.js 26.15.1, Electron from package-lock):**
+  - `npm test`: 951 passed, 0 failed.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/settings-pages.e2e.test.js`: 1 of 1 passed. In a real window with the network off, the list is compared with the ribbon itself, and a button is added to the title bar, moved, pressed, removed and still there after the window loads again. No request was attempted.
+  - `tests/macros.e2e.test.js`, run the same way: 1 of 1 passed.
+- **Windows and macOS:** outstanding until the checks have run there.
+
+## Settings in one place, 2 January 2027
+
+Branch `feat/settings`, made from `fa00053453bee0bfcc3bb812061e5d59e6624cf2`.
+
+- **What it does:** File, Options shows every setting as groups of pages, with a search. Each switch is kept on this computer. Nothing here makes a request.
+- **Commands and results (Linux x86_64 container, Node.js 26.15.1, Electron from package-lock):**
+  - `npm test`: 953 tests: 940 passed, 0 failed, 13 skipped.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/settings-pages.e2e.test.js`: 1 of 1 passed. In a real window with the network off, every page opens, every switch is turned over and back, and search finds a setting. No request was attempted.
+- **Windows and macOS:** outstanding until the checks have run there.
+
 ## Rust native support inventory
 
 A Rust/Node-API adapter already exists at native/deckcraft-adapter. The repository documentation states that it is integrated into the local PPTX open/save flow and that native CI builds and loads the bridge on Windows, Linux and universal macOS. This is real existing Rust support; do not create a duplicate Rust engine.
@@ -50,13 +71,35 @@ A repository Rust source tree, native CI build or generic CI result alone does n
 
 ## Packaged Rust evidence, 20 December 2026
 
-Commit `db4ef55b5cd5655100100aaa2b09a102ef83a7f1`, Node.js 26.14.0, Rust 1.100.1, Electron 45.8.0, GitHub-hosted runners.
+Commit `db4ef55b5cd5655100100aaa2b09a102ef83a7f1`, Node.js 26.14.0, Rust 1.101.0, Electron 45.8.0, GitHub-hosted runners.
 
 | Build | Result | Rust inside the packaged program |
 | --- | --- | --- |
 | [Build win desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133513) | success | Opened and saved a presentation |
 | [Build mac desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133501) | success | Opened and saved a presentation |
 | [Build linux desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133460) | success | Opened and saved a presentation |
+
+## Developer tab and Pause recording, 2 January 2027
+
+Branch `feat/developer-tab`, made from main at `25ab2ff5d78851736a7b5940a611ae7aaabd736e`.
+
+- **What it does:** the macro buttons are on a Developer tab that is hidden until somebody turns it on under File, Options. The choice is kept on this computer. Pause recording leaves out what is done until Resume recording. Nothing here makes a request.
+- **Commands and results (Linux x86_64 container, Node.js 26.15.1, Electron from package-lock):**
+  - `npm test`: 948 tests: 936 passed, 0 failed, 12 skipped.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/macros.e2e.test.js`: 1 of 1 passed. In a real window with the network off, the tab is hidden at first, stays after the window loads again once it is on, and goes when it is turned off. Alt+F8 opens the list while it is hidden. No request was attempted.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/key-letters.e2e.test.js`: 1 of 1 passed.
+- **Windows and macOS:** outstanding until the checks have run there.
+
+## Macros, 1 January 2027
+
+Branch `feat/macros`, made from main at `036196db1c2533beb6cfb048cfc940762a90a8f7`.
+
+- **What it does:** records what somebody does in Brightdesk Decks and does it again. The list is kept in this product's own storage on this computer. No request is made to record, keep or run a macro, and none is read from a file.
+- **Commands and results (Linux x86_64 container, Node.js 26.15.1, Electron from package-lock):**
+  - `node --test tests/macros.test.js`: all 9 passed.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/macros.e2e.test.js`: 1 of 1 passed. A real window with the network off records a macro with real typing and clicks and runs it again. No request was attempted.
+  - `npm test`: 877 tests: 867 passed, 0 failed, 10 skipped.
+- **Windows and macOS:** outstanding until the checks have run there.
 
 ## Installed product evidence, 20 December 2026
 
@@ -100,3 +143,32 @@ Branch `fix/rust-failure-fallback-2026-12-30`, made from main at `0fcb4a31b3cf1b
   - `node --test tests/deckcraft-failure.test.js` — 3 of 3 passed. Without the change, every one of them fails.
   - `npm test` — 805 tests: 796 passed, 0 failed, 9 skipped. The Rust engine was not built on this computer; its failure is simulated in the new tests.
 - **Windows and macOS:** outstanding until the installer checks on the pull request have run there.
+
+## PowerPoint sections and titles with the Rust helper, 1 January 2027
+
+Branch `fix/powerpoint-sections-2027-01-01`, made from main.
+
+- **What was wrong:** with the Rust helper, which the installers carry, opening a PowerPoint file took every slide out of its section, and a slide with grouped shapes lost its title. The source tests run without the helper, so they did not show it.
+- **What changed:** the slides go back into their sections, and the helper's words are used only for a slide where Brightdesk Decks read none itself. The helper's own interface is unchanged. No network is used.
+- **Checked on Linux x86_64, Node.js 26.15.1:** `npm test` with the real helper in place, none failed. `tests/deckcraft-keeps-content.test.js` fails without the change.
+- **Windows, macOS and an installed copy:** outstanding.
+
+## Files opened from the computer, 1 January 2027
+
+Branch `feat/open-from-computer-2027-01-01`, made from main at `036196db1c2533beb6cfb048cfc940762a90a8f7`. Tested at `5d3b563e54cffb5c2ea472c196a3ed85356ce14b`.
+
+- **What it does:** a presentation can be opened by double-clicking it or with "Open with", also while Decks is open. The work that was open is put aside first and stays in Recent. A damaged file gives the plain reason from pull request 237. Nothing is requested online for this.
+- **Commands and results (Linux, Ubuntu 24.04.5 container, x86_64, Node.js 26.15.1, Electron 45.8.3):**
+  - `npm test` with a virtual screen — 881 tests: 872 passed, 0 failed, 9 skipped.
+  - `node scripts/verify-open-file.js <installed program>` — passed with the installed `.deb` and with the AppImage: one file, a second one while Decks runs, and a damaged one. Sheets and Decks were installed side by side.
+  - `appstreamcli validate --no-net` — the details for Linux software centres are valid.
+  - After `apt-get remove`, no menu entry, file type or program folder was left.
+- **Limits of this test:** these installers were made without the voice engine, to try only the installer and the opening of files.
+- **Windows and macOS:** outstanding until the installer checks on the pull request have run there. The look of the macOS install window also needs a real Mac.
+
+## Update checks send no identifier, 1 January 2027
+
+- **What was wrong:** the update library adds a lasting random number for each computer to every update check, and Brightdesk Decks did not stop it. That breaks section 4 of the contract.
+- **What changed:** every computer now sends the same word. `tests/update-privacy.test.js` runs the real library and reads the headers it would send.
+- **Also:** the steps for getting past a macOS security warning are gone from the install window, the installer's last screen and the README (owner's decision, 1 January 2027).
+- **Checked on Linux x86_64, Node.js 26.15.1.** An installed copy, Windows and macOS: outstanding.

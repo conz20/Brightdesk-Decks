@@ -650,6 +650,7 @@
       });
       large(group(toolbar, 'Master'), 'slideLayout', 'Slide master', window.BrightdeskDeckMotionTools.masterDialog);
     },
+    developer: toolbar => addDecksMacroTools(toolbar),
     help(toolbar) {
       frame.addHelpTab(toolbar, 'Brightdesk Decks', 'Your presentations stay on this device.');
     },
@@ -741,6 +742,14 @@
     printStyles.replaceSync(printLayouts.STYLES);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, printStyles];
     state.slideTheme = THEMES.some(([id]) => id === deck().theme) ? deck().theme : 'paper';
+    const ribbon = {
+      currentTab: () => state.ribbonTab,
+      openTab: id => {
+        state.ribbonTab = id;
+        renderToolbar();
+      }
+    };
+    startDecksMacros();
     slideService.normalizePresentation(deck());
     startDecksMiniToolbar();
     frame.start({
@@ -830,6 +839,22 @@
         restore: text => showDeck(JSON.parse(text)),
         open: openFile
       },
+      settings: [
+        {
+          title: 'View',
+          group: 'Display',
+          drawing: 'view',
+          items: ['Ruler', 'Notes', 'Smart guides', 'Dark slides while editing'].map(caption => window.BrightdeskSettingsPages.fromRibbon(ribbon, 'view', caption))
+        },
+        {
+          title: 'Slide Show',
+          group: 'Document',
+          drawing: 'show',
+          items: [window.BrightdeskSettingsPages.fromRibbon(ribbon, 'slideShow', 'Use timings and recordings')]
+        },
+        decksDeveloperTab.setting()
+      ],
+      developerTab: decksDeveloperTab,
       tabs: () => window.BrightdeskProductWindow.tabs,
       currentTab: () => state.ribbonTab,
       openTab: id => {
@@ -940,7 +965,7 @@
     printedSlides,
     chooseLayout,
     get tabs() {
-      const tabs = [
+      const usual = [
         ['home', 'Home'],
         ['insert', 'Insert'],
         ['draw', 'Draw'],
@@ -952,6 +977,7 @@
         ['view', 'View'],
         ['help', 'Help']
       ];
+      const tabs = decksDeveloperTab.among(usual, [window.BrightdeskDeveloperTab.ID, window.BrightdeskDeveloperTab.NAME]);
       return state.selectedSlideObjectId ? [...tabs, ['shape', window.BrightdeskDeckTools.tabName(selectedSlideObject())]] : tabs;
     },
     renderRibbon: (toolbar, tab) => {
