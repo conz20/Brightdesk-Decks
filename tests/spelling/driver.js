@@ -150,7 +150,24 @@ async function work(window) {
     ['tr-TR', 'kitapp', 'kitap'],
     ['el-GR', 'βιβλλίο', 'βιβλίο'],
     ['he-IL', 'מחשבבב', 'מחשב'],
-    ['da-DK', 'dokumment', 'dokument']
+    ['da-DK', 'dokumment', 'dokument'],
+    ['cs-CZ', 'dokumment', 'dokument'],
+    ['id-ID', 'sekolahh', 'sekolah'],
+    ['ko-KR', '학꾜', '학교'],
+    ['nb-NO', 'dokumment', 'dokument'],
+    ['pl-PL', 'dokumment', 'dokument'],
+    ['pt-BR', 'escolla', 'escola'],
+    ['sk-SK', 'dokumment', 'dokument'],
+    ['uk-UA', 'школла', 'школа'],
+    ['vi-VN', 'trườngg', 'trường'],
+    // Checked by src/own-spelling.js, and then the built-in checker again in the same window.
+    ['ar-SA', 'مدرسسة', 'مدرسة'],
+    ['hu-HU', 'dokummentum', 'dokumentum'],
+    ['fil-PH', 'paaralann', 'paaralan'],
+    ['fi-FI', 'asiakirrja', 'asiakirja'],
+    ['ms-MY', 'sekolahh', 'sekolah'],
+    ['ur-PK', 'کتابب', 'کتاب'],
+    ['fr-FR', 'documment', 'document']
   ];
   for (const [code, wrong, want] of process.platform === 'darwin' ? [] : cases) {
     const chosen = await choose(code);
@@ -173,7 +190,7 @@ async function work(window) {
     }
     result.more.push({ code, want, supported: chosen.supported, choices });
   }
-  result.polish = await choose('pl-PL');
+  result.withoutList = await choose('sw-KE');
   result.asked = asked;
   contents.debugger.detach();
   return result;

@@ -28,7 +28,11 @@
       delete mapped.__deckcraftModelJson; delete mapped.__deckcraftSourceSnapshot; slides.push(mapped);
     }
     const presentation = { modelVersion: slidesService.MODEL_VERSION, current: 0, slides };
-    slidesService.normalizePresentation(presentation); return presentation.slides;
+    // The sections are not in this small presentation, so tidying it takes every slide out of its section. They go back in.
+    const inSections = slides.map(slide => slide.section);
+    slidesService.normalizePresentation(presentation);
+    presentation.slides.forEach((slide, index) => { if (inSections[index] !== undefined) slide.section = inSections[index]; });
+    return presentation.slides;
   }
   function getUnchangedNativePresentation(payload) {
     if (!isPlainObject(payload) || typeof payload.deckcraftModelJson !== 'string' || typeof payload.deckcraftSourceSnapshot !== 'string' || !Array.isArray(payload.slides)) return null;
