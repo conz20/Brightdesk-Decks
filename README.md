@@ -225,7 +225,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Print full page slides, notes pages with the slide above its notes, an outline, or handouts with 1, 2, 3, 4, 6 or 9 slides. The 3 slide handout has lines to write on. Full page slides stay 6.4 mm from the edges of the paper, because most home printers cannot print right up to them. Take the tick off Scale to fit paper, in the list of print layouts, to fill the whole width of the paper.
 - Create handouts from File, then Export. They are saved as a Word document with notes or blank lines, next to or below each slide, or as an outline.
 - Email your work as text, or save a PDF to attach. Decks opens your own email program; you choose who it goes to and press Send.
-- Choose Light, Dark or Match my computer. The same design is used on Windows, macOS and Linux. The font boxes change with the rest of the window.
+- Choose Light, Dark or Use system setting. The same design is used on Windows, macOS and Linux. The font boxes change with the rest of the window.
 
 The print preview uses PDF.js 6.5.438 from Mozilla (Apache License 2.0), kept in `src/frame/pdfjs/` with its licence. The Print page is the shared one of [Brightdesk-Printing](https://github.com/conz20/Brightdesk-Printing/blob/main/docs/print-page.md), copied into `src/vendor/brightdesk-printing/` and never edited here. On 22 December 2026 real jobs were printed through a Linux print queue and the finished pages were compared with the preview. It has not been tried on Windows or macOS or on a physical printer yet.
 
