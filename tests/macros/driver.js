@@ -123,7 +123,7 @@ async function drive(window) {
   const tool = name => click('#toolbar .bd-tool', name);
   const tab = name => click('#ribbon-tabs button', name);
   const openRecorder = async (name, shortcut = '') => {
-    await tab('View');
+    await tab('Developer');
     await tool('Record macro');
     await page(`document.querySelector('dialog.bd-macros input[type=text]').value = ${JSON.stringify(name)};
       document.querySelector('dialog.bd-macros select').value = ${JSON.stringify(shortcut)};`);
@@ -142,10 +142,37 @@ async function drive(window) {
       macros: JSON.parse(localStorage.getItem('brightdesk-decks-macros') || '{"macros":[]}').macros,
       shown: document.getElementById('save-status').textContent
     }))()`);
-  const card = `[...document.querySelectorAll('.bd-tpl-card')].find(item => item.textContent.includes('Blank presentation'))`;
-  for (let tries = 0; tries < 60 && !(await page(`Boolean(${card})`)); tries += 1) await wait(200);
-  await page(`${card}.click()`);
-  await wait(2000);
+  // Turns the Developer tab on or off under File, Options, as somebody would.
+  const switchDeveloperTab = async now => {
+    await click('button', 'File');
+    await click('.bd-file-rail button[data-page="options"]');
+    await click('.bd-file-row', `Show the Developer tab${now}`);
+    await picture(`options-${now}`);
+    await click('.bd-file-rail .is-back');
+  };
+  const tabs = () => page(`[...document.querySelectorAll('#ribbon-tabs button')].map(part => (part.getAttribute('aria-label') || part.textContent).trim())`);
+  const openBlank = async () => {
+    const card = `[...document.querySelectorAll('.bd-tpl-card')].find(item => item.textContent.includes('Blank presentation'))`;
+    for (let tries = 0; tries < 60 && !(await page(`Boolean(${card})`)); tries += 1) await wait(200);
+    await page(`${card}.click()`);
+    await wait(2000);
+  };
+  await openBlank();
+
+  // 0. The Developer tab is hidden at first. Once it is turned on, it is still there when the window opens again.
+  result.steps.tabsAtFirst = await tabs();
+  await switchDeveloperTab('Off');
+  result.steps.tabsOn = await tabs();
+  contents.reload();
+  await new Promise(resolve => contents.once('did-finish-load', resolve));
+  await openBlank();
+  result.steps.tabsAfterRestart = await tabs();
+  await tab('Developer');
+  await picture('developer');
+  result.steps.developerTools = await page(
+    `[...document.querySelectorAll('#toolbar button')].filter(part => part.checkVisibility()).map(part => [(part.getAttribute('aria-label') || part.textContent).trim(), part.disabled || part.getAttribute('aria-disabled') === 'true'])`
+  );
+
   result.steps.opened = await read();
 
   // 1. A new slide with a title, notes and a shape.
@@ -176,13 +203,39 @@ async function drive(window) {
   await click('.bd-quick button', 'Redo');
   await wait(400);
   result.steps.redone = await read();
-  await tab('View');
+  await tab('Developer');
   await picture('view');
   await tool('Macros');
   await page(`document.querySelectorAll('dialog.bd-macros li')[0].querySelectorAll('button')[1].click()`);
   await wait(400);
   await picture('steps');
   result.steps.shown = await page(`[...document.querySelectorAll('dialog.bd-macros ol li > span')].map(item => item.textContent)`);
+
+  // 3. What is done in a pause is left out.
+  await page(`document.querySelector('dialog[open]')?.close()`);
+  await openRecorder('Paused');
+  await tab('Home');
+  await tool('New slide');
+  await tab('Developer');
+  await tool('Pause recording');
+  await picture('paused');
+  await tab('Insert');
+  await tool('Text box');
+  await wait(500);
+  await type('left out');
+  await click('.slide-notes-editor');
+  await tab('Developer');
+  await tool('Resume recording');
+  await stop();
+  result.steps.paused = (await read()).macros.at(-1);
+
+  // The tab can be turned off again. Alt+F8 still opens the list.
+  await page(`document.querySelector('dialog[open]')?.close()`);
+  await tab('Developer');
+  await switchDeveloperTab('On');
+  result.steps.tabsOff = await tabs();
+  await press('F8', 119, 1);
+  result.steps.listWhileHidden = await page(`document.querySelector('dialog[open].bd-macros h2, dialog[open].bd-macros h3')?.textContent || ''`);
 }
 
 require(path.join(root, 'src', 'main.js'));

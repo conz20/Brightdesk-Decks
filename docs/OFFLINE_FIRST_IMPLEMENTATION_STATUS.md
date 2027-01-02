@@ -58,6 +58,17 @@ Commit `db4ef55b5cd5655100100aaa2b09a102ef83a7f1`, Node.js 26.14.0, Rust 1.101.0
 | [Build mac desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133501) | success | Opened and saved a presentation |
 | [Build linux desktop installer](https://github.com/conz20/Brightdesk-Decks/actions/runs/50561921783/job/156015133460) | success | Opened and saved a presentation |
 
+## Developer tab and Pause recording, 2 January 2027
+
+Branch `feat/developer-tab`, made from main at `25ab2ff5d78851736a7b5940a611ae7aaabd736e`.
+
+- **What it does:** the macro buttons are on a Developer tab that is hidden until somebody turns it on under File, Options. The choice is kept on this computer. Pause recording leaves out what is done until Resume recording. Nothing here makes a request.
+- **Commands and results (Linux x86_64 container, Node.js 26.15.1, Electron from package-lock):**
+  - `npm test`: 948 tests: 936 passed, 0 failed, 12 skipped.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/macros.e2e.test.js`: 1 of 1 passed. In a real window with the network off, the tab is hidden at first, stays after the window loads again once it is on, and goes when it is turned off. Alt+F8 opens the list while it is hidden. No request was attempted.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/key-letters.e2e.test.js`: 1 of 1 passed.
+- **Windows and macOS:** outstanding until the checks have run there.
+
 ## Macros, 1 January 2027
 
 Branch `feat/macros`, made from main at `036196db1c2533beb6cfb048cfc940762a90a8f7`.
