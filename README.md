@@ -143,6 +143,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Opening a PowerPoint file keeps its sections, and a slide with grouped shapes keeps its title, in the installed program too. `tests/deckcraft-keeps-content.test.js` checks this.
 - Choose words with the mouse and a small formatting bar appears by the mouse, as in PowerPoint: larger and smaller text, bold, italic, underline and text colour, with bullets and numbering in the title and text. It uses the same commands as the Home ribbon and goes away when you type or click elsewhere.
 - Right-click chosen words and the same formatting bar shows just above the menu, as PowerPoint does.
+- **Right-click a slide** in the slide pane to choose it and get New slide, Duplicate, Delete, Move up and Move down. A choice that cannot be used, such as Move up on the first slide, is left out.
 - Click in the title or the text of a slide, then choose its size, bold, italic, underline, colour, bullets, numbering and alignment on the Home tab. The choice covers the whole title or the whole text box. The slide show, PDF and PowerPoint file look the same as the slide on screen.
 - **Pictures** from a file, the clipboard or dragged in. Large photos are made smaller, a corner keeps the shape, and you can describe a picture for people who cannot see it. Pictures are saved inside the presentation.
 - **Text boxes** you type in on the slide, with size, bold, italic, underline, colours, bullets, numbering and alignment. Double-click to type again.

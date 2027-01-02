@@ -773,6 +773,7 @@ function renderSlides() {
       renderSlides();
       renderToolbar();
     });
+    selectButton.addEventListener('contextmenu', event => openSlideMenu(event, index));
 
     const reorder = document.createElement('div');
     reorder.className = 'slide-thumbnail-reorder';
@@ -979,6 +980,25 @@ function duplicateSlide() {
   renderSlides();
   renderToolbar();
   persist();
+}
+
+// Right-click a slide in the list: choose it, then offer what can be done to it (slide-menu.js).
+function openSlideMenu(event, index) {
+  const frame = window.BrightdeskFrame;
+  if (!frame?.isStarted() || !window.BrightdeskSlideMenu) return;
+  event.preventDefault();
+  const doc = activeDoc();
+  if (doc.current !== index) {
+    doc.current = index;
+    renderSlides();
+    renderToolbar();
+  }
+  const choices = window.BrightdeskSlideMenu.choices(
+    { index, count: doc.slides.length, max: slideService.MAX_SLIDES },
+    { add: addSlide, duplicate: duplicateSlide, remove: deleteSlide, move: reorderSlide }
+  );
+  const label = t('slides.slideNumber').replace('{number}', String(index + 1));
+  frame.menu(window.BrightdeskSlideMenu.at(event), label, choices, 'decks-slide-menu');
 }
 
 function deleteSlide() {
