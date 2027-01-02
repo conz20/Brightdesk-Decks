@@ -20,7 +20,7 @@
   const STYLES = `
 .bd-ribbon-tree { --rt-ink: var(--fa-ink, var(--bd-ink2, var(--pl-ink, inherit))); --rt-accent: var(--fa-accent, var(--bd-accent2, var(--pl-accent, currentColor))); --rt-tint: var(--fa-tint, var(--bd-tint, var(--pl-tint, rgba(127, 127, 127, .16)))); --rt-rule: var(--fa-rule, var(--bd-rule, var(--pl-line, rgba(127, 127, 127, .4)))); box-sizing: border-box; max-width: 640px; margin: 18px 0 0; padding: 4px; list-style: none; color: var(--rt-ink); border: 1px solid var(--rt-rule); border-radius: 8px; font-size: 13.5px; }
 .bd-ribbon-tree ul { margin: 0; padding: 0; list-style: none; }
-.bd-ribbon-tree li { margin: 0; padding: 0; outline: 0; }
+.bd-ribbon-tree li { margin: 0; padding: 0; outline: 0 !important; }
 .bd-ribbon-line { display: flex; align-items: center; gap: 8px; min-height: 32px; padding-block: 2px; padding-inline: calc(4px + var(--rt-step) * 26px) 10px; border-radius: 6px; cursor: default; }
 .bd-ribbon-line:hover { background: var(--rt-tint); }
 .bd-ribbon-tree li[aria-selected="true"] > .bd-ribbon-line { background: var(--rt-tint); box-shadow: inset 0 0 0 1px var(--rt-accent); }
@@ -210,7 +210,7 @@
   let made = 0;
   let styled = false;
   // `open` holds the keys of the lines that are open, so they can stay open when the list is drawn again.
-  // With `choose`, a click chooses a line and its arrow opens it. Without it, a click anywhere on a line opens it.
+  // With `choose`, a click chooses a line and its arrow opens it. Without it, a click anywhere on a line opens it, or ticks it.
   // A line with `tick`: { isOn, isFixed } has a tick box, and `tick` is told when it is changed.
   function create({ label, open = new Set(), choose, press, tick }) {
     if (!styled) {
@@ -308,6 +308,7 @@
       row.addEventListener('click', event => {
         place(item.key, { focus: true, tell: true });
         if (item.items && (!choose || arrow.contains(event.target))) turn(item.key);
+        else if (!item.items && !choose) part.querySelector('.bd-ribbon-tick')?.click();
       });
       row.addEventListener('dblclick', event => {
         if (!choose || arrow.contains(event.target)) return;

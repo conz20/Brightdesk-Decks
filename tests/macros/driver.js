@@ -14,6 +14,11 @@ const resultFile = process.env.BRIGHTDESK_MACROS_RESULT;
 const pictures = process.env.BRIGHTDESK_MACROS_PICTURES;
 app.setPath('userData', profile);
 app.setAppPath(root);
+// The same language on every computer: Windows and macOS do not listen to LANG.
+app.getPreferredSystemLanguages = () => ['en-AU'];
+app.getSystemLocale = () => 'en-AU';
+app.getLocale = () => 'en-AU';
+app.getLocaleCountryCode = () => 'AU';
 const terms = fs.readFileSync(path.join(root, 'TERMS_AND_CONDITIONS.txt'), 'utf8');
 fs.writeFileSync(
   path.join(profile, 'terms-acceptance.json'),
@@ -147,10 +152,10 @@ async function drive(window) {
     await click('button', 'File');
     await click('.bd-file-rail button[data-page="options"]');
     await picture('settings');
-    await click('.bd-settings-tile', 'Ribbon and toolbar');
-    await click('.bd-file-row', `Show the Developer tab${now}`);
+    await click('.bd-options-list button', 'Customise the ribbon');
+    await click('.bd-ribbon-tree > li[data-key="developer"] .bd-ribbon-tick');
     await picture(`options-${now}`);
-    await click('.bd-file-rail .is-back');
+    await click('.bd-options-foot button', 'OK');
   };
   const tabs = () => page(`[...document.querySelectorAll('#ribbon-tabs button')].map(part => (part.getAttribute('aria-label') || part.textContent).trim())`);
   const openBlank = async () => {
