@@ -854,6 +854,7 @@
         },
         decksDeveloperTab.setting()
       ],
+      developerTab: decksDeveloperTab,
       tabs: () => window.BrightdeskProductWindow.tabs,
       currentTab: () => state.ribbonTab,
       openTab: id => {

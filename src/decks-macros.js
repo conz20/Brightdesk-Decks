@@ -21,7 +21,7 @@ function startDecksMacros() {
     store: 'brightdesk-decks-macros',
     groups: window.BrightdeskDecksShortcuts.groups,
     work: '#slide-wrap, .slide-wrap',
-    undoButtons: '.bd-quick button',
+    undoButtons: '.bd-quick > button:not(.bd-quick-more)',
     dialog: frame.dialog,
     say: words => frame.showMessage(words),
     tabs: () => window.BrightdeskProductWindow.tabs.map(([id]) => id),
