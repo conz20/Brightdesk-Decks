@@ -737,7 +737,20 @@
     render();
   }
 
+  // The tabs somebody hid or made under File, Options, Customise the ribbon.
+  let ownRibbon = null;
+
   function start() {
+    ownRibbon = window.BrightdeskOwnRibbon.create({
+      id: 'slides',
+      developerTab: decksDeveloperTab,
+      usual: () => window.BrightdeskProductWindow.tabs,
+      currentTab: () => state.ribbonTab,
+      openTab: id => {
+        state.ribbonTab = id;
+        renderToolbar();
+      }
+    });
     const printStyles = new CSSStyleSheet();
     printStyles.replaceSync(printLayouts.STYLES);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, printStyles];
@@ -854,6 +867,7 @@
         decksDeveloperTab.setting()
       ],
       developerTab: decksDeveloperTab,
+      ownRibbon,
       tabs: () => window.BrightdeskProductWindow.tabs,
       currentTab: () => state.ribbonTab,
       openTab: id => {
@@ -979,8 +993,9 @@
       const tabs = decksDeveloperTab.among(usual, [window.BrightdeskDeveloperTab.ID, window.BrightdeskDeveloperTab.NAME]);
       return state.selectedSlideObjectId ? [...tabs, ['shape', window.BrightdeskDeckTools.tabName(selectedSlideObject())]] : tabs;
     },
+    shownTabs: () => ownRibbon.tabs(window.BrightdeskProductWindow.tabs),
     renderRibbon: (toolbar, tab) => {
-      (ribbon[tab] || ribbon.home)(toolbar);
+      if (!ownRibbon.draw(toolbar, tab)) (ribbon[tab] || ribbon.home)(toolbar);
       rulers?.refresh();
     }
   });
